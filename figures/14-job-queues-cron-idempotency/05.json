@@ -1,0 +1,24 @@
+{
+ "type": "timeline",
+ "title": "续期间隔取租约一半，能扛的停顿只有 15 s",
+ "subtitle": "BullMQ 默认 lockDuration 30 s、lockRenewTime 15 s、stalledInterval 30 s；阻塞时长为示意",
+ "source": "来源：BullMQ WorkerOptions 与 Stalled Jobs 文档，本文算例 lease_pause_budget()",
+ "axis": {"min": 0, "max": 60, "ticks": [0, 15, 30, 45, 60], "unit": " s"},
+ "lanes": [
+  {"label": "锁租约", "spans": [{"start": 0, "end": 30, "text": "0 s 续期后有效 30 s", "tone": "main"}]},
+  {"label": "事件循环", "spans": [
+   {"start": 0, "end": 15, "text": "正常", "tone": "good"},
+   {"start": 15, "end": 33, "text": "同步计算阻塞 18 s", "tone": "risk", "emph": true}
+  ]},
+  {"label": "stalled 检查", "spans": [{"start": 30, "end": 60, "text": "最迟 60 s 移回等待", "tone": "contrast", "dashed": true}]}
+ ],
+ "markers": [
+  {"at": 15, "label": "应续期，未执行"},
+  {"at": 30, "label": "租约到期", "tone": "risk"}
+ ],
+ "legend": [
+  {"label": "租约有效", "tone": "main"},
+  {"label": "阻塞", "tone": "risk"},
+  {"label": "检测窗口", "tone": "contrast", "style": "dashed"}
+ ]
+}

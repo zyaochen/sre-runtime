@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">续期间隔取租约一半，能扛的停顿只有 15 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">BullMQ 默认 lockDuration 30 s、lockRenewTime 15 s、stalledInterval 30 s；阻塞时长为示意</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">租约有效</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">阻塞</text>
+<rect x="230.7" y="129" width="14" height="14" rx="3" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="252.7" y="141" font-size="13" fill="#646A73">检测窗口</text>
+<line x1="386.9" y1="186" x2="386.9" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="386.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">应续期，未执行</text>
+<line x1="623.9" y1="186" x2="623.9" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="623.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">租约到期</text>
+<text x="136" y="214" font-size="14" fill="#1F2329" text-anchor="end">锁租约</text>
+<rect x="151" y="192" width="471.8" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="386.9" y="213.5" font-size="13" fill="#245BDB" text-anchor="middle">0 s 续期后有效 30 s</text>
+<text x="136" y="258" font-size="14" fill="#1F2329" text-anchor="end">事件循环</text>
+<rect x="151" y="236" width="234.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="268.5" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">正常</text>
+<rect x="387.9" y="236" width="282.3" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="529.1" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">同步计算阻塞 18 s</text>
+<text x="136" y="302" font-size="14" fill="#1F2329" text-anchor="end">stalled 检查</text>
+<rect x="624.9" y="280" width="471.8" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="860.8" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">最迟 60 s 移回等待</text>
+<polyline points="150,332 1115.7,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,326 1125.7,332 1115.7,338" fill="#8F959E"/>
+<line x1="150" y1="328" x2="150" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="150" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="386.9" y1="328" x2="386.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="386.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="623.9" y1="328" x2="623.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="623.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="860.8" y1="328" x2="860.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="860.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<line x1="1097.7" y1="328" x2="1097.7" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1097.7" y="352" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="1133.7" y="336.5" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：BullMQ WorkerOptions 与 Stalled Jobs 文档，本文算例 lease_pause_budget()</text>
+</svg>

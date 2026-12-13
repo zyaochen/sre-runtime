@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四种队列的租约默认值从 30 s 到 1 h 不等</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">租约：任务被领走后、确认前对其他 Worker 不可见的时长；开源版 Sidekiq 没有这一层</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="304.4" width="1118" height="41" rx="11" fill="#FEF1F1"/>
+<rect x="41" y="304.4" width="11" height="11" fill="#FEF1F1"/>
+<rect x="1148" y="304.4" width="11" height="11" fill="#FEF1F1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">队列</text>
+<text x="228.3" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">租约参数</text>
+<text x="434" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">默认值</text>
+<text x="606.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">续期方式</text>
+<text x="908.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">租约到期或进程崩溃后</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">Amazon SQS</text>
+<text x="228.3" y="204.3" font-size="14" fill="#1F2329">可见性超时</text>
+<text x="434" y="204.3" font-size="14" fill="#1F2329">30 s，最长 12 h</text>
+<text x="606.4" y="204.3" font-size="14" fill="#1F2329">ChangeMessageVisibility 心跳</text>
+<text x="908.2" y="204.3" font-size="14" fill="#1F2329">消息重新可见，再次投递</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">Celery + Redis</text>
+<text x="228.3" y="246.3" font-size="14" fill="#1F2329">visibility_timeout</text>
+<text x="434" y="246.3" font-size="14" fill="#1F2329">1 h</text>
+<text x="606.4" y="246.3" font-size="14" fill="#1F2329">文档建议按最长任务调大</text>
+<text x="908.2" y="246.3" font-size="14" fill="#1F2329">重新投递；ETA 超过它会循环</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">BullMQ</text>
+<text x="228.3" y="288.3" font-size="14" fill="#1F2329">lockDuration</text>
+<text x="434" y="288.3" font-size="14" fill="#1F2329">30 s</text>
+<text x="606.4" y="288.3" font-size="14" fill="#1F2329">lockRenewTime 默认 15 s</text>
+<text x="908.2" y="288.3" font-size="14" fill="#1F2329">判为 stalled，移回等待</text>
+<text x="58" y="330.3" font-size="14" fill="#D83931" font-weight="bold">Sidekiq 开源版</text>
+<text x="228.3" y="330.3" font-size="14" fill="#D83931" font-weight="bold">无</text>
+<text x="434" y="330.3" font-size="14" fill="#D83931" font-weight="bold">—</text>
+<text x="606.4" y="330.3" font-size="14" fill="#D83931" font-weight="bold">—</text>
+<text x="908.2" y="330.3" font-size="14" fill="#D83931" font-weight="bold">BRPOP 取走，崩溃即丢失</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS SQS Developer Guide 与 API Reference、Celery Redis 文档、BullMQ WorkerOptions、Sidekiq Reliability Wiki</text>
+</svg>

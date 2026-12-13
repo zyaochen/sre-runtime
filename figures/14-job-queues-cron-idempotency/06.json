@@ -1,0 +1,14 @@
+{
+ "type": "compare",
+ "title": "10 万任务散列到 300 s，峰值降到 1/259",
+ "subtitle": "同一批租户日任务，两种触发方式；任务耗时 2 s 为示意",
+ "source": "来源：本文算例 python3 calc/14.py 中 cron_herd_peak() 与 hash_bucket_counts()",
+ "cards": [
+  {"title": "整点同一秒触发", "id": "①", "icon": "✗", "tone": "base",
+   "rows": [["启动速率", "100,000 /s"], ["同时在跑", "100,000"], ["最晚开始", "第 1 s"]],
+   "verdict": "下游按整点峰值扛"},
+  {"title": "SHA-256 散列到 300 s", "id": "②", "icon": "✓", "tone": "main", "primary": true,
+   "rows": [["启动速率", "均值 333.3 /s，最大 386 /s"], ["同时在跑", "约 667"], ["最晚开始", "第 300 s"]],
+   "verdict": "峰值比 259×，均匀上限 300×"}
+ ]
+}

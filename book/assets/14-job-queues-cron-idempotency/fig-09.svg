@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">确认失败加上 1 h 重试，同一通知送达三次</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Wikimedia TranslationNotifications 事件时间线（UTC，取自复盘原文）</text>
+<line x1="40" y1="241" x2="1160" y2="241" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="120" y1="233" x2="120" y2="213" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="132" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="120" cy="241" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="160.6" font-size="13" fill="#646A73" font-weight="bold">2012-11-14</text>
+<text x="56" y="188.1" font-size="16" fill="#1F2329" font-weight="bold">合入失败任务重试</text>
+<line x1="280" y1="249" x2="280" y2="269" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="150.7" y="269" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="280" cy="241" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="166.7" y="297.6" font-size="13" fill="#D46B08" font-weight="bold">11-28 23:16</text>
+<text x="166.7" y="325.1" font-size="16" fill="#1F2329" font-weight="bold">启用超过 1 h 的任务重试</text>
+<line x1="440" y1="233" x2="440" y2="213" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="310.7" y="132" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="440" cy="241" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="326.7" y="160.6" font-size="13" fill="#646A73" font-weight="bold">12-04 23:56</text>
+<text x="326.7" y="188.1" font-size="16" fill="#1F2329" font-weight="bold">约 1000 人的通知提交</text>
+<line x1="600" y1="249" x2="600" y2="269" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="470.7" y="269" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="241" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="486.7" y="297.6" font-size="13" fill="#D83931" font-weight="bold">12-05 07:30</text>
+<text x="486.7" y="325.1" font-size="16" fill="#1F2329" font-weight="bold">第二次送达</text>
+<line x1="760" y1="233" x2="760" y2="213" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="630.7" y="132" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="760" cy="241" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="646.7" y="160.6" font-size="13" fill="#D83931" font-weight="bold">12-06 00:14</text>
+<text x="646.7" y="188.1" font-size="16" fill="#1F2329" font-weight="bold">第三次送达</text>
+<line x1="920" y1="249" x2="920" y2="269" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="790.7" y="269" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="920" cy="241" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="806.7" y="297.6" font-size="13" fill="#646A73" font-weight="bold">12-06 10:53</text>
+<text x="806.7" y="325.1" font-size="16" fill="#1F2329" font-weight="bold">通知机器人账号锁定</text>
+<line x1="1080" y1="233" x2="1080" y2="213" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="901.3" y="132" width="258.7" height="81" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1080" cy="241" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="917.3" y="160.6" font-size="13" fill="#2EA121" font-weight="bold">12-07 04:40</text>
+<text x="917.3" y="188.1" font-size="16" fill="#1F2329" font-weight="bold">绕行补丁提交</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Wikimedia Incidents/20121211-TranslationNotifications 与 Phabricator T44715</text>
+</svg>

@@ -1,0 +1,26 @@
+{
+ "type": "sequence",
+ "title": "租约到期后两个 Worker 同时执行同一任务",
+ "subtitle": "SQS 标准队列，未做心跳续期；每次接收拿到不同的接收句柄",
+ "source": "来源：AWS SQS 可见性超时指南与 DeleteMessage API 文档",
+ "actors": [
+  {"name": "Worker A"},
+  {"name": "SQS", "tone": "main"},
+  {"name": "Worker B"},
+  {"name": "下游", "sub": "短信 / 扣款"}
+ ],
+ "sections": [
+  {"at": 0, "label": "第一次接收"},
+  {"at": 2, "label": "可见性超时到期"},
+  {"at": 4, "label": "两个副本先后完成"}
+ ],
+ "messages": [
+  {"from": "SQS", "to": "Worker A", "text": "投递，句柄 h1"},
+  {"from": "Worker A", "to": "下游", "text": "执行，耗时超过租约"},
+  {"from": "SQS", "to": "Worker B", "text": "再次投递，句柄 h2"},
+  {"from": "Worker B", "to": "下游", "text": "同一任务第二次执行"},
+  {"from": "Worker A", "to": "SQS", "text": "DeleteMessage(h1)"},
+  {"from": "SQS", "to": "Worker A", "text": "成功，但消息可能未删", "reply": true},
+  {"from": "Worker B", "to": "SQS", "text": "DeleteMessage(h2)"}
+ ]
+}

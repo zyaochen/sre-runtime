@@ -1,0 +1,100 @@
+{
+ "type": "graph",
+ "title": "重复副作用出在触发、租约和外部调用三处",
+ "subtitle": "一个任务从触发到产生副作用的路径；红色节点是本篇讨论的三类故障点",
+ "source": "来源：AWS SQS、Celery、Sidekiq、BullMQ 官方文档，本文整理",
+ "stages": [
+  {
+   "name": "触发",
+   "nodes": [
+    {
+     "id": "cron",
+     "title": "定时触发",
+     "sub": "10 万租户同一秒到点",
+     "tone": "risk"
+    },
+    {
+     "id": "api",
+     "title": "客户端提交",
+     "sub": "带幂等键入队"
+    }
+   ]
+  },
+  {
+   "name": "队列",
+   "nodes": [
+    {
+     "id": "q",
+     "title": "队列 / Broker",
+     "sub": "只承诺至少一次投递",
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "name": "执行",
+   "nodes": [
+    {
+     "id": "wa",
+     "title": "Worker A",
+     "sub": "第一次投递，心跳续期"
+    },
+    {
+     "id": "wb",
+     "title": "Worker B",
+     "sub": "租约到期后再领同一任务",
+     "tone": "risk"
+    }
+   ]
+  },
+  {
+   "name": "副作用",
+   "nodes": [
+    {
+     "id": "idem",
+     "title": "幂等表",
+     "sub": "唯一约束挡住第二次写",
+     "tone": "good"
+    },
+    {
+     "id": "ext",
+     "title": "外部 API",
+     "sub": "短信、扣款：超时后结果未知",
+     "tone": "risk"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "cron",
+   "to": "q"
+  },
+  {
+   "from": "api",
+   "to": "q"
+  },
+  {
+   "from": "q",
+   "to": "wa"
+  },
+  {
+   "from": "q",
+   "to": "wb"
+  },
+  {
+   "from": "wa",
+   "to": "idem"
+  },
+  {
+   "from": "wb",
+   "to": "ext"
+  },
+  {
+   "from": "ext",
+   "to": "q",
+   "label": "超时重试",
+   "dashed": true
+  }
+ ]
+}
