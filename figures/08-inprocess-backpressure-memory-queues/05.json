@@ -1,0 +1,61 @@
+{
+ "type": "line",
+ "title": "0.1% 的 16 MiB 请求两分钟把池子撑到 1000 MiB",
+ "subtitle": "2000 req/s、池中 64 个缓冲、平时 8 KiB（示意）；横轴间隔不等",
+ "source": "来源：本文算例 python3 calc/08.py 的 pool_retention()",
+ "x": {
+  "labels": [
+   "0",
+   "30",
+   "60",
+   "120",
+   "180",
+   "300"
+  ],
+  "title": "时间 (s)"
+ },
+ "y": {
+  "title": "池子常驻内存",
+  "unit": " MiB",
+  "min": 0
+ },
+ "series": [
+  {
+   "name": "不截断归还",
+   "values": [
+    0.5,
+    623.4,
+    867.2,
+    1000.0,
+    1020.3,
+    1023.9
+   ],
+   "tone": "risk",
+   "area": true
+  },
+  {
+   "name": "超 64 KiB 不归还",
+   "values": [
+    6.9,
+    6.9,
+    6.9,
+    6.9,
+    6.9,
+    6.9
+   ],
+   "tone": "good"
+  }
+ ],
+ "notes": [
+  {
+   "series": 0,
+   "index": 3,
+   "text": "97.7% 的缓冲已长成 16 MiB"
+  },
+  {
+   "series": 1,
+   "index": 5,
+   "text": "6.9 MiB"
+  }
+ ]
+}

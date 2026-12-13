@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">0.1% 的 16 MiB 请求两分钟把池子撑到 1000 MiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2000 req/s、池中 64 个缓冲、平时 8 KiB（示意）；横轴间隔不等</text>
+<text x="40" y="140" font-size="12" fill="#646A73">池子常驻内存（MiB）</text>
+<line x1="90.6" y1="452" x2="941.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="941.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">250</text>
+<line x1="90.6" y1="332" x2="941.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="272" x2="941.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">750</text>
+<line x1="90.6" y1="212" x2="941.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="152" x2="941.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">1,250</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="260.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="430.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="601.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<text x="771.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<text x="941.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="516" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 (s)</text>
+<polygon points="90.6,451.9 260.8,302.4 430.9,243.9 601.1,212 771.2,207.1 941.3,206.3 941.3,452 90.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="90.6,451.9 260.8,302.4 430.9,243.9 601.1,212 771.2,207.1 941.3,206.3" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="260.8" cy="302.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="430.9" cy="243.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="601.1" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="771.2" cy="207.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="941.3" cy="206.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,450.3 260.8,450.3 430.9,450.3 601.1,450.3 771.2,450.3 941.3,450.3" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="90.6" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="260.8" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="430.9" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="601.1" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="771.2" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="941.3" cy="450.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="953.3" y="210.8" font-size="13" fill="#D83931" font-weight="bold">不截断归还</text>
+<text x="953.3" y="454.8" font-size="13" fill="#2EA121" font-weight="bold">超 64 KiB 不归还</text>
+<text x="601.1" y="200" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">97.7% 的缓冲已长成 16 MiB</text>
+<text x="933.3" y="440.3" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="end">6.9 MiB</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/08.py 的 pool_retention()</text>
+</svg>

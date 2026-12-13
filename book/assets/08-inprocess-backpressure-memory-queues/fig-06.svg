@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">chunk 缩到 4 MiB，8 核默认底座降到 64 MiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个用到的 arena 至少占一个 chunk；最大直接内存 2 GiB（示意）</text>
+<rect x="140" y="165.2" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="158" y="176.2" font-size="13" fill="#646A73">16 MiB chunk</text>
+<rect x="273.7" y="165.2" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="291.7" y="176.2" font-size="13" fill="#646A73">4 MiB chunk</text>
+<text x="126" y="222.1" font-size="14" fill="#1F2329" text-anchor="end">8 核</text>
+<rect x="140" y="195.2" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="195.2" width="710.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="858.5" y="209.7" font-size="13" fill="#646A73">256 MiB</text>
+<rect x="140" y="219.2" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="219.2" width="177.6" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="325.6" y="233.7" font-size="13" fill="#646A73">64 MiB</text>
+<text x="126" y="286.1" font-size="14" fill="#1F2329" text-anchor="end">32 核</text>
+<rect x="140" y="259.2" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="259.2" width="932.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1080.5" y="273.7" font-size="13" fill="#646A73">336 MiB</text>
+<rect x="140" y="283.2" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="283.2" width="710.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="858.5" y="297.7" font-size="13" fill="#646A73">256 MiB</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Netty PooledByteBufAllocator 源码、4.1.75.Final 发布说明与 python3 calc/08.py 的 netty_arena_floor()</text>
+</svg>
