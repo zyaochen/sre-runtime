@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">存活堆过九成，GC 需求越过 50% 限流线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：GOMEMLIMIT 4096 MiB、非堆 128 MiB、GOGC=100、GOMAXPROCS=4；横轴是存活堆占软上限的比例</text>
+<text x="40" y="140" font-size="12" fill="#646A73">GC CPU（核）</text>
+<line x1="83.4" y1="452" x2="1036.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="73.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="83.4" y1="392" x2="1036.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="396" font-size="12" fill="#646A73" text-anchor="end">2.5</text>
+<line x1="83.4" y1="332" x2="1036.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="336" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="83.4" y1="272" x2="1036.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="276" font-size="12" fill="#646A73" text-anchor="end">7.5</text>
+<line x1="83.4" y1="212" x2="1036.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="216" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="83.4" y1="152" x2="1036.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="156" font-size="12" fill="#646A73" text-anchor="end">12.5</text>
+<text x="83.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">40%</text>
+<text x="242.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="401" y="474" font-size="12" fill="#646A73" text-anchor="middle">70%</text>
+<text x="559.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">80%</text>
+<text x="718.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">90%</text>
+<text x="877.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">92%</text>
+<text x="1036.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">93%</text>
+<text x="559.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">存活堆 / GOMEMLIMIT</text>
+<polyline points="83.4,449.1 242.2,448.4 401,443.1 559.8,434.5 718.6,382.9 877.4,309.4 1036.2,159.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="83.4" cy="449.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="91.4" y="439.1" font-size="12" fill="#D83931" font-weight="bold">0.12核</text>
+<circle cx="242.2" cy="448.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="242.2" y="436.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.15核</text>
+<circle cx="401" cy="443.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="401" y="431.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.37核</text>
+<circle cx="559.8" cy="434.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="551.8" y="424.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">0.73核</text>
+<circle cx="718.6" cy="382.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="710.6" y="372.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">2.88核</text>
+<circle cx="877.4" cy="309.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="885.4" y="329.4" font-size="12" fill="#D83931" font-weight="bold">5.94核</text>
+<circle cx="1036.2" cy="159.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="83.4,404 242.2,404 401,404 559.8,404 718.6,404 877.4,404 1036.2,404" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="83.4" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="242.2" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="401" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="559.8" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="718.6" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="877.4" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="1036.2" cy="404" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1048.2" y="160.2" font-size="13" fill="#D83931" font-weight="bold">GC 需求</text>
+<text x="1048.2" y="176.2" font-size="12" fill="#D83931">12.2核</text>
+<text x="1048.2" y="408.5" font-size="13" fill="#646A73" font-weight="bold">限流上限</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：mgcpacer.go memoryLimitHeapGoal 与本篇 calc/02.py 算例 2</text>
+</svg>

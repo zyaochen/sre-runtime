@@ -1,0 +1,29 @@
+{
+ "type": "tree",
+ "title": "先分清是 GC、配额还是线程，再动旋钮",
+ "subtitle": "从一个症状出发按信号分四支；每支叶子是判定信号，红色是最常被误判为 GC 的一支",
+ "source": "来源：Go GC 指南、runtime/metrics 文档、cgroup v2 文档与本篇第 6 章",
+ "root": {
+  "label": "Go 服务 P99 变差",
+  "sub": "或 CPU 偏高",
+  "tone": "main",
+  "children": [
+   {"label": "分配过快", "children": [
+     {"label": "gcAssistAlloc", "sub": "累计 >5%"},
+     {"label": "mallocgc", "sub": "累计 >15%"}
+   ]},
+   {"label": "软上限过紧", "children": [
+     {"label": "goal ≈ 存活堆", "sub": "GC 首尾相接"},
+     {"label": "limiter 计数", "sub": "最近一轮有值"}
+   ]},
+   {"label": "配额节流", "tone": "risk", "emph": true, "children": [
+     {"label": "nr_throttled", "sub": "持续增长"},
+     {"label": "GOMAXPROCS", "sub": "高于配额"}
+   ]},
+   {"label": "线程堆积", "children": [
+     {"label": "线程数", "sub": "远超 GOMAXPROCS"},
+     {"label": "cgo / syscall", "sub": "阻塞时长上升"}
+   ]}
+  ]
+ }
+}

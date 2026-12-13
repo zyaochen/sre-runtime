@@ -1,0 +1,39 @@
+{
+ "type": "graph",
+ "title": "三个运行时旋钮错配，分别引出 OOM、GC 抖动与节流",
+ "subtitle": "从左到右：环境变量 → 运行时机制 → 容器或运行时边界 → 线上表现；三条链彼此独立又会叠加",
+ "source": "来源：Go GC 指南、runtime 包文档、Go 1.19 与 Go 1.25 发行说明",
+ "stages": [
+  {"name": "旋钮", "nodes": [
+    {"id": "gogc", "title": "GOGC", "sub": "默认 100"},
+    {"id": "gml", "title": "GOMEMLIMIT", "sub": "Go 1.19 起"},
+    {"id": "gmp", "title": "GOMAXPROCS", "sub": "Go 1.25 起读配额"}
+  ]},
+  {"name": "运行时", "nodes": [
+    {"id": "heap", "title": "目标堆", "sub": "L+(L+G)×GOGC/100"},
+    {"id": "lim", "title": "软上限目标", "sub": "再扣 3% 余量"},
+    {"id": "p", "title": "P 与标记线程", "sub": "后台标记 25%"}
+  ]},
+  {"name": "边界", "nodes": [
+    {"id": "mem", "title": "memory.max", "sub": "硬限，越过即被杀", "tone": "base"},
+    {"id": "limiter", "title": "GC CPU 限流器", "sub": "封顶 50%", "tone": "base"},
+    {"id": "cpu", "title": "cpu.max", "sub": "默认周期 100 ms", "tone": "base"}
+  ]},
+  {"name": "表现", "nodes": [
+    {"id": "oom", "title": "OOMKilled", "sub": "进程被内核杀掉", "tone": "risk"},
+    {"id": "thr", "title": "GC 抖动", "sub": "CPU 被回收占满", "tone": "risk"},
+    {"id": "cfs", "title": "CFS 节流", "sub": "整组停到下个周期", "tone": "risk"}
+  ]}
+ ],
+ "edges": [
+  {"from": "gogc", "to": "heap"},
+  {"from": "gml", "to": "lim"},
+  {"from": "gmp", "to": "p"},
+  {"from": "heap", "to": "mem"},
+  {"from": "lim", "to": "limiter"},
+  {"from": "p", "to": "cpu"},
+  {"from": "mem", "to": "oom"},
+  {"from": "limiter", "to": "thr"},
+  {"from": "cpu", "to": "cfs"}
+ ]
+}

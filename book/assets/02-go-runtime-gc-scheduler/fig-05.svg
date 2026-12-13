@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">软上限把 OOM 换成 CPU，限流器只封顶一半</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">存活堆持续增长时的五步；大号数字取自算例 2 与 golang/go#58106</text>
+<rect x="40" y="153.6" width="179.2" height="164" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="179.6" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="195.2" y="184.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="193.9" font-size="18" fill="#1F2329" font-weight="bold">存活堆逼</text>
+<text x="60" y="221.9" font-size="18" fill="#1F2329" font-weight="bold">近上限</text>
+<text x="60" y="258.7" font-size="26" fill="#646A73" font-weight="bold">92%</text>
+<text x="60" y="291.5" font-size="14" fill="#646A73">泄漏或缓存增长</text>
+<rect x="275.2" y="153.6" width="179.2" height="164" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="179.6" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="430.4" y="184.1" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="193.9" font-size="18" fill="#1F2329" font-weight="bold">跑道被</text>
+<text x="295.2" y="221.9" font-size="18" fill="#1F2329" font-weight="bold">压扁</text>
+<text x="295.2" y="258.7" font-size="26" fill="#D46B08" font-weight="bold">80.64 MiB</text>
+<text x="295.2" y="291.5" font-size="14" fill="#646A73">目标堆贴着存活堆</text>
+<rect x="510.4" y="153.6" width="179.2" height="164" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="179.6" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="665.6" y="184.1" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="193.9" font-size="18" fill="#1F2329" font-weight="bold">GC 首尾</text>
+<text x="530.4" y="221.9" font-size="18" fill="#1F2329" font-weight="bold">相接</text>
+<text x="530.4" y="258.7" font-size="26" fill="#D46B08" font-weight="bold">3.175 次/s</text>
+<text x="530.4" y="291.5" font-size="14" fill="#646A73">每秒数轮标记</text>
+<rect x="745.6" y="153.6" width="179.2" height="164" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="900.8" cy="179.6" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="900.8" y="184.1" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="193.9" font-size="18" fill="#1F2329" font-weight="bold">限流器</text>
+<text x="765.6" y="221.9" font-size="18" fill="#1F2329" font-weight="bold">介入</text>
+<text x="765.6" y="258.7" font-size="26" fill="#D83931" font-weight="bold">50%</text>
+<text x="765.6" y="291.5" font-size="14" fill="#646A73">GC 占用封顶</text>
+<rect x="980.8" y="153.6" width="179.2" height="164" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="179.6" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="184.1" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="193.9" font-size="18" fill="#1F2329" font-weight="bold">堆越过软</text>
+<text x="1000.8" y="221.9" font-size="18" fill="#1F2329" font-weight="bold">上限</text>
+<text x="1000.8" y="258.7" font-size="26" fill="#D83931" font-weight="bold">5–8+ h</text>
+<text x="1000.8" y="291.5" font-size="14" fill="#646A73">降级到 OOM 为止</text>
+<polyline points="225.2,235.6 259.2,235.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,229.6 269.2,235.6 259.2,241.6" fill="#8F959E"/>
+<polyline points="460.4,235.6 494.4,235.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,229.6 504.4,235.6 494.4,241.6" fill="#8F959E"/>
+<polyline points="695.6,235.6 729.6,235.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,229.6 739.6,235.6 729.6,241.6" fill="#8F959E"/>
+<polyline points="930.8,235.6 964.8,235.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,229.6 974.8,235.6 964.8,241.6" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：GOMEMLIMIT 设计文档、mgclimit.go、Go 1.19 发行说明、golang/go#58106</text>
+</svg>

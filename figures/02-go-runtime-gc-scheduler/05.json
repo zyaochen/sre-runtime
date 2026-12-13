@@ -1,0 +1,15 @@
+{
+ "type": "flow",
+ "title": "软上限把 OOM 换成 CPU，限流器只封顶一半",
+ "subtitle": "存活堆持续增长时的五步；大号数字取自算例 2 与 golang/go#58106",
+ "source": "来源：GOMEMLIMIT 设计文档、mgclimit.go、Go 1.19 发行说明、golang/go#58106",
+ "numbered": true,
+ "steps": [
+  {"title": "存活堆逼近上限", "lines": ["泄漏或缓存增长"], "metric": "92%", "tone": "base"},
+  {"title": "跑道被压扁", "lines": ["目标堆贴着存活堆"], "metric": "80.64 MiB", "tone": "contrast"},
+  {"title": "GC 首尾相接", "lines": ["每秒数轮标记"], "metric": "3.175 次/s", "tone": "contrast"},
+  {"title": "限流器介入", "lines": ["GC 占用封顶"], "metric": "50%", "tone": "risk", "emph": true},
+  {"title": "堆越过软上限", "lines": ["降级到 OOM 为止"], "metric": "5–8+ h", "tone": "risk"}
+ ],
+ "labels": ["", "", "", ""]
+}

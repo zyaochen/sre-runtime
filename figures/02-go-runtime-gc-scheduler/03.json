@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "GOGC 每翻一倍，GC CPU 减半而堆峰值上涨",
+ "subtitle": "示意参数：存活堆 1024 MiB、根集合 64 MiB、分配 256 MiB/s、扫描 2048 MiB/CPU·s",
+ "source": "来源：Go GC 指南目标堆公式与本篇 calc/02.py 算例 1",
+ "columns": ["指标", "GOGC=50", "GOGC=100", "GOGC=200"],
+ "rows": [
+  ["两轮之间可分配", "544 MiB", "1088 MiB", "2176 MiB"],
+  ["GC 周期", "2.125 s", "4.25 s", "8.5 s"],
+  ["堆峰值", "1568 MiB", "2112 MiB", {"text": "3200 MiB", "tone": "risk"}],
+  ["GC 平均占用", {"text": "0.25 核", "tone": "risk"}, "0.125 核", "0.0625 核"]
+ ],
+ "highlight_col": 2
+}

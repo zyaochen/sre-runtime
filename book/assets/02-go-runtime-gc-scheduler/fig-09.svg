@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四个案例四种机制，共同点是回收与限额错位</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前三个有公开原文，第四个是按机制构造的示意；数字均为原文或算例原值</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">案例</text>
+<text x="289.6" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">类别</text>
+<text x="437.5" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">触发机制</text>
+<text x="737.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">关键数字</text>
+<text x="974.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">处置</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">Discord 已读状态</text>
+<text x="289.6" y="204.3" font-size="14" fill="#1F2329">公开事故</text>
+<text x="437.5" y="204.3" font-size="14" fill="#1F2329">2 分钟强制 GC 扫大缓存</text>
+<text x="737.4" y="204.3" font-size="14" fill="#1F2329">约每 2 分钟一次尖峰</text>
+<text x="974.2" y="204.3" font-size="14" fill="#1F2329">改写为 Rust</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">Twitch Visage</text>
+<text x="289.6" y="246.3" font-size="14" fill="#1F2329">公开事故</text>
+<text x="437.5" y="246.3" font-size="14" fill="#1F2329">小堆高频 GC 与 Assist</text>
+<text x="737.4" y="246.3" font-size="14" fill="#1F2329">每秒 8–10 次 GC</text>
+<text x="974.2" y="246.3" font-size="14" fill="#1F2329">10 GiB ballast</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">golang/go#58106</text>
+<text x="289.6" y="288.3" font-size="14" fill="#1F2329">社区议题</text>
+<text x="437.5" y="288.3" font-size="14" fill="#1F2329">慢泄漏顶住软上限</text>
+<text x="737.4" y="288.3" font-size="14" fill="#1F2329">75% CPU，5–8+ h</text>
+<text x="974.2" y="288.3" font-size="14" fill="#D83931" font-weight="bold">议题仍开放</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">配额错配</text>
+<text x="289.6" y="330.3" font-size="14" fill="#1F2329">示意</text>
+<text x="437.5" y="330.3" font-size="14" fill="#1F2329">GOMAXPROCS=64 配 2 核</text>
+<text x="737.4" y="330.3" font-size="14" fill="#1F2329">3.125 ms 用完配额</text>
+<text x="974.2" y="330.3" font-size="14" fill="#1F2329">按配额设并行度</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Discord、Twitch 工程博客，golang/go#58106，本篇 calc/02.py</text>
+</svg>
