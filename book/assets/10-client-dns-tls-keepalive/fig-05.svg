@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认 ndots:5 让外部域名解析放大 4 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每次解析发出的 DNS 查询数 ÷ 末尾加点时的查询数；A 与 AAAA 各算 1 个</text>
+<text x="200.4" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">名字末尾加点</text>
+<rect x="214.4" y="128" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="128" width="134.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="357.2" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">1×</text>
+<text x="200.4" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">dnsConfig ndots:2</text>
+<rect x="214.4" y="170" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="170" width="134.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="357.2" y="188.5" font-size="13" fill="#2EA121" font-weight="bold">1×</text>
+<text x="200.4" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">默认 3 个搜索域</text>
+<rect x="214.4" y="212" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="212" width="539.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="761.7" y="230.5" font-size="13" fill="#D83931" font-weight="bold">4×</text>
+<text x="787.8" y="230.5" font-size="13" fill="#646A73">· 8 个查询</text>
+<text x="200.4" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">再多 1 个搜索域</text>
+<rect x="214.4" y="254" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="254" width="674.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="896.5" y="272.5" font-size="13" fill="#646A73">5×</text>
+<text x="918.3" y="272.5" font-size="13" fill="#646A73">· 10 个查询</text>
+<text x="200.4" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">云厂商示例 5 个搜索域</text>
+<rect x="214.4" y="296" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="296" width="808.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="1031.3" y="314.5" font-size="13" fill="#646A73">6×</text>
+<text x="1053.2" y="314.5" font-size="13" fill="#646A73">· 12 个查询</text>
+<text x="200.4" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">集群内全名不加点</text>
+<rect x="214.4" y="338" width="945.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="214.4" y="338" width="539.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="761.7" y="356.5" font-size="13" fill="#646A73">4×</text>
+<text x="783.5" y="356.5" font-size="13" fill="#646A73">· 4 个点仍 ＜ 5</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes DNS 文档、resolv.conf(5)、Go nameList 源码，本文 ndots_amplification() 算例</text>
+</svg>

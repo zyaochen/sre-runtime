@@ -1,0 +1,73 @@
+{
+ "type": "sequence",
+ "title": "防火墙先删了表项，无读超时的请求至少挂 924.6 s",
+ "subtitle": "防火墙空闲 300 s 静默删表项、连接池空闲 600 s 才回收；第 400 s 复用这条连接（示意）",
+ "source": "来源：Linux ip-sysctl 文档（tcp_retries2）、Cloudflare《When TCP sockets refuse to die》，本文 idle_blackhole() 算例",
+ "actors": [
+  {
+   "name": "客户端",
+   "sub": "池空闲 600 s"
+  },
+  {
+   "name": "防火墙",
+   "sub": "空闲 300 s",
+   "tone": "risk"
+  },
+  {
+   "name": "服务端",
+   "sub": "进程正常"
+  }
+ ],
+ "messages": [
+  {
+   "from": "客户端",
+   "to": "防火墙",
+   "text": "t = 0 s 最后一个请求"
+  },
+  {
+   "from": "防火墙",
+   "to": "服务端",
+   "text": "转发"
+  },
+  {
+   "from": "服务端",
+   "to": "客户端",
+   "text": "响应，连接回池",
+   "reply": true
+  },
+  {
+   "from": "防火墙",
+   "to": "防火墙",
+   "text": "t = 300 s 静默删除表项"
+  },
+  {
+   "from": "客户端",
+   "to": "防火墙",
+   "text": "t = 400 s 复用，发请求"
+  },
+  {
+   "from": "防火墙",
+   "to": "防火墙",
+   "text": "无表项，丢弃，不回 RST"
+  },
+  {
+   "from": "客户端",
+   "to": "客户端",
+   "text": "重传 15 次，≥924.6 s 后 ETIMEDOUT"
+  }
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "正常使用"
+  },
+  {
+   "at": 3,
+   "label": "空闲期"
+  },
+  {
+   "at": 4,
+   "label": "黑洞"
+  }
+ ]
+}

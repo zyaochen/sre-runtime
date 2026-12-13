@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">摘掉旧 IP 后，流量最多还要 360 s 才离开</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从端点摘除算起；跟随窗口 = 集群 DNS 缓存 + 进程内缓存 + 连接寿命，连接寿命 300 s 为示意值</text>
+<rect x="40" y="156" width="202.6" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="218.6" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="218.6" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">集群缓存</text>
+<text x="60" y="233.1" font-size="26" fill="#646A73" font-weight="bold">≤30 s</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">CoreDNS cache 30</text>
+<rect x="345.8" y="156" width="202.6" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="524.4" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="524.4" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="365.8" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">进程缓存</text>
+<text x="365.8" y="233.1" font-size="26" fill="#646A73" font-weight="bold">30 s</text>
+<text x="365.8" y="265.9" font-size="14" fill="#646A73">JVM 无安全管理器默认</text>
+<rect x="651.6" y="156" width="202.6" height="158" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="830.2" cy="182" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="830.2" y="186.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="671.6" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">连接寿命</text>
+<text x="671.6" y="233.1" font-size="26" fill="#D83931" font-weight="bold">300 s</text>
+<text x="671.6" y="265.9" font-size="14" fill="#646A73">max-age 示意值</text>
+<rect x="957.4" y="156" width="202.6" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="182" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="186.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="977.4" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">流量离开</text>
+<text x="977.4" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">360 s</text>
+<text x="977.4" y="265.9" font-size="14" fill="#646A73">不设 max-age 则无</text>
+<text x="977.4" y="287.9" font-size="14" fill="#646A73">上限</text>
+<polyline points="248.6,235 329.8,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="329.8,229 339.8,235 329.8,241" fill="#8F959E"/>
+<polyline points="554.4,235 635.6,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="635.6,229 645.6,235 635.6,241" fill="#8F959E"/>
+<text x="600" y="226" font-size="12" fill="#646A73" text-anchor="middle">解析已是新 IP</text>
+<polyline points="860.2,235 941.4,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="941.4,229 951.4,235 941.4,241" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes 默认 Corefile、JDK 21 InetAddressCachePolicy 源码，本文 follow_window() 算例</text>
+</svg>

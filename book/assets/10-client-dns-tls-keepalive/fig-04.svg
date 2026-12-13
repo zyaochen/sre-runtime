@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">查一个外部域名，前 6 个查询都是 NXDOMAIN</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Pod 默认 ndots:5、3 个搜索域，解析 api.example.com（2 个点）；每行同时发 A 与 AAAA</text>
+<line x1="226.7" y1="186" x2="226.7" y2="680" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">应用 Pod</text>
+<text x="226.7" y="172" font-size="12" fill="#646A73" text-anchor="middle">ndots:5</text>
+<line x1="600" y1="186" x2="600" y2="680" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CoreDNS</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">cache 30</text>
+<line x1="973.3" y1="186" x2="973.3" y2="680" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">上游解析器</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">VPC / 公网</text>
+<rect x="40" y="204" width="121.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="100.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">搜索域：6 个查询</text>
+<line x1="169.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">api.example.com.＜ns＞.svc.cluster.local</text>
+<polyline points="226.7,263 588,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,257 598,263 588,269" fill="#8F959E"/>
+<text x="590" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">NXDOMAIN ×2</text>
+<polyline points="600,304 238.7,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,298 228.7,304 238.7,310" fill="#8F959E"/>
+<text x="236.7" y="336.6" font-size="13" fill="#1F2329">api.example.com.svc.cluster.local</text>
+<polyline points="226.7,345 588,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,339 598,345 588,351" fill="#8F959E"/>
+<text x="590" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">NXDOMAIN ×2</text>
+<polyline points="600,386 238.7,386" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,380 228.7,386 238.7,392" fill="#8F959E"/>
+<text x="236.7" y="418.6" font-size="13" fill="#1F2329">api.example.com.cluster.local</text>
+<polyline points="226.7,427 588,427" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,421 598,427 588,433" fill="#8F959E"/>
+<text x="590" y="459.6" font-size="13" fill="#1F2329" text-anchor="end">NXDOMAIN ×2</text>
+<polyline points="600,468 238.7,468" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,462 228.7,468 238.7,474" fill="#8F959E"/>
+<rect x="40" y="484" width="109.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="94.6" y="500.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">原名：2 个查询</text>
+<line x1="157.1" y1="496" x2="1160" y2="496" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="534.5" font-size="13" fill="#1F2329">api.example.com</text>
+<polyline points="226.7,543 588,543" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,537 598,543 588,549" fill="#8F959E"/>
+<text x="610" y="575.5" font-size="13" fill="#1F2329">缓存未命中时转发</text>
+<polyline points="600,584 961.3,584" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,578 971.3,584 961.3,590" fill="#8F959E"/>
+<text x="963.3" y="616.5" font-size="13" fill="#1F2329" text-anchor="end">A / AAAA</text>
+<polyline points="973.3,625 612,625" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="612,619 602,625 612,631" fill="#8F959E"/>
+<text x="590" y="657.5" font-size="13" fill="#1F2329" text-anchor="end">第 7、8 个查询才有结果</text>
+<polyline points="600,666 238.7,666" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,660 228.7,666 238.7,672" fill="#8F959E"/>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes《DNS for Services and Pods》、resolv.conf(5)，本文 ndots_amplification() 算例</text>
+</svg>

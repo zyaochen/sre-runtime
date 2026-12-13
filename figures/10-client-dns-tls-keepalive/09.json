@@ -1,0 +1,18 @@
+{
+ "type": "timeline",
+ "title": "网卡 21 s 就恢复，kubelet 却坏到人工重启",
+ "subtitle": "kubernetes#87615（1.17.2）：bond 故障后 kubelet 一直复用已失效的 HTTP/2 连接；横轴为当日钟点",
+ "source": "来源：kubernetes/kubernetes#87615 原帖日志与 journal 统计、PR #95981",
+ "axis": {"min": 1, "max": 10, "ticks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "unit": "时"},
+ "lanes": [
+  {"label": "网卡 bond", "spans": [{"start": 1.52, "end": 1.9, "text": "01:31 断开后恢复", "tone": "good"}]},
+  {"label": "kubelet", "spans": [{"start": 1.53, "end": 9, "text": "use of closed network connection，每小时约 2 万条", "tone": "risk", "emph": true}]},
+  {"label": "修复", "spans": [{"start": 9, "end": 10, "text": "手动重启", "tone": "main"}]}
+ ],
+ "markers": [{"at": 9, "label": "约 9 点人工重启", "tone": "risk"}],
+ "legend": [
+  {"label": "网络已恢复", "tone": "good"},
+  {"label": "请求持续失败", "tone": "risk"},
+  {"label": "人工处置", "tone": "main"}
+ ]
+}

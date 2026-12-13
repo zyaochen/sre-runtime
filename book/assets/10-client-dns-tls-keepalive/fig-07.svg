@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 733" width="1200" height="733">
+<rect x="0" y="0" width="1200" height="733" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">防火墙先删了表项，无读超时的请求至少挂 924.6 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">防火墙空闲 300 s 静默删表项、连接池空闲 600 s 才回收；第 400 s 复用这条连接（示意）</text>
+<line x1="226.7" y1="186" x2="226.7" y2="669" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="226.7" y="172" font-size="12" fill="#646A73" text-anchor="middle">池空闲 600 s</text>
+<line x1="600" y1="186" x2="600" y2="669" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">防火墙</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">空闲 300 s</text>
+<line x1="973.3" y1="186" x2="973.3" y2="669" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">服务端</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">进程正常</text>
+<rect x="40" y="204" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">正常使用</text>
+<line x1="120.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">t = 0 s 最后一个请求</text>
+<polyline points="226.7,263 588,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,257 598,263 588,269" fill="#8F959E"/>
+<text x="610" y="295.6" font-size="13" fill="#1F2329">转发</text>
+<polyline points="600,304 961.3,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,298 971.3,304 961.3,310" fill="#8F959E"/>
+<text x="963.3" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">响应，连接回池</text>
+<polyline points="973.3,345 238.7,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,339 228.7,345 238.7,351" fill="#8F959E"/>
+<rect x="40" y="361" width="60.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="70.1" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">空闲期</text>
+<line x1="108.2" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="411.6" font-size="13" fill="#1F2329">t = 300 s 静默删除表项</text>
+<polyline points="600,420 626,420 626,438 614,438" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,432 604,438 614,444" fill="#8F959E"/>
+<rect x="40" y="462" width="47.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="63.7" y="478.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">黑洞</text>
+<line x1="95.4" y1="474" x2="1160" y2="474" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="512.5" font-size="13" fill="#1F2329">t = 400 s 复用，发请求</text>
+<polyline points="226.7,521 588,521" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,515 598,521 588,527" fill="#8F959E"/>
+<text x="610" y="553.5" font-size="13" fill="#1F2329">无表项，丢弃，不回 RST</text>
+<polyline points="600,562 626,562 626,580 614,580" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,574 604,580 614,586" fill="#8F959E"/>
+<text x="236.7" y="620.5" font-size="13" fill="#1F2329">重传 15 次，≥924.6 s 后 ETIMEDOUT</text>
+<polyline points="226.7,629 252.7,629 252.7,647 240.7,647" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="240.7,641 230.7,647 240.7,653" fill="#8F959E"/>
+<text x="40" y="709" font-size="12" fill="#646A73" data-role="source">来源：Linux ip-sysctl 文档（tcp_retries2）、Cloudflare《When TCP sockets refuse to die》，本文 idle_blackhole() 算例</text>
+</svg>

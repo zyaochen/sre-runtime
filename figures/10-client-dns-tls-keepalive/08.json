@@ -1,0 +1,13 @@
+{
+ "type": "line",
+ "title": "池空闲比防火墙长时，最多 25% 的复用撞上黑洞",
+ "subtitle": "防火墙空闲 300 s、连接池空闲 600 s；横轴是同一条连接两次使用的平均间隔，间隔服从指数分布（示意）",
+ "source": "来源：本文 idle_blackhole() 算例，P = e^(−300/g) − e^(−600/g)",
+ "x": {"labels": ["60 s", "200 s", "432.8 s", "1000 s", "3600 s"], "title": "平均复用间隔 g"},
+ "y": {"title": "复用时连接已死的概率", "unit": "%", "min": 0},
+ "series": [
+  {"name": "池空闲 600 s", "values": [0.7, 17.3, 25.0, 19.2, 7.4], "tone": "risk", "area": true, "labels": true},
+  {"name": "池空闲 240 s", "values": [0, 0, 0, 0, 0], "tone": "good"}
+ ],
+ "notes": [{"series": 0, "index": 2, "text": "峰值"}]
+}
