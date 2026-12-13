@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "按核分片消掉写争用，代价是读要求和、内存变大",
+ "subtitle": "四种热点计数与热点读数据的做法；内存列按 64 核、64 B 缓存行估算（示意）",
+ "source": "来源：JEP 142、golang.org/x/sys/cpu、LongAdder 与 CopyOnWriteArrayList 文档、Go sync/atomic 示例；python3 calc/07.py 的 padding_cost()",
+ "columns": ["做法", "写争用", "读一次的代价", "每个对象内存", "现成实现"],
+ "rows": [
+  ["单个原子变量", {"text": "全部核写同一行", "tone": "risk"}, "1 次读", "8 B", "AtomicLong、atomic.Int64"],
+  ["填充到独占一行", "去掉伪共享，真共享还在", "1 次读", "64 B", "@Contended、CacheLinePad"],
+  ["按核或按线程分片", "各写各的变量", "遍历求和，非原子快照", "64 × 64 B = 4 KiB", "LongAdder"],
+  ["写时复制快照", "写者复制后整体替换", "1 次原子读", "每次写一份副本", "atomic.Value、CopyOnWriteArrayList"]
+ ],
+ "highlight_row": 2
+}

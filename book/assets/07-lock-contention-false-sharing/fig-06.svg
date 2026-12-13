@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两个线程争一把锁，每次自增从 0.6 ns 变成 448 ns</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 位计数器自增 5 亿次的总耗时折成每次纳秒数；对数刻度</text>
+<text x="183.3" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">单线程</text>
+<rect x="197.3" y="128" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="128" width="207.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="413" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">0.6 ns</text>
+<text x="183.3" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">单线程 + volatile 写</text>
+<rect x="197.3" y="170" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="170" width="434.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="639.5" y="188.5" font-size="13" fill="#646A73">9.4 ns</text>
+<text x="183.3" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">单线程 + CAS</text>
+<rect x="197.3" y="212" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="212" width="450.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="655.4" y="230.5" font-size="13" fill="#646A73">11.4 ns</text>
+<text x="183.3" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">单线程 + 锁</text>
+<rect x="197.3" y="254" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="254" width="496.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="701.7" y="272.5" font-size="13" fill="#646A73">20 ns</text>
+<text x="183.3" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">双线程 + CAS</text>
+<rect x="197.3" y="296" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="296" width="586.8" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="792.1" y="314.5" font-size="13" fill="#D46B08" font-weight="bold">60 ns</text>
+<text x="183.3" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">双线程 + 锁</text>
+<rect x="197.3" y="338" width="962.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.3" y="338" width="752.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="957.6" y="356.5" font-size="13" fill="#D83931" font-weight="bold">448 ns</text>
+<text x="1016.8" y="356.5" font-size="13" fill="#646A73">· 单线程的 746.7 倍</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Thompson 等《LMAX Disruptor》（2011）表 1，2.4 GHz Westmere EP；折算见 python3 calc/07.py 的 disruptor_per_op()</text>
+</svg>

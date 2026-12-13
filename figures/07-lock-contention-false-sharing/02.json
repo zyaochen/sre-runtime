@@ -1,0 +1,16 @@
+{
+ "type": "line",
+ "title": "β 为 0.001 时，64 线程的吞吐比 31 线程低 13.5%",
+ "subtitle": "USL 相对吞吐 C(N)，α = 0.05（示意）；β = 0 时退化为 Amdahl，上限 20",
+ "source": "来源：Gunther USL 公式，本文算例 python3 calc/07.py 的 usl_table()",
+ "x": {"labels": ["1", "8", "16", "32", "48", "64"], "title": "线程数 N"},
+ "y": {"title": "相对吞吐 C(N)", "unit": "", "min": 0},
+ "series": [
+  {"name": "β = 0", "values": [1.0, 5.93, 9.14, 12.55, 14.33, 15.42], "tone": "base", "labels": true},
+  {"name": "β = 0.0002", "values": [1.0, 5.88, 8.9, 11.64, 12.63, 12.91], "tone": "main", "labels": true},
+  {"name": "β = 0.001", "values": [1.0, 5.69, 8.04, 9.03, 8.56, 7.82], "tone": "risk", "labels": true}
+ ],
+ "notes": [
+  {"series": 2, "index": 3, "text": "峰值 9.04 在 N = 31"}
+ ]
+}

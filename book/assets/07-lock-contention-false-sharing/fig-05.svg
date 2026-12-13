@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一个慢读者加一个写者，挡住随后 191 ms 的全部读请求</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">写优先读写锁（Go RWMutex 的语义）：慢读者持锁 200 ms，写者第 10 ms 到达、持锁 1 ms；读请求每秒 5000 个（示意）</text>
+<line x1="167.4" y1="160" x2="167.4" y2="296" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="167.4" y="154" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">写者到达</text>
+<line x1="933.1" y1="160" x2="933.1" y2="296" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="933.1" y="154" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">写者释放</text>
+<text x="113.4" y="188" font-size="14" fill="#1F2329" text-anchor="end">慢读者</text>
+<rect x="128.4" y="166" width="799.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="528.2" y="187.5" font-size="13" fill="#646A73" text-anchor="middle">持读锁 200 ms</text>
+<text x="113.4" y="232" font-size="14" fill="#1F2329" text-anchor="end">写者</text>
+<rect x="168.4" y="210" width="759.6" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="548.3" y="231.5" font-size="13" fill="#646A73" text-anchor="middle">等慢读者退出</text>
+<rect x="930.1" y="210" width="2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="276" font-size="14" fill="#1F2329" text-anchor="end">新读请求</text>
+<rect x="168.4" y="254" width="763.6" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="550.3" y="275.5" font-size="13" fill="#D83931" text-anchor="middle">955 个排在写者后面</text>
+<rect x="934.1" y="254" width="154.3" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1011.2" y="275.5" font-size="13" fill="#646A73" text-anchor="middle">恢复</text>
+<polyline points="127.4,306 1107.4,306" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,300 1117.4,306 1107.4,312" fill="#8F959E"/>
+<line x1="127.4" y1="302" x2="127.4" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="127.4" y="326" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="287.7" y1="302" x2="287.7" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="287.7" y="326" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="448" y1="302" x2="448" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="448" y="326" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<line x1="608.4" y1="302" x2="608.4" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="608.4" y="326" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<line x1="768.7" y1="302" x2="768.7" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="768.7" y="326" font-size="12" fill="#646A73" text-anchor="middle">160</text>
+<line x1="929.1" y1="302" x2="929.1" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="929.1" y="326" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<line x1="1089.4" y1="302" x2="1089.4" y2="306" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="326" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<text x="1125.4" y="310.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Go sync.RWMutex 文档与源码，本文算例 python3 calc/07.py 的 writer_pref_block()</text>
+</svg>

@@ -1,0 +1,13 @@
+{
+ "type": "bars",
+ "title": "去掉伪共享只到约 150 RPS，再去掉真共享才到约 350 RPS",
+ "subtitle": "Netflix GS2 服务在 m5.12xl（48 vCPU）上、CPU 目标 55% 时的单节点吞吐；约 100 RPS 由原文 350 RPS 与 3.5 倍反推",
+ "source": "来源：Netflix Technology Blog《Seeing through hardware counters》（2022）；python3 calc/07.py 的 netflix_rps()",
+ "unit": " RPS",
+ "rows": [
+  {"label": "迁移后初始（反推）", "value": 100, "tone": "risk"},
+  {"label": "填充 JDK 字段后", "value": 150, "tone": "contrast"},
+  {"label": "关闭超类缓存写入后", "value": 350, "tone": "good"}
+ ],
+ "ref": {"value": 250, "label": "目标约 250 RPS"}
+}

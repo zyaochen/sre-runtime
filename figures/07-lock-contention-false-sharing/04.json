@@ -1,0 +1,129 @@
+{
+ "type": "timeline",
+ "title": "公平交接让 1000 周期的持锁占用 5000 周期",
+ "subtitle": "每 2000 周期来一个线程、持锁 1000 周期、上下文切换 C = 4000 周期；锁被交给还没醒来的线程，交接期间无人运行",
+ "source": "来源：Joe Duffy《Anti-convoy locks in Windows Server 2003 SP1 and Windows Vista》（2006）的算例",
+ "axis": {
+  "min": 0,
+  "max": 16000,
+  "ticks": [
+   0,
+   4000,
+   8000,
+   12000,
+   16000
+  ],
+  "unit": "周期"
+ },
+ "lanes": [
+  {
+   "label": "锁 L",
+   "spans": [
+    {
+     "start": 0,
+     "end": 1000,
+     "text": "T0"
+    },
+    {
+     "start": 1000,
+     "end": 5000,
+     "text": "交接",
+     "tone": "risk",
+     "dashed": true
+    },
+    {
+     "start": 5000,
+     "end": 6000,
+     "text": "T1"
+    },
+    {
+     "start": 6000,
+     "end": 10000,
+     "text": "交接",
+     "tone": "risk",
+     "dashed": true
+    },
+    {
+     "start": 10000,
+     "end": 11000,
+     "text": "T2"
+    },
+    {
+     "start": 11000,
+     "end": 15000,
+     "text": "交接",
+     "tone": "risk",
+     "dashed": true
+    },
+    {
+     "start": 15000,
+     "end": 16000,
+     "text": "T3"
+    }
+   ]
+  },
+  {
+   "label": "T1",
+   "spans": [
+    {
+     "start": 500,
+     "end": 5000,
+     "text": "等待与唤醒",
+     "dashed": true
+    },
+    {
+     "start": 5000,
+     "end": 6000,
+     "text": "持锁"
+    }
+   ]
+  },
+  {
+   "label": "T2",
+   "spans": [
+    {
+     "start": 2000,
+     "end": 10000,
+     "text": "等待",
+     "dashed": true
+    },
+    {
+     "start": 10000,
+     "end": 11000,
+     "text": "持锁"
+    }
+   ]
+  },
+  {
+   "label": "T3",
+   "spans": [
+    {
+     "start": 4000,
+     "end": 15000,
+     "text": "等待",
+     "dashed": true
+    },
+    {
+     "start": 15000,
+     "end": 16000,
+     "text": "持锁"
+    }
+   ]
+  }
+ ],
+ "legend": [
+  {
+   "label": "持锁运行",
+   "tone": "base"
+  },
+  {
+   "label": "锁已交出、新主人未运行",
+   "tone": "risk"
+  },
+  {
+   "label": "排队等待",
+   "tone": "base",
+   "style": "dashed"
+  }
+ ]
+}

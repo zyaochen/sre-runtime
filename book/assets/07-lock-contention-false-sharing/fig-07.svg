@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按核分片消掉写争用，代价是读要求和、内存变大</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四种热点计数与热点读数据的做法；内存列按 64 核、64 B 缓存行估算（示意）</text>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="276" width="1118" height="62" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">做法</text>
+<text x="224" y="155" font-size="14" fill="#1F2329" font-weight="bold">写争用</text>
+<text x="438" y="155" font-size="14" fill="#1F2329" font-weight="bold">读一次的代价</text>
+<text x="636" y="155" font-size="14" fill="#1F2329" font-weight="bold">每个对象内存</text>
+<text x="816.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">现成实现</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">单个原子变量</text>
+<text x="224" y="197.9" font-size="14" fill="#D83931" font-weight="bold">全部核写同一行</text>
+<text x="438" y="197.9" font-size="14" fill="#1F2329">1 次读</text>
+<text x="636" y="197.9" font-size="14" fill="#1F2329">8 B</text>
+<text x="816.2" y="197.9" font-size="14" fill="#1F2329">AtomicLong、atomic.Int64</text>
+<text x="58" y="249.9" font-size="14" fill="#1F2329">填充到独占一行</text>
+<text x="224" y="238.9" font-size="14" fill="#1F2329">去掉伪共享，真共享</text>
+<text x="224" y="260.9" font-size="14" fill="#1F2329">还在</text>
+<text x="438" y="249.9" font-size="14" fill="#1F2329">1 次读</text>
+<text x="636" y="249.9" font-size="14" fill="#1F2329">64 B</text>
+<text x="816.2" y="249.9" font-size="14" fill="#1F2329">@Contended、CacheLinePad</text>
+<text x="58" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">按核或按线程</text>
+<text x="58" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">分片</text>
+<text x="224" y="311.9" font-size="14" fill="#2EA121" font-weight="bold">各写各的变量</text>
+<text x="438" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">遍历求和，非原子</text>
+<text x="438" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">快照</text>
+<text x="636" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">64 × 64 B = 4</text>
+<text x="636" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">KiB</text>
+<text x="816.2" y="311.9" font-size="14" fill="#2EA121" font-weight="bold">LongAdder</text>
+<text x="58" y="373.9" font-size="14" fill="#1F2329">写时复制快照</text>
+<text x="224" y="373.9" font-size="14" fill="#1F2329">写者复制后整体替换</text>
+<text x="438" y="373.9" font-size="14" fill="#1F2329">1 次原子读</text>
+<text x="636" y="373.9" font-size="14" fill="#1F2329">每次写一份副本</text>
+<text x="816.2" y="362.9" font-size="14" fill="#1F2329">atomic.Value、</text>
+<text x="816.2" y="384.9" font-size="14" fill="#1F2329">CopyOnWriteArrayList</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：JEP 142、golang.org/x/sys/cpu、LongAdder 与 CopyOnWriteArrayList 文档、Go sync/atomic 示例；python3 calc/07.py 的 padding_cost()</text>
+</svg>

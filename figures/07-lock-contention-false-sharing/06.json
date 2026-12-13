@@ -1,0 +1,16 @@
+{
+ "type": "bars",
+ "title": "两个线程争一把锁，每次自增从 0.6 ns 变成 448 ns",
+ "subtitle": "64 位计数器自增 5 亿次的总耗时折成每次纳秒数；对数刻度",
+ "source": "来源：Thompson 等《LMAX Disruptor》（2011）表 1，2.4 GHz Westmere EP；折算见 python3 calc/07.py 的 disruptor_per_op()",
+ "unit": " ns",
+ "log": true,
+ "rows": [
+  {"label": "单线程", "value": 0.6, "tone": "good"},
+  {"label": "单线程 + volatile 写", "value": 9.4},
+  {"label": "单线程 + CAS", "value": 11.4},
+  {"label": "单线程 + 锁", "value": 20},
+  {"label": "双线程 + CAS", "value": 60, "tone": "contrast"},
+  {"label": "双线程 + 锁", "value": 448, "tone": "risk", "note": "单线程的 746.7 倍"}
+ ]
+}

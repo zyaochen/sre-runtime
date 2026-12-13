@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">公平交接让 1000 周期的持锁占用 5000 周期</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每 2000 周期来一个线程、持锁 1000 周期、上下文切换 C = 4000 周期；锁被交给还没醒来的线程，交接期间无人运行</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">持锁运行</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">锁已交出、新主人未运行</text>
+<rect x="354.7" y="129" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="376.7" y="141" font-size="13" fill="#646A73">排队等待</text>
+<text x="90" y="192" font-size="14" fill="#1F2329" text-anchor="end">锁 L</text>
+<rect x="105" y="170" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="134.6" y="191.5" font-size="13" fill="#646A73" text-anchor="middle">T0</text>
+<rect x="166.2" y="170" width="242.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="287.5" y="191.5" font-size="13" fill="#D83931" text-anchor="middle">交接</text>
+<rect x="410.8" y="170" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="440.4" y="191.5" font-size="13" fill="#646A73" text-anchor="middle">T1</text>
+<rect x="472" y="170" width="242.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="593.3" y="191.5" font-size="13" fill="#D83931" text-anchor="middle">交接</text>
+<rect x="716.6" y="170" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="746.2" y="191.5" font-size="13" fill="#646A73" text-anchor="middle">T2</text>
+<rect x="777.8" y="170" width="242.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="899.1" y="191.5" font-size="13" fill="#D83931" text-anchor="middle">交接</text>
+<rect x="1022.4" y="170" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1052" y="191.5" font-size="13" fill="#646A73" text-anchor="middle">T3</text>
+<text x="90" y="236" font-size="14" fill="#1F2329" text-anchor="end">T1</text>
+<rect x="135.6" y="214" width="273.2" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="272.2" y="235.5" font-size="13" fill="#646A73" text-anchor="middle">等待与唤醒</text>
+<rect x="410.8" y="214" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="440.4" y="235.5" font-size="13" fill="#646A73" text-anchor="middle">持锁</text>
+<text x="90" y="280" font-size="14" fill="#1F2329" text-anchor="end">T2</text>
+<rect x="227.3" y="258" width="487.3" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="471" y="279.5" font-size="13" fill="#646A73" text-anchor="middle">等待</text>
+<rect x="716.6" y="258" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="746.2" y="279.5" font-size="13" fill="#646A73" text-anchor="middle">持锁</text>
+<text x="90" y="324" font-size="14" fill="#1F2329" text-anchor="end">T3</text>
+<rect x="349.6" y="302" width="670.8" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="685" y="323.5" font-size="13" fill="#646A73" text-anchor="middle">等待</text>
+<rect x="1022.4" y="302" width="59.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1052" y="323.5" font-size="13" fill="#646A73" text-anchor="middle">持锁</text>
+<polyline points="104,354 1100.6,354" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1100.6,348 1110.6,354 1100.6,360" fill="#8F959E"/>
+<line x1="104" y1="350" x2="104" y2="354" stroke="#8F959E" stroke-width="1.5"/>
+<text x="104" y="374" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="348.6" y1="350" x2="348.6" y2="354" stroke="#8F959E" stroke-width="1.5"/>
+<text x="348.6" y="374" font-size="12" fill="#646A73" text-anchor="middle">4,000</text>
+<line x1="593.3" y1="350" x2="593.3" y2="354" stroke="#8F959E" stroke-width="1.5"/>
+<text x="593.3" y="374" font-size="12" fill="#646A73" text-anchor="middle">8,000</text>
+<line x1="837.9" y1="350" x2="837.9" y2="354" stroke="#8F959E" stroke-width="1.5"/>
+<text x="837.9" y="374" font-size="12" fill="#646A73" text-anchor="middle">12,000</text>
+<line x1="1082.6" y1="350" x2="1082.6" y2="354" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1082.6" y="374" font-size="12" fill="#646A73" text-anchor="middle">16,000</text>
+<text x="1118.6" y="358.5" font-size="12" fill="#646A73">周期</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：Joe Duffy《Anti-convoy locks in Windows Server 2003 SP1 and Windows Vista》（2006）的算例</text>
+</svg>
