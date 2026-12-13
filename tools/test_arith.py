@@ -105,5 +105,34 @@ class ArithTest(unittest.TestCase):
             self.assertEqual(arith.main(["arith.py", "little", "1"]), 2)
 
 
+class ResilienceTest(unittest.TestCase):
+    def test_shutdown_and_probes(self):
+        pre, ser, need = arith.shutdown_budget(10, 5, 3)
+        self.assertEqual((pre, ser, need), (12, 20, 25))
+        self.assertAlmostEqual(arith.envoy_weight(30, 60), 0.5)
+        self.assertEqual(arith.envoy_weight(70, 60), 1.0)
+        self.assertAlmostEqual(arith.naive_close(200, 10), 1000)
+        self.assertEqual(arith.startup_probe(90, 10, 1.5), 14)
+
+    def test_config_and_dep(self):
+        total, split = arith.config_window(40, 2, 5)
+        self.assertEqual((total, split), (85, 83))
+        self.assertEqual(arith.dep_bump(200, 50), 10000)
+
+    def test_dumps_and_fds(self):
+        f_gib, stw, _stwz, _w_s = arith.dump_budget(16)
+        self.assertAlmostEqual(f_gib, 16.448)
+        self.assertAlmostEqual(stw, 8.64)
+        *_, over = arith.dump_budget(16, limit_gib=20, nonheap_gib=2)
+        self.assertAlmostEqual(over, 14.448)
+        self.assertEqual(arith.fd_estimate(6, 2086, 15500), 28016)
+
+    def test_watchdog_and_delays(self):
+        mx, kept = arith.watchdog_brake(20, 0.25)
+        self.assertEqual((mx, kept), (5, 15))
+        self.assertAlmostEqual(arith.cruelty(3, 25), 75)
+        self.assertEqual(arith.crash_delay(8), [0, 10, 20, 40, 80, 160, 300, 300])
+
+
 if __name__ == "__main__":
     unittest.main()

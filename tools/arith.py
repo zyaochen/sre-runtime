@@ -28,6 +28,18 @@
   python3 tools/arith.py history 5 30                 # poll every 5 min for 30 days -> history events
   python3 tools/arith.py skew 0.5                     # v2 share 50% during a rolling deploy
   python3 tools/arith.py skewbudget 2000 60 0.25      # req/s, minutes, failing share
+  python3 tools/arith.py shutdown 10 5 3              # converge p99 s, drain s, flush s -> preStop/grace
+  python3 tools/arith.py envoy 30 60                  # t since new pod joined, slow-start window s
+  python3 tools/arith.py naiveclose 200 10            # req/s per pod, endpoints convergence p99 s
+  python3 tools/arith.py startprobe 90 10 1.5         # worst start s, period s, factor -> failureThreshold
+  python3 tools/arith.py configwindow 40 2 5          # replicas, batch s, propagation s -> split window
+  python3 tools/arith.py depbump 200 50               # services rebuilt, deps per service -> broken builds
+  python3 tools/arith.py dumpbudget 16                # heap GiB -> file GiB / STW s (plain, gz) / write s
+  python3 tools/arith.py tmpfsdump 16 20 2            # heap GiB, cgroup limit GiB, non-heap GiB
+  python3 tools/arith.py fdestimate 6 2086 15500      # FD per topic, new topics, baseline FD
+  python3 tools/arith.py watchdog 20 0.25             # replicas, brake share -> max exits, kept
+  python3 tools/arith.py cruelty 3 25                 # timeouts before "hardware" verdict, each min
+  python3 tools/arith.py crashdelay 8                 # nth restart -> kubelet back-off s before #1..n
 
 Standard library only.
 """
@@ -247,6 +259,88 @@ def skew_budget(rps, minutes, f, slo=0.999, days=30):
     return errors, errors / ((1 - slo) * rps * days * 86400)
 
 
+# --- resilience and diagnosis (RT-17..20) ---
+
+
+def shutdown_budget(t_converge, t_drain, t_flush, margin=0.2, prestop_factor=1.2):
+    """preStop >= converge p99 x 1.2; grace >= (preStop + drain + flush) x (1+margin), rounded up to 5 s."""
+    prestop = math.ceil(t_converge * prestop_factor)
+    serial = prestop + t_drain + t_flush
+    return prestop, serial, int(math.ceil(serial * (1 + margin) / 5.0) * 5)
+
+
+def envoy_weight(t, window, aggression=1.0, min_weight=0.10):
+    """Envoy slow-start coefficient: max(min_weight, (t/window)^(1/aggression)); 1 after the window."""
+    if window <= 0 or t >= window:
+        return 1.0
+    return max(min_weight, (max(t, 1.0) / window) ** (1.0 / aggression))
+
+
+def naive_close(rate_per_pod, t_converge):
+    """Requests lost if the listener closes at SIGTERM while endpoints converge (triangle)."""
+    return rate_per_pod * t_converge / 2
+
+
+def startup_probe(worst_start_s, period=10, factor=1.5):
+    """failureThreshold x periodSeconds >= worst start x factor."""
+    return math.ceil(worst_start_s * factor / period)
+
+
+def config_window(workers, period_s, propag_s):
+    """Fleet split state after a push: total rollout span and the overlap window."""
+    rollout = workers * period_s + propag_s
+    return rollout, propag_s + max(workers - 1, 0) * period_s
+
+
+def dep_bump(rebuilds, deps_per_service):
+    """New builds broken by one unbounded transitive dep bump: worst case rebuilds x deps."""
+    return rebuilds * deps_per_service
+
+
+def dump_budget(
+    heap_gib,
+    file_ratio=1.028,
+    stw_plain=0.54,
+    stw_gz=3.29,
+    write_mib_s=250.0,
+    nonheap_gib=2.0,
+    limit_gib=None,
+):
+    """Heap-dump budget: file GiB, STW s (plain / -gz=1), write s, and whether a tmpfs copy fits."""
+    file_gib = heap_gib * file_ratio
+    res = [
+        file_gib,
+        heap_gib * stw_plain,
+        heap_gib * stw_gz,
+        file_gib * 1024.0 / write_mib_s,
+    ]
+    if limit_gib is not None:
+        before = heap_gib + nonheap_gib
+        res.append((before + file_gib) - limit_gib)
+    return tuple(res)
+
+
+def fd_estimate(fd_per_topic, topics, baseline):
+    """FD after N new topics x partitions/files vs baseline (RT-19 Wikimedia Kafka incident)."""
+    return baseline + fd_per_topic * topics
+
+
+def watchdog_brake(n, brake_frac):
+    """Group brake: at most floor(n*frac) self-terminations, the rest only lose readiness."""
+    mx = int(n * brake_frac)
+    return mx, n - mx
+
+
+def cruelty(n_timeouts, timeout_min):
+    """Minutes until n consecutive GA timeouts trigger the HI verdict (RT-20 Azure 2012)."""
+    return n_timeouts * timeout_min
+
+
+def crash_delay(n, base=10, cap=300):
+    """Kubelet restart delays: immediate first, then 10, 20, 40 ... capped at cap s."""
+    return [0] + [min(cap, base * 2**i) for i in range(max(n - 1, 0))]
+
+
 def _f(args, i, default=None):
     if len(args) > i:
         return float(args[i])
@@ -337,6 +431,50 @@ def run(cmd, a):
     if cmd == "skewbudget":
         errors, share = skew_budget(_f(a, 0), _f(a, 1), _f(a, 2))
         return f"{errors:,.0f} errors = {share:.1%} of a 30-day 99.9% budget"
+    if cmd == "shutdown":
+        pre, ser, need = shutdown_budget(_f(a, 0), _f(a, 1), _f(a, 2))
+        return f"preStop {pre} s, serial {ser} s, grace {need} s"
+    if cmd == "envoy":
+        w = envoy_weight(_f(a, 0), _f(a, 1))
+        return f"slow-start coefficient {w:.2f} (arrival lambda scaled by it)"
+    if cmd == "naiveclose":
+        lost = naive_close(_f(a, 0), _f(a, 1))
+        return f"~{lost:.0f} requests lost per pod closed at SIGTERM"
+    if cmd == "startprobe":
+        th = startup_probe(_f(a, 0), _f(a, 1, 10), _f(a, 2, 1.5))
+        return f"failureThreshold {th} (period {_f(a, 1, 10):.0f} s)"
+    if cmd == "configwindow":
+        total, split = config_window(_f(a, 0), _f(a, 1), _f(a, 2))
+        return f"rollout {total:.0f} s, split-config window {split:.0f} s"
+    if cmd == "depbump":
+        br = dep_bump(_f(a, 0), _f(a, 1))
+        return f"worst case {br:,.0f} broken builds from one unbounded dep"
+    if cmd == "dumpbudget":
+        f_gib, stw, stwz, w_s = dump_budget(_f(a, 0))
+        return (
+            f"file {f_gib:.1f} GiB, STW {stw:.1f} s plain / {stwz:.0f} s -gz=1, "
+            f"write {w_s:.0f} s at 250 MiB/s"
+        )
+    if cmd == "tmpfsdump":
+        f_gib, stw, stwz, w_s, overshoot = dump_budget(
+            _f(a, 0), limit_gib=_f(a, 1), nonheap_gib=_f(a, 2)
+        )
+        return (
+            f"file {f_gib:.1f} GiB counted in-container; peak overshoots limit by {overshoot:.1f} GiB "
+            f"(STW {stw:.1f} s plain)"
+        )
+    if cmd == "fdestimate":
+        fd = fd_estimate(_f(a, 0), _f(a, 1), _f(a, 2))
+        return f"{fd:,.0f} FDs open"
+    if cmd == "watchdog":
+        mx, kept = watchdog_brake(int(_f(a, 0)), _f(a, 1))
+        return f"brake allows {mx} exits, keeps {kept} replicas"
+    if cmd == "cruelty":
+        m = cruelty(_f(a, 0), _f(a, 1))
+        return f"{m:.0f} min to the HARDWARE fault verdict"
+    if cmd == "crashdelay":
+        ds = crash_delay(int(_f(a, 0)))
+        return f"restart delays {ds} s"
     raise KeyError(cmd)
 
 
