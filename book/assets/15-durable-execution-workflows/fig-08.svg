@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次回填在 15,000 张处被终止</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">fishsense-services 的 issue #169 与 PR #205；时间取自原文与 GitHub 记录</text>
+<line x1="40" y1="303" x2="1160" y2="303" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="226.7" y1="295" x2="226.7" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="82.9" y="154" width="287.5" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="226.7" cy="303" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="98.9" y="182.6" font-size="13" fill="#D83931" font-weight="bold">2026-10-20 10:48 PDT</text>
+<text x="98.9" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">执行被终止</text>
+<text x="98.9" y="231.6" font-size="13" fill="#646A73">Workflow history size exceeds limit.</text>
+<text x="98.9" y="251.6" font-size="13" fill="#646A73">约 15,000 张、约 50 分钟</text>
+<line x1="600" y1="295" x2="600" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="456.3" y="154" width="287.5" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="303" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="472.3" y="182.6" font-size="13" fill="#D46B08" font-weight="bold">2026-10-20</text>
+<text x="472.3" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">手动续跑</text>
+<text x="472.3" y="231.6" font-size="13" fill="#646A73">每次重启再做约 15,000 张</text>
+<line x1="973.3" y1="295" x2="973.3" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="829.6" y="154" width="287.5" height="121" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
+<circle cx="973.3" cy="303" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
+<circle cx="973.3" cy="303" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="845.6" y="182.6" font-size="13" fill="#2EA121" font-weight="bold">2026-10-21 06:08 UTC</text>
+<text x="845.6" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">PR #205 合入</text>
+<text x="845.6" y="231.6" font-size="13" fill="#646A73">每 10 页 continue_as_new</text>
+<text x="845.6" y="251.6" font-size="13" fill="#646A73">patched() 保护在途执行</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：UCSD-E4E/fishsense-services issue #169、PR #205</text>
+</svg>

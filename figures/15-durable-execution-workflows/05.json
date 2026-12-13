@@ -1,0 +1,25 @@
+{
+ "type": "bars",
+ "title": "事件多 8 倍，重放慢 16.1 倍",
+ "subtitle": "实测：WorkflowReplayer 重放一次完整历史，5 次取最短；每步一个活动、6 条事件",
+ "source": "来源：本篇实测与算例 python3 calc/15.py（--measure 复测）",
+ "unit": " ms",
+ "rows": [
+  {
+   "label": "6,005 条事件",
+   "value": 14.7,
+   "tone": "good"
+  },
+  {
+   "label": "24,005 条事件",
+   "value": 82.9,
+   "tone": "base"
+  },
+  {
+   "label": "48,005 条事件",
+   "value": 236.7,
+   "tone": "risk",
+   "note": "4.93 µs/条"
+  }
+ ]
+}

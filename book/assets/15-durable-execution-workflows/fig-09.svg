@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 492" width="1200" height="492">
+<rect x="0" y="0" width="1200" height="492" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先看失败原因，再决定重置还是补丁</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">值班分诊顺序；指标名取自 Go SDK，阈值取自 Server 默认配置</text>
+<rect x="101.5" y="258" width="198.3" height="40" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="200.7" y="282.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">工作流不推进</text>
+<polyline points="299.9,278 379.9,278" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="379.9,174 379.9,382" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="379.9,174 459.9,174" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="459.9" y="144.5" width="238.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="579.2" y="169.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NonDeterminismError</text>
+<text x="579.2" y="189.2" font-size="12" fill="#646A73" text-anchor="middle">workflow_task_execution_failed</text>
+<polyline points="698.5,174 778.5,174" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,148 778.5,200" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,148 858.5,148" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="128" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="978.5" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">回滚代码或补 GetVersion</text>
+<polyline points="778.5,200 858.5,200" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="180" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="978.5" y="204.9" font-size="14" fill="#1F2329" text-anchor="middle">已写坏的执行：reset</text>
+<polyline points="379.9,278 459.9,278" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="459.9" y="248.5" width="238.6" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="579.2" y="273.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">历史逼近上限</text>
+<text x="579.2" y="293.2" font-size="12" fill="#646A73" text-anchor="middle">超过 10,240 条有告警</text>
+<polyline points="698.5,278 778.5,278" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,252 778.5,304" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,252 858.5,252" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="232" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="978.5" y="256.9" font-size="14" fill="#1F2329" text-anchor="middle">加 Continue-As-New</text>
+<polyline points="778.5,304 858.5,304" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="284" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="978.5" y="308.9" font-size="14" fill="#1F2329" text-anchor="middle">大载荷移出历史</text>
+<polyline points="379.9,382 459.9,382" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="459.9" y="352.5" width="238.6" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="579.2" y="377.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Worker CPU 高</text>
+<text x="579.2" y="397.2" font-size="12" fill="#646A73" text-anchor="middle">sticky_cache_miss 上涨</text>
+<polyline points="698.5,382 778.5,382" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,356 778.5,408" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.5,356 858.5,356" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="336" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="978.5" y="360.9" font-size="14" fill="#1F2329" text-anchor="middle">查缓存大小与驱逐</text>
+<polyline points="778.5,408 858.5,408" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.5" y="388" width="240" height="40" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="978.5" y="412.9" font-size="14" fill="#1F2329" text-anchor="middle">错开滚动发布</text>
+<text x="40" y="468" font-size="12" fill="#646A73" data-role="source">来源：Temporal CLI 与 Go SDK 文档、sdk-go metrics/constants.go，本篇整理</text>
+</svg>

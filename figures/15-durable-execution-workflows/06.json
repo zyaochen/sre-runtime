@@ -1,0 +1,55 @@
+{
+ "type": "flow",
+ "title": "补丁分支要等旧执行离开保留期才能删",
+ "subtitle": "Go SDK GetVersion 的生命周期；旧执行走 DefaultVersion = -1 分支",
+ "source": "来源：Temporal 文档 Versioning - Go SDK、sdk-go internal/workflow.go",
+ "numbered": true,
+ "steps": [
+  {
+   "title": "加补丁",
+   "lines": [
+    "GetVersion 返回",
+    "旧执行 -1，新执行 1"
+   ],
+   "metric": "-1 / 1",
+   "tone": "main"
+  },
+  {
+   "title": "新旧并存",
+   "lines": [
+    "旧执行重放走 -1",
+    "新执行写入版本标记"
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "旧执行结束",
+   "lines": [
+    "可见性查询确认",
+    "没有 Running 的旧执行"
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "离开保留期",
+   "lines": [
+    "已关闭的执行也可能被重放查询"
+   ],
+   "tone": "contrast"
+  },
+  {
+   "title": "删旧分支",
+   "lines": [
+    "GetVersion 最小版本改成 1"
+   ],
+   "tone": "good",
+   "emph": true
+  }
+ ],
+ "labels": [
+  "",
+  "",
+  "",
+  ""
+ ]
+}
