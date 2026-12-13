@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">冷容量 30% 时瞬时接 80 req/s 会过载 42.9 s，60 s 慢启动全程不过载</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单个新 Pod：稳态 100 req/s，冷启动从 30 req/s 线性预热 60 s；慢启动按 Envoy 公式，最低权重 10%（示意参数）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">req/s</text>
+<line x1="79.6" y1="452" x2="982.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="982.4" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.6" y1="332" x2="982.4" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="272" x2="982.4" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.6" y1="212" x2="982.4" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="982.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">125</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="179.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="280.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="380.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="480.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<text x="581.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="681.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="781.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">70</text>
+<text x="882.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<text x="982.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<text x="531" y="498" font-size="12" fill="#646A73" text-anchor="middle">新 Pod 加入后的秒数</text>
+<polyline points="79.6,380 179.9,351.2 280.2,324.8 380.5,296 480.8,267.2 581.1,240.8 681.4,212 781.8,212 882.1,212 982.4,212" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="380" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="179.9" cy="351.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="280.2" cy="324.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="380.5" cy="296" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="480.8" cy="267.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="581.1" cy="240.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="681.4" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="781.8" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="882.1" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="982.4" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,260 179.9,260 280.2,260 380.5,260 480.8,260 581.1,260 681.4,260 781.8,260 882.1,260 982.4,260" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="179.9" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="280.2" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="380.5" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="480.8" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="581.1" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="681.4" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="781.8" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="882.1" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="982.4" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,432.8 179.9,420.8 280.2,387.2 380.5,356 480.8,324.8 581.1,291.2 681.4,260 781.8,260 882.1,260 982.4,260" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="432.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="179.9" cy="420.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="280.2" cy="387.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="380.5" cy="356" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="480.8" cy="324.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="581.1" cy="291.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="681.4" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="781.8" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="882.1" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="982.4" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="994.4" y="216.5" font-size="13" fill="#2EA121" font-weight="bold">冷容量</text>
+<text x="994.4" y="264.5" font-size="13" fill="#D83931" font-weight="bold">瞬时 100% 到达</text>
+<text x="994.4" y="284.5" font-size="13" fill="#245BDB" font-weight="bold">慢启动 60 s 到达</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Envoy slow start 文档公式，本文算例 python3 calc/17.py</text>
+</svg>

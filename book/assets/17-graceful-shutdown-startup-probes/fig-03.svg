@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510" width="1200" height="510">
+<rect x="0" y="0" width="1200" height="510" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">preStop 12 s、排空 5 s、flush 3 s 串联，落在默认 30 s 之内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为收到删除请求后的秒数；最下一行是 Spring 默认排空上限 30 s 叠在 preStop 之后的最坏情形（示意参数）</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">本文预算</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">超出 grace</text>
+<line x1="786.8" y1="186" x2="786.8" y2="410" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="786.8" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">grace 默认 30 s</text>
+<text x="143.9" y="214" font-size="14" fill="#1F2329" text-anchor="end">代理收敛 P99</text>
+<rect x="158.9" y="192" width="207.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="262.7" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">10 s</text>
+<text x="143.9" y="258" font-size="14" fill="#1F2329" text-anchor="end">preStop</text>
+<rect x="158.9" y="236" width="249.6" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="283.7" y="257.5" font-size="13" fill="#245BDB" text-anchor="middle">sleep 12 s</text>
+<text x="143.9" y="302" font-size="14" fill="#1F2329" text-anchor="end">排空 P99.9</text>
+<rect x="410.5" y="280" width="102.8" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="461.9" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">5 s</text>
+<text x="143.9" y="346" font-size="14" fill="#1F2329" text-anchor="end">flush</text>
+<rect x="515.3" y="324" width="60.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="545.7" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">3 s</text>
+<text x="143.9" y="390" font-size="14" fill="#1F2329" text-anchor="end">Spring 默认</text>
+<rect x="410.5" y="368" width="375.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="598.1" y="389.5" font-size="13" fill="#D83931" text-anchor="middle">可用 18 s</text>
+<rect x="787.8" y="368" width="249.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="912.6" y="389.5" font-size="13" fill="#D83931" text-anchor="middle">被截断</text>
+<polyline points="157.9,420 1119.3,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,414 1129.3,420 1119.3,426" fill="#8F959E"/>
+<line x1="157.9" y1="416" x2="157.9" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="157.9" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="367.5" y1="416" x2="367.5" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="367.5" y="440" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="409.5" y1="416" x2="409.5" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="409.5" y="440" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="514.3" y1="416" x2="514.3" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="514.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">17</text>
+<line x1="577.2" y1="416" x2="577.2" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="577.2" y="440" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="786.8" y1="416" x2="786.8" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="786.8" y="440" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="1038.4" y1="416" x2="1038.4" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1038.4" y="440" font-size="12" fill="#646A73" text-anchor="middle">42</text>
+<text x="1137.3" y="424.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="486" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod termination 文档、Spring Boot 配置参考，本文算例 python3 calc/17.py</text>
+</svg>

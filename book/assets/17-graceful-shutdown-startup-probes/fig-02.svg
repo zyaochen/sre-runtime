@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 690" width="1200" height="690">
+<rect x="0" y="0" width="1200" height="690" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SIGTERM 与端点摘除同时出发，代理收敛前新请求照样到达</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">kubelet 与 EndpointSlice 控制器各自看到 Pod 进入终止状态，两条链之间没有先后保证</text>
+<line x1="152" y1="168" x2="152" y2="626" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">API Server</text>
+<line x1="376" y1="168" x2="376" y2="626" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">kubelet</text>
+<line x1="600" y1="168" x2="600" y2="626" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">应用进程</text>
+<line x1="824" y1="168" x2="824" y2="626" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">EndpointSlice</text>
+<line x1="1048" y1="168" x2="1048" y2="626" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">代理 / Ingress</text>
+<rect x="40" y="186" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="202.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">并行出发</text>
+<line x1="120.9" y1="198" x2="1160" y2="198" stroke="#EFF0F1" stroke-width="1"/>
+<text x="162" y="236.6" font-size="13" fill="#1F2329">Pod 进入终止，grace 开始计时</text>
+<polyline points="152,245 364,245" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,239 374,245 364,251" fill="#8F959E"/>
+<text x="162" y="277.6" font-size="13" fill="#1F2329">同时：摘除端点</text>
+<text x="162" y="297.6" font-size="13" fill="#1F2329">（ready=false）</text>
+<polyline points="152,306 812,306" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,300 822,306 812,312" fill="#8F959E"/>
+<text x="386" y="338.6" font-size="13" fill="#1F2329">执行 preStop（计入 grace）</text>
+<polyline points="376,347 588,347" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,341 598,347 588,353" fill="#8F959E"/>
+<text x="834" y="379.6" font-size="13" fill="#1F2329">推送新端点，逐个收敛</text>
+<polyline points="824,388 1036,388" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,382 1046,388 1036,394" fill="#8F959E"/>
+<text x="1038" y="420.6" font-size="13" fill="#1F2329" text-anchor="end">收敛前仍转发新请求</text>
+<polyline points="1048,429 612,429" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,423 602,429 612,435" fill="#8F959E"/>
+<rect x="40" y="445" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="82.8" y="461.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">进程侧排空</text>
+<line x1="133.6" y1="457" x2="1160" y2="457" stroke="#EFF0F1" stroke-width="1"/>
+<text x="386" y="495.6" font-size="13" fill="#1F2329">preStop 结束后发 SIGTERM</text>
+<polyline points="376,504 588,504" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,498 598,504 588,510" fill="#8F959E"/>
+<text x="610" y="536.5" font-size="13" fill="#1F2329">停接新连接、排空、flush</text>
+<polyline points="600,545 626,545 626,563 614,563" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,557 604,563 614,569" fill="#8F959E"/>
+<text x="386" y="603.5" font-size="13" fill="#1F2329">grace 到期仍在则 SIGKILL</text>
+<polyline points="376,612 588,612" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,606 598,612 588,618" fill="#8F959E"/>
+<text x="40" y="666" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod termination、Container Lifecycle Hooks 文档，本文整理</text>
+</svg>

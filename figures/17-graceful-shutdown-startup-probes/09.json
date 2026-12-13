@@ -1,0 +1,20 @@
+{
+ "type": "tree",
+ "title": "发版期 502 先按出现时刻分到启动侧或停机侧，再查五类原因",
+ "subtitle": "把错误时间戳与 Pod 事件（Killing、Started、Readiness 变化）对齐后沿树往下走",
+ "source": "来源：Kubernetes Pod termination 文档、GitLab 与 NRE Labs 公开复盘，本文整理",
+ "root": {
+  "label": "发版或缩容时出现 502 / 503",
+  "children": [
+   {"label": "旧 Pod 终止期", "tone": "risk", "children": [
+     {"label": "SIGTERM 后立即关监听", "sub": "connection refused"},
+     {"label": "进程收不到 SIGTERM", "sub": "shell 形式启动，等满 30 s 被 SIGKILL"},
+     {"label": "keep-alive 连接复用", "sub": "同一客户端持续命中旧 Pod"}
+   ]},
+   {"label": "新 Pod 就绪后", "tone": "contrast", "children": [
+     {"label": "冷启动吞吐不足", "sub": "超时集中在就绪后的预热期"},
+     {"label": "探针误判重启", "sub": "RESTARTS 计数上升"}
+   ]}
+  ]
+ }
+}

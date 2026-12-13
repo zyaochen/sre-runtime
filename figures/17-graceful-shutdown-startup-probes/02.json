@@ -1,0 +1,27 @@
+{
+ "type": "sequence",
+ "title": "SIGTERM 与端点摘除同时出发，代理收敛前新请求照样到达",
+ "subtitle": "kubelet 与 EndpointSlice 控制器各自看到 Pod 进入终止状态，两条链之间没有先后保证",
+ "source": "来源：Kubernetes Pod termination、Container Lifecycle Hooks 文档，本文整理",
+ "actors": [
+  {"name": "API Server"},
+  {"name": "kubelet"},
+  {"name": "应用进程", "tone": "main"},
+  {"name": "EndpointSlice"},
+  {"name": "代理 / Ingress"}
+ ],
+ "messages": [
+  {"from": "API Server", "to": "kubelet", "text": "Pod 进入终止，grace 开始计时"},
+  {"from": "API Server", "to": "EndpointSlice", "text": "同时：摘除端点（ready=false）"},
+  {"from": "kubelet", "to": "应用进程", "text": "执行 preStop（计入 grace）"},
+  {"from": "EndpointSlice", "to": "代理 / Ingress", "text": "推送新端点，逐个收敛"},
+  {"from": "代理 / Ingress", "to": "应用进程", "text": "收敛前仍转发新请求"},
+  {"from": "kubelet", "to": "应用进程", "text": "preStop 结束后发 SIGTERM"},
+  {"from": "应用进程", "to": "应用进程", "text": "停接新连接、排空、flush"},
+  {"from": "kubelet", "to": "应用进程", "text": "grace 到期仍在则 SIGKILL"}
+ ],
+ "sections": [
+  {"at": 0, "label": "并行出发"},
+  {"at": 5, "label": "进程侧排空"}
+ ]
+}

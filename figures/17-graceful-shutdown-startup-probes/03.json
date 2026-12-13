@@ -1,0 +1,16 @@
+{
+ "type": "timeline",
+ "title": "preStop 12 s、排空 5 s、flush 3 s 串联，落在默认 30 s 之内",
+ "subtitle": "横轴为收到删除请求后的秒数；最下一行是 Spring 默认排空上限 30 s 叠在 preStop 之后的最坏情形（示意参数）",
+ "source": "来源：Kubernetes Pod termination 文档、Spring Boot 配置参考，本文算例 python3 calc/17.py",
+ "axis": {"min": 0, "max": 45, "ticks": [0, 10, 12, 17, 20, 30, 42], "unit": "s"},
+ "lanes": [
+  {"label": "代理收敛 P99", "spans": [{"start": 0, "end": 10, "text": "10 s", "tone": "base"}]},
+  {"label": "preStop", "spans": [{"start": 0, "end": 12, "text": "sleep 12 s", "tone": "main"}]},
+  {"label": "排空 P99.9", "spans": [{"start": 12, "end": 17, "text": "5 s", "tone": "main"}]},
+  {"label": "flush", "spans": [{"start": 17, "end": 20, "text": "3 s", "tone": "main"}]},
+  {"label": "Spring 默认", "spans": [{"start": 12, "end": 30, "text": "可用 18 s", "tone": "risk", "emph": true}, {"start": 30, "end": 42, "text": "被截断", "tone": "risk", "dashed": true}]}
+ ],
+ "markers": [{"at": 30, "label": "grace 默认 30 s", "tone": "risk"}],
+ "legend": [{"label": "本文预算", "tone": "main"}, {"label": "超出 grace", "tone": "risk", "style": "dashed"}]
+}

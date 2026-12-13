@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "四种服务端停机接口对新连接、空闲连接与在途请求的处理各不相同",
+ "subtitle": "表中行为摘自各自官方文档；“不设上限”的接口要由调用方传入超时，否则会一直等到 SIGKILL",
+ "source": "来源：Go net/http、Node.js http、gRPC-Go、Spring Boot 官方文档",
+ "columns": ["接口", "新连接", "空闲长连接", "在途请求", "要留意"],
+ "rows": [
+  ["Go Shutdown", "先关全部监听", "随即关闭", "等到变空闲，不设上限", "不管已劫持的 WebSocket"],
+  ["Node close()", "停止接受", "v19 起一并关闭", "等响应写完", "keepAliveTimeout 5000 ms"],
+  ["gRPC GracefulStop", "停止接受连接与 RPC", "—", "阻塞到全部 RPC 结束", "Stop 会立即取消 RPC"],
+  ["Spring Boot", "网络层拒绝新请求", "—", "默认最多等 30 s", "三种内嵌服务器默认开启"]
+ ],
+ "highlight_col": 3,
+ "tone": "main"
+}

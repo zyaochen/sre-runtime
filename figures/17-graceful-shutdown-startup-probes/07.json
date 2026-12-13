@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "三种探针失败后的动作不同，只有 liveness 和 startup 会杀容器",
+ "subtitle": "默认 periodSeconds 10 s、failureThreshold 3、timeoutSeconds 1 s；判定时间按 10 × 3 估算",
+ "source": "来源：Kubernetes Probes 文档、Spring Boot Actuator 文档，本文整理",
+ "columns": ["探针", "失败后动作", "默认判定约", "适合检查", "不宜检查"],
+ "rows": [
+  ["startup", "超限后杀容器", "按最坏启动配置", "启动是否完成", "下游依赖"],
+  ["readiness", "从 EndpointSlice 摘除", "30 s", "预热完成、排空中置假", "所有实例共享的下游"],
+  [{"text": "liveness", "tone": "risk", "bold": true}, "重启容器", "30 s", "死锁等不可恢复状态", {"text": "数据库等外部系统", "tone": "risk"}]
+ ],
+ "highlight_row": 2,
+ "tone": "risk"
+}
