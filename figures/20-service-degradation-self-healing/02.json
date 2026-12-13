@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "摘流慢过 30 s，5 分钟 P99 就等于超时值",
+ "subtitle": "示意：20 副本中 2 个僵尸（10%），客户端超时 5 s；柱高为 5 分钟窗口内等满超时的请求占比",
+ "source": "来源：本文算例 python3 calc/20.py 的 detection_share()；30 s 取 Kubernetes 探针默认 10 s × 3",
+ "unit": "%",
+ "rows": [
+  {"label": "进程内看门狗自退 3 s", "value": 0.1, "tone": "good"},
+  {"label": "readiness 默认 30 s", "value": 1.0, "tone": "contrast", "note": "恰在 1% 线上"},
+  {"label": "探针调宽 90 s", "value": 3.0, "tone": "risk"},
+  {"label": "人工处理 300 s", "value": 10.0, "tone": "risk"}
+ ],
+ "ref": {"value": 1, "label": "P99 临界 1%"}
+}

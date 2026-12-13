@@ -1,0 +1,16 @@
+{
+ "type": "bars",
+ "title": "每次活不过 10 分钟，退避把可用度压到六成以下",
+ "subtitle": "示意：单副本每运行 U 分钟崩溃一次，启动到就绪 60 s；U < 10 min 时稳态延迟封顶 300 s",
+ "source": "来源：本文算例 python3 calc/20.py 的 crashloop_availability()；退避规则引自 Kubernetes Pod Lifecycle 文档",
+ "unit": "%",
+ "rows": [
+  {"label": "U = 2 min", "value": 14.3, "tone": "risk"},
+  {"label": "U = 5 min", "value": 40.0, "tone": "risk"},
+  {"label": "U = 8 min", "value": 53.8, "tone": "risk"},
+  {"label": "U = 9.9 min", "value": 59.7, "tone": "risk"},
+  {"label": "U = 10 min", "value": 90.0, "tone": "good", "note": "退避每次清零"},
+  {"label": "U = 20 min", "value": 95.0, "tone": "good"},
+  {"label": "U = 60 min", "value": 98.3, "tone": "good"}
+ ]
+}

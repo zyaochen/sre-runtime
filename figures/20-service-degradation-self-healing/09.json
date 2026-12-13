@@ -1,0 +1,15 @@
+{
+ "type": "milestones",
+ "title": "Azure 闰日：自愈把同一个缺陷搬遍集群",
+ "subtitle": "2012-02-28 至 02-29 太平洋时间；括号内为距触发的分钟数，按复盘原文时间点复算",
+ "source": "来源：Windows Azure 官方复盘（Bill Laing, 2012-03-09）与本文复算",
+ "items": [
+  {"when": "16:00", "title": "闰日缺陷触发", "lines": ["新 VM 证书生成失败"], "tone": "risk"},
+  {"when": "17:15", "title": "HI 阈值触发", "lines": ["3 × 25 min 超时（+75）"], "tone": "risk"},
+  {"when": "18:38", "title": "定位缺陷", "lines": ["+158"]},
+  {"when": "18:55", "title": "全球关服务管理", "lines": ["+175，首次这样做"], "tone": "contrast"},
+  {"when": "23:20", "title": "修复代码就绪", "lines": ["+440"]},
+  {"when": "02:11", "title": "一个生产集群完成", "lines": ["+611，随后推全部"], "tone": "good"},
+  {"when": "05:23", "title": "多数集群恢复", "lines": ["+803"], "tone": "good"}
+ ]
+}

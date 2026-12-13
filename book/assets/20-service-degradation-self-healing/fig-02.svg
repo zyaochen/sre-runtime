@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">摘流慢过 30 s，5 分钟 P99 就等于超时值</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：20 副本中 2 个僵尸（10%），客户端超时 5 s；柱高为 5 分钟窗口内等满超时的请求占比</text>
+<text x="193.4" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">进程内看门狗自退 3 s</text>
+<rect x="207.4" y="146.4" width="952.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="207.4" y="146.4" width="7.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="223.2" y="164.9" font-size="13" fill="#2EA121" font-weight="bold">0.1%</text>
+<text x="193.4" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">readiness 默认 30 s</text>
+<rect x="207.4" y="188.4" width="952.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="207.4" y="188.4" width="78.8" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="294.1" y="206.9" font-size="13" fill="#D46B08" font-weight="bold">1%</text>
+<text x="326.4" y="206.9" font-size="13" fill="#646A73">· 恰在 1% 线上</text>
+<text x="193.4" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">探针调宽 90 s</text>
+<rect x="207.4" y="230.4" width="952.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="207.4" y="230.4" width="236.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="451.7" y="248.9" font-size="13" fill="#D83931" font-weight="bold">3%</text>
+<text x="193.4" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">人工处理 300 s</text>
+<rect x="207.4" y="272.4" width="952.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="207.4" y="272.4" width="787.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1003.1" y="290.9" font-size="13" fill="#D83931" font-weight="bold">10%</text>
+<line x1="286.1" y1="140.4" x2="286.1" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="286.1" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">P99 临界 1%</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/20.py 的 detection_share()；30 s 取 Kubernetes 探针默认 10 s × 3</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
+<rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">OOM 转储先于退出，上传交给容器外的边车</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">HotSpot 在第一次 OOM 时按 1→4 的固定顺序执行；第 5 步在主容器退出后由边车完成</text>
+<rect x="40" y="128" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">首次 OOM</text>
+<text x="60" y="197.9" font-size="14" fill="#646A73">只处理一次</text>
+<text x="60" y="219.9" font-size="14" fill="#646A73">后续 OOM 不再转储</text>
+<rect x="432" y="128" width="336" height="118" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="744" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">写 .hprof</text>
+<text x="452" y="197.9" font-size="14" fill="#646A73">默认 java_pid＜pid＞</text>
+<text x="452" y="219.9" font-size="14" fill="#646A73">同名已存在则失败</text>
+<rect x="824" y="128" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">OnOutOfMemoryError</text>
+<text x="844" y="197.9" font-size="14" fill="#646A73">执行自定义命令</text>
+<text x="844" y="219.9" font-size="14" fill="#646A73">如记录或通知</text>
+<rect x="40" y="302" width="336" height="118" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="328" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="352" y="332.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="342.3" font-size="18" fill="#1F2329" font-weight="bold">退出码 3</text>
+<text x="60" y="371.9" font-size="14" fill="#646A73">ExitOnOutOfMemoryError</text>
+<text x="60" y="393.9" font-size="14" fill="#646A73">不跑关闭钩子</text>
+<rect x="432" y="302" width="336" height="118" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="328" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="744" y="332.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="342.3" font-size="18" fill="#1F2329" font-weight="bold">边车上传</text>
+<text x="452" y="371.9" font-size="14" fill="#646A73">emptyDir 挺过容器崩溃</text>
+<text x="452" y="393.9" font-size="14" fill="#646A73">传完再删本地文件</text>
+<rect x="824" y="302" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="328" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="332.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">6</text>
+<text x="844" y="342.3" font-size="18" fill="#1F2329" font-weight="bold">容器重启</text>
+<text x="844" y="371.9" font-size="14" fill="#646A73">不等上传</text>
+<text x="844" y="393.9" font-size="14" fill="#646A73">按退避节奏</text>
+<polyline points="382,187 416,187" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,181 426,187 416,193" fill="#8F959E"/>
+<polyline points="774,187 808,187" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,181 818,187 808,193" fill="#8F959E"/>
+<polyline points="992,250 992,274 208,274 208,288" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,288 208,298 214,288" fill="#8F959E"/>
+<polyline points="382,361 416,361" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,355 426,361 416,367" fill="#8F959E"/>
+<polyline points="774,361 808,361" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,355 818,361 808,367" fill="#8F959E"/>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：OpenJDK jdk21u debug.cpp、heapDumper.cpp 与 Kubernetes 卷文档</text>
+</svg>

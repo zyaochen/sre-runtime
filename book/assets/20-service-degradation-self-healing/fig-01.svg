@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">进程判死，副本组限速，平台只做兜底</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下：越靠上越早发现问题，越靠下动作越粗、半径越大</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">进程内</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">毫秒到秒级</text>
+<rect x="172" y="144" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="330" y="167" font-size="14" fill="#1F2329" text-anchor="middle">看门狗</text>
+<text x="330" y="187" font-size="12" fill="#646A73" text-anchor="middle">事件循环延迟 · 线程心跳</text>
+<rect x="500" y="144" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="658" y="167" font-size="14" fill="#1F2329" text-anchor="middle">降级开关</text>
+<text x="658" y="187" font-size="12" fill="#646A73" text-anchor="middle">关富字段 · 本地静态兜底</text>
+<rect x="828" y="144" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="986" y="167" font-size="14" fill="#1F2329" text-anchor="middle">转储后退出</text>
+<text x="986" y="187" font-size="12" fill="#646A73" text-anchor="middle">OOM 转储 · exit(3)</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">副本组</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">分钟级</text>
+<rect x="172" y="260" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="330" y="283" font-size="14" fill="#1F2329" text-anchor="middle">寿命抖动</text>
+<text x="330" y="303" font-size="12" fill="#646A73" text-anchor="middle">±20% 错开轮换</text>
+<rect x="500" y="260" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="658" y="283" font-size="14" fill="#1F2329" text-anchor="middle">重启令牌</text>
+<text x="658" y="303" font-size="12" fill="#646A73" text-anchor="middle">同时最多 2 个</text>
+<rect x="828" y="260" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="986" y="283" font-size="14" fill="#1F2329" text-anchor="middle">组级刹车</text>
+<text x="986" y="303" font-size="12" fill="#646A73" text-anchor="middle">自退超 25% 停手</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">平台</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">10 s 到 300 s</text>
+<rect x="172" y="376" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="330" y="399" font-size="14" fill="#1F2329" text-anchor="middle">探针</text>
+<text x="330" y="419" font-size="12" fill="#646A73" text-anchor="middle">10 s × 3 判失败</text>
+<rect x="500" y="376" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="658" y="399" font-size="14" fill="#1F2329" text-anchor="middle">重启退避</text>
+<text x="658" y="419" font-size="12" fill="#646A73" text-anchor="middle">10 s 翻倍封顶 300 s</text>
+<rect x="828" y="376" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="986" y="399" font-size="14" fill="#1F2329" text-anchor="middle">PDB</text>
+<text x="986" y="419" font-size="12" fill="#646A73" text-anchor="middle">只管驱逐 API</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章机制梳理</text>
+</svg>

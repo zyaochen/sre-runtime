@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 450" width="1200" height="450">
+<rect x="0" y="0" width="1200" height="450" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Azure 闰日：自愈把同一个缺陷搬遍集群</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2012-02-28 至 02-29 太平洋时间；括号内为距触发的分钟数，按复盘原文时间点复算</text>
+<line x1="40" y1="257" x2="1160" y2="257" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="120" y1="249" x2="120" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="120" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#D83931" font-weight="bold">16:00</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">闰日缺陷触发</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">新 VM 证书生成失败</text>
+<line x1="280" y1="265" x2="280" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="181.2" y="285" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="280" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="197.2" y="313.6" font-size="13" fill="#D83931" font-weight="bold">17:15</text>
+<text x="197.2" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">HI 阈值触发</text>
+<text x="197.2" y="362.6" font-size="13" fill="#646A73">3 × 25 min 超时（+75）</text>
+<line x1="440" y1="249" x2="440" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="341.2" y="128" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="440" cy="257" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="357.2" y="156.6" font-size="13" fill="#646A73" font-weight="bold">18:38</text>
+<text x="357.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">定位缺陷</text>
+<text x="357.2" y="205.6" font-size="13" fill="#646A73">+158</text>
+<line x1="600" y1="265" x2="600" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="501.2" y="285" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="257" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="517.2" y="313.6" font-size="13" fill="#D46B08" font-weight="bold">18:55</text>
+<text x="517.2" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">全球关服务管理</text>
+<text x="517.2" y="362.6" font-size="13" fill="#646A73">+175，首次这样做</text>
+<line x1="760" y1="249" x2="760" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="661.2" y="128" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="760" cy="257" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="677.2" y="156.6" font-size="13" fill="#646A73" font-weight="bold">23:20</text>
+<text x="677.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">修复代码就绪</text>
+<text x="677.2" y="205.6" font-size="13" fill="#646A73">+440</text>
+<line x1="920" y1="265" x2="920" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="821.2" y="285" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="920" cy="257" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="837.2" y="313.6" font-size="13" fill="#2EA121" font-weight="bold">02:11</text>
+<text x="837.2" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">一个生产集群完成</text>
+<text x="837.2" y="362.6" font-size="13" fill="#646A73">+611，随后推全部</text>
+<line x1="1080" y1="249" x2="1080" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="962.4" y="128" width="197.6" height="101" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1080" cy="257" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="978.4" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">05:23</text>
+<text x="978.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">多数集群恢复</text>
+<text x="978.4" y="205.6" font-size="13" fill="#646A73">+803</text>
+<text x="40" y="426" font-size="12" fill="#646A73" data-role="source">来源：Windows Azure 官方复盘（Bill Laing, 2012-03-09）与本文复算</text>
+</svg>
