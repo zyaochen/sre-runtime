@@ -1,0 +1,24 @@
+{
+ "type": "bars",
+ "title": "同时开始更新，API 节点晚 33–46 分钟才换完",
+ "subtitle": "GitLab.com 一次发布中三组节点完成更新的时间；新 Sidekiq 写、旧 API 读的窗口为 54 − 21 = 33 到 54 − 8 = 46 分钟",
+ "source": "来源：GitLab 开发文档 Backwards compatibility across updates，本文算例 python3 calc/16.py 的 gitlab_skew()",
+ "unit": " min",
+ "rows": [
+  {
+   "label": "API 节点",
+   "value": 54,
+   "tone": "risk"
+  },
+  {
+   "label": "Sidekiq 节点",
+   "value": 21,
+   "tone": "main"
+  },
+  {
+   "label": "K8S 节点（含 Sidekiq Pod）",
+   "value": 8,
+   "tone": "main"
+  }
+ ]
+}

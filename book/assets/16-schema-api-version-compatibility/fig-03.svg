@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">v2 占一半时跨版本交互达到 50% 峰值</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">写方与读方独立落在两个版本上；只有老读新失败时，失败占比是跨版本占比的一半（示意：100 实例、每批 10%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">占全部交互（%）</text>
+<line x1="72.4" y1="452" x2="965.7" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="352" x2="965.7" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="252" x2="965.7" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="965.7" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">10%</text>
+<text x="184.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">20%</text>
+<text x="295.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">30%</text>
+<text x="407.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">40%</text>
+<text x="519" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="630.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">60%</text>
+<text x="742.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">70%</text>
+<text x="854" y="474" font-size="12" fill="#646A73" text-anchor="middle">80%</text>
+<text x="965.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">90%</text>
+<text x="519" y="498" font-size="12" fill="#646A73" text-anchor="middle">v2 实例占比 p</text>
+<polyline points="72.4,362 184.1,292 295.7,242 407.4,212 519,202 630.7,212 742.4,242 854,292 965.7,362" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="382" font-size="12" fill="#245BDB" font-weight="bold">18%</text>
+<circle cx="184.1" cy="292" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="192.1" y="312" font-size="12" fill="#245BDB" font-weight="bold">32%</text>
+<circle cx="295.7" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="295.7" y="230" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">42%</text>
+<circle cx="407.4" cy="212" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="407.4" y="200" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">48%</text>
+<circle cx="519" cy="202" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="519" y="190" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">50%</text>
+<circle cx="630.7" cy="212" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="630.7" y="200" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">48%</text>
+<circle cx="742.4" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="742.4" y="230" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">42%</text>
+<circle cx="854" cy="292" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="862" y="282" font-size="12" fill="#245BDB" font-weight="bold">32%</text>
+<circle cx="965.7" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,407 184.1,372 295.7,347 407.4,332 519,327 630.7,332 742.4,347 854,372 965.7,407" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="407" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="184.1" cy="372" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="295.7" cy="347" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="407.4" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="519" cy="327" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="630.7" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="742.4" cy="347" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="854" cy="372" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="965.7" cy="407" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="977.7" y="363" font-size="13" fill="#245BDB" font-weight="bold">跨版本交互 2p(1−p)</text>
+<text x="977.7" y="379" font-size="12" fill="#245BDB">18%</text>
+<text x="977.7" y="411.5" font-size="13" fill="#D83931" font-weight="bold">老读新失败 p(1−p)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/16.py 的 rolling_mix() 与 cache_error_budget()</text>
+</svg>

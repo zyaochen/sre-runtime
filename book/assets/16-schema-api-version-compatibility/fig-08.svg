@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">兼容模式决定先升级生产者还是消费者</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴是老读新（前向），纵轴是新读老（后向）；Confluent Schema Registry 的模式与升级顺序</text>
+<rect x="184" y="152" width="482" height="150" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="quadrant"/>
+<text x="204" y="192.3" font-size="18" fill="#245BDB" font-weight="bold">BACKWARD（默认）</text>
+<circle cx="208" cy="221" r="3" fill="#3370FF"/>
+<text x="220" y="225.9" font-size="14" fill="#1F2329">先升级全部消费者</text>
+<circle cx="208" cy="243" r="3" fill="#3370FF"/>
+<text x="220" y="247.9" font-size="14" fill="#1F2329">消费者可回退位点重放</text>
+<rect x="678" y="152" width="482" height="150" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="quadrant"/>
+<text x="698" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">FULL</text>
+<circle cx="702" cy="221" r="3" fill="#34C724"/>
+<text x="714" y="225.9" font-size="14" fill="#1F2329">生产者与消费者任意顺序升级</text>
+<rect x="184" y="314" width="482" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
+<text x="204" y="354.3" font-size="18" fill="#D83931" font-weight="bold">不兼容改动</text>
+<circle cx="208" cy="383" r="3" fill="#F54A45"/>
+<text x="220" y="387.9" font-size="14" fill="#1F2329">同时升级全部</text>
+<circle cx="208" cy="405" r="3" fill="#F54A45"/>
+<text x="220" y="409.9" font-size="14" fill="#1F2329">或新建主题逐个迁移</text>
+<rect x="678" y="314" width="482" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="698" y="354.3" font-size="18" fill="#D46B08" font-weight="bold">FORWARD</text>
+<circle cx="702" cy="383" r="3" fill="#FF8800"/>
+<text x="714" y="387.9" font-size="14" fill="#1F2329">先升级全部生产者</text>
+<circle cx="702" cy="405" r="3" fill="#FF8800"/>
+<text x="714" y="409.9" font-size="14" fill="#1F2329">确认旧数据不再被消费</text>
+<polyline points="162,464 162,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="156,162 162,152 168,162" fill="#8F959E"/>
+<text x="162" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">新读老（后向兼容）</text>
+<text x="152" y="176" font-size="13" fill="#646A73" text-anchor="end">保证</text>
+<text x="152" y="456" font-size="13" fill="#646A73" text-anchor="end">不保证</text>
+<polyline points="184,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="184" y="506" font-size="13" fill="#646A73">不保证</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">保证</text>
+<text x="672" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">老读新（前向兼容）</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Confluent Schema Evolution and Compatibility 文档</text>
+</svg>

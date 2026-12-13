@@ -1,0 +1,50 @@
+{
+ "type": "matrix",
+ "title": "兼容模式决定先升级生产者还是消费者",
+ "subtitle": "横轴是老读新（前向），纵轴是新读老（后向）；Confluent Schema Registry 的模式与升级顺序",
+ "source": "来源：Confluent Schema Evolution and Compatibility 文档",
+ "x": {
+  "label": "老读新（前向兼容）",
+  "low": "不保证",
+  "high": "保证"
+ },
+ "y": {
+  "label": "新读老（后向兼容）",
+  "low": "不保证",
+  "high": "保证"
+ },
+ "quadrants": [
+  {
+   "title": "BACKWARD（默认）",
+   "items": [
+    "先升级全部消费者",
+    "消费者可回退位点重放"
+   ],
+   "tone": "main",
+   "highlight": true
+  },
+  {
+   "title": "FULL",
+   "items": [
+    "生产者与消费者任意顺序升级"
+   ],
+   "tone": "good"
+  },
+  {
+   "title": "不兼容改动",
+   "items": [
+    "同时升级全部",
+    "或新建主题逐个迁移"
+   ],
+   "tone": "risk"
+  },
+  {
+   "title": "FORWARD",
+   "items": [
+    "先升级全部生产者",
+    "确认旧数据不再被消费"
+   ],
+   "tone": "contrast"
+  }
+ ]
+}
