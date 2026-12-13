@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">协议换了，连接数和均衡粒度都跟着变</text>
+<rect x="40" y="103.6" width="357.3" height="247" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="240.9" y="123.6" width="136.5" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="309.1" y="139.8" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">按连接均衡大体可用</text>
+<text x="60" y="144.1" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">HTTP/1.1</text>
+<line x1="60" y1="172.6" x2="377.3" y2="172.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="206.6" font-size="14" fill="#646A73">并发方式</text>
+<text x="377.3" y="206.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">多条连接</text>
+<line x1="60" y1="220.6" x2="377.3" y2="220.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="244.6" font-size="14" fill="#646A73">每连接并发</text>
+<text x="377.3" y="244.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1 个请求</text>
+<line x1="60" y1="258.6" x2="377.3" y2="258.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="282.6" font-size="14" fill="#646A73">L4 均衡</text>
+<text x="377.3" y="282.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">连接常换，随之分散</text>
+<line x1="60" y1="296.6" x2="377.3" y2="296.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="320.6" font-size="14" fill="#646A73">主要风险</text>
+<text x="377.3" y="320.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">池大小、TIME_WAIT</text>
+<rect x="421.3" y="103.6" width="357.3" height="247" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="102.6" width="333.3" height="3" rx="1.5" fill="#FF8800" data-role="colorline"/>
+<rect x="634.9" y="123.6" width="123.8" height="24" rx="12" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1" data-role="pill"/>
+<text x="696.8" y="139.8" font-size="12" fill="#D46B08" text-anchor="middle" data-role="pill">只在建连时选一次</text>
+<text x="441.3" y="144.1" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">HTTP/2</text>
+<line x1="441.3" y1="172.6" x2="758.7" y2="172.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="206.6" font-size="14" fill="#646A73">并发方式</text>
+<text x="758.7" y="206.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">一条连接多条流</text>
+<line x1="441.3" y1="220.6" x2="758.7" y2="220.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="244.6" font-size="14" fill="#646A73">每连接并发</text>
+<text x="758.7" y="244.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">建议不小于 100 条流</text>
+<line x1="441.3" y1="258.6" x2="758.7" y2="258.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="282.6" font-size="14" fill="#646A73">L4 均衡</text>
+<text x="758.7" y="282.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">连接长期不换</text>
+<line x1="441.3" y1="296.6" x2="758.7" y2="296.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="320.6" font-size="14" fill="#646A73">主要风险</text>
+<text x="758.7" y="320.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">长连接失衡、队头阻塞</text>
+<rect x="802.7" y="103.6" width="357.3" height="247" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="1041.7" y="123.6" width="98.3" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="1090.8" y="139.8" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">不做负载均衡</text>
+<text x="822.7" y="144.1" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">gRPC pick_first</text>
+<line x1="822.7" y1="172.6" x2="1140" y2="172.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="206.6" font-size="14" fill="#646A73">并发方式</text>
+<text x="1140" y="206.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">一条连接多条流</text>
+<line x1="822.7" y1="220.6" x2="1140" y2="220.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="244.6" font-size="14" fill="#646A73">每连接并发</text>
+<text x="1140" y="244.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">到上限后客户端排队</text>
+<line x1="822.7" y1="258.6" x2="1140" y2="258.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="282.6" font-size="14" fill="#646A73">L4 均衡</text>
+<text x="1140" y="282.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">只用第一个可连地址</text>
+<line x1="822.7" y1="296.6" x2="1140" y2="296.6" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="320.6" font-size="14" fill="#646A73">主要风险</text>
+<text x="1140" y="320.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">新实例分不到请求</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RFC 9113、gRPC 负载均衡与性能文档、Kubernetes 博客 2018</text>
+</svg>

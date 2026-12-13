@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一个段丢失，同连接的 100 条流一起等</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：丢包率 1%，每条流 10 个包，100 条流完全交织；数值为碰上至少一次等待的概率</text>
+<rect x="40" y="172" width="204.9" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<text x="60" y="212.3" font-size="18" fill="#1F2329" font-weight="bold">某个段丢失</text>
+<text x="60" y="241.9" font-size="14" fill="#646A73">丢包率 1%</text>
+<rect x="345" y="172" width="204.9" height="118" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<text x="365" y="212.3" font-size="18" fill="#1F2329" font-weight="bold">后续数据滞留</text>
+<text x="365" y="241.9" font-size="14" fill="#646A73">TCP 按序交付</text>
+<text x="365" y="263.9" font-size="14" fill="#646A73">等重传补齐</text>
+<rect x="650" y="172" width="204.9" height="118" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<text x="670" y="212.3" font-size="18" fill="#1F2329" font-weight="bold">同连接流全等</text>
+<text x="670" y="249.1" font-size="26" fill="#D83931" font-weight="bold">99.996%</text>
+<rect x="955.1" y="172" width="204.9" height="118" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<text x="975.1" y="212.3" font-size="18" fill="#1F2329" font-weight="bold">QUIC 只挡本流</text>
+<text x="975.1" y="249.1" font-size="26" fill="#2EA121" font-weight="bold">9.56%</text>
+<polyline points="250.9,231 329,231" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="329,225 339,231 329,237" fill="#8F959E"/>
+<polyline points="556,231 634,231" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,225 644,231 634,237" fill="#8F959E"/>
+<text x="600" y="222" font-size="12" fill="#646A73" text-anchor="middle">100 条流共享</text>
+<polyline points="861,231 939.1,231" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="939.1,225 949.1,231 939.1,237" fill="#8F959E"/>
+<text x="905" y="222" font-size="12" fill="#646A73" text-anchor="middle">对比独占</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章与 python3 calc/09.py</text>
+</svg>

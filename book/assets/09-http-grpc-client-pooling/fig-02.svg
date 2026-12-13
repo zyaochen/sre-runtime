@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">常用客户端的每主机默认上限只有 2 到 5</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">默认值取自各项目文档与源码；OkHttp 的请求上限只管异步调用</text>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="152.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="183.2" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="195.2" x2="1160" y2="195.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">客户端</text>
+<text x="370.7" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">每主机上限</text>
+<text x="660.7" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">全局上限</text>
+<text x="911" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">空闲回收</text>
+<text x="58" y="221.1" font-size="14" fill="#1F2329">Go net/http</text>
+<text x="370.7" y="221.1" font-size="14" fill="#D83931" font-weight="bold">空闲 2 条，总数不限</text>
+<text x="660.7" y="221.1" font-size="14" fill="#1F2329">空闲 100 条</text>
+<text x="911" y="221.1" font-size="14" fill="#1F2329">90 s</text>
+<text x="58" y="263.1" font-size="14" fill="#1F2329">OkHttp</text>
+<text x="370.7" y="263.1" font-size="14" fill="#D46B08" font-weight="bold">异步请求 5 个</text>
+<text x="660.7" y="263.1" font-size="14" fill="#1F2329">异步请求 64 个</text>
+<text x="911" y="263.1" font-size="14" fill="#1F2329">5 条空闲，5 分钟</text>
+<text x="58" y="305.1" font-size="14" fill="#1F2329">Apache HttpClient 5</text>
+<text x="370.7" y="305.1" font-size="14" fill="#D46B08" font-weight="bold">5 条连接</text>
+<text x="660.7" y="305.1" font-size="14" fill="#1F2329">25 条连接</text>
+<text x="911" y="305.1" font-size="14" fill="#1F2329">—</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Go net/http 文档、OkHttp Dispatcher.kt / ConnectionPool.kt、HttpClient 5 源码</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">窗口不变，RTT 越长单流越慢</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">窗口 65,535 字节，单流上限 = 窗口 / RTT；对数坐标</text>
+<text x="133.9" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">RTT 1 ms</text>
+<rect x="147.9" y="140.8" width="1012.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="147.9" y="140.8" width="882.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1038.5" y="159.3" font-size="13" fill="#2EA121" font-weight="bold">524.3 Mbit/s</text>
+<text x="133.9" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">RTT 10 ms</text>
+<rect x="147.9" y="182.8" width="1012.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="147.9" y="182.8" width="584" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="739.9" y="201.3" font-size="13" fill="#646A73">52.4 Mbit/s</text>
+<text x="133.9" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">RTT 40 ms</text>
+<rect x="147.9" y="224.8" width="1012.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="147.9" y="224.8" width="404.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="560.1" y="243.3" font-size="13" fill="#646A73">13.1 Mbit/s</text>
+<text x="133.9" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">RTT 100 ms</text>
+<rect x="147.9" y="266.8" width="1012.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="147.9" y="266.8" width="284.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="440.3" y="285.3" font-size="13" fill="#D46B08" font-weight="bold">5.2 Mbit/s</text>
+<text x="133.9" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">RTT 200 ms</text>
+<rect x="147.9" y="308.8" width="1012.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="147.9" y="308.8" width="194.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="350.4" y="327.3" font-size="13" fill="#D83931" font-weight="bold">2.6 Mbit/s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章与 python3 calc/09.py</text>
+</svg>

@@ -1,0 +1,39 @@
+{
+ "type": "flow",
+ "title": "一个段丢失，同连接的 100 条流一起等",
+ "subtitle": "示意：丢包率 1%，每条流 10 个包，100 条流完全交织；数值为碰上至少一次等待的概率",
+ "source": "来源：本文第 1–4 章与 python3 calc/09.py",
+ "steps": [
+  {
+   "title": "某个段丢失",
+   "lines": [
+    "丢包率 1%"
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "后续数据滞留",
+   "lines": [
+    "TCP 按序交付",
+    "等重传补齐"
+   ],
+   "tone": "contrast"
+  },
+  {
+   "title": "同连接流全等",
+   "metric": "99.996%",
+   "tone": "risk",
+   "emph": true
+  },
+  {
+   "title": "QUIC 只挡本流",
+   "metric": "9.56%",
+   "tone": "good"
+  }
+ ],
+ "labels": [
+  "",
+  "100 条流共享",
+  "对比独占"
+ ]
+}

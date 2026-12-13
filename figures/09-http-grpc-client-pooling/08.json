@@ -1,0 +1,51 @@
+{
+ "type": "sequence",
+ "title": "Time 10 s、服务端静默，第 40 s 断开",
+ "subtitle": "服务端 MinTime 5 分钟，计数超过 2 次即断开；第一个 ping 只清零",
+ "source": "来源：grpc-go http2_server.go handlePing 与 python3 calc/09.py",
+ "actors": [
+  {
+   "name": "客户端",
+   "sub": "Time 10 s",
+   "tone": "main"
+  },
+  {
+   "name": "服务端",
+   "sub": "MinTime 5 分钟",
+   "tone": "contrast"
+  }
+ ],
+ "messages": [
+  {
+   "from": "客户端",
+   "to": "服务端",
+   "text": "10 s PING：清零"
+  },
+  {
+   "from": "客户端",
+   "to": "服务端",
+   "text": "20 s PING：违规 1"
+  },
+  {
+   "from": "客户端",
+   "to": "服务端",
+   "text": "30 s PING：违规 2"
+  },
+  {
+   "from": "客户端",
+   "to": "服务端",
+   "text": "40 s PING：违规 3"
+  },
+  {
+   "from": "服务端",
+   "to": "客户端",
+   "text": "GOAWAY too_many_pings",
+   "reply": true
+  },
+  {
+   "from": "客户端",
+   "to": "客户端",
+   "text": "Time 翻倍为 20 s"
+  }
+ ]
+}

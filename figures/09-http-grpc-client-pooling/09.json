@@ -1,0 +1,32 @@
+{
+ "type": "cycle",
+ "title": "翻倍一次后仍每 80 s 断一次流",
+ "subtitle": "grpc-go 按初始配置翻倍，不会继续加倍；1000 个客户端时每秒 12.5 次建连（示意）",
+ "source": "来源：本文第 1–4 章与 python3 calc/09.py",
+ "center": "每小时 45 次",
+ "steps": [
+  {
+   "title": "发 ping",
+   "sub": "每 20 s"
+  },
+  {
+   "title": "服务端静默",
+   "sub": "计数不清零"
+  },
+  {
+   "title": "计数超 2",
+   "sub": "第 80 s",
+   "tone": "contrast"
+  },
+  {
+   "title": "GOAWAY",
+   "sub": "在途 RPC 失败",
+   "tone": "risk",
+   "emph": true
+  },
+  {
+   "title": "重连",
+   "sub": "Time 仍为 20 s"
+  }
+ ]
+}

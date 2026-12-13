@@ -1,0 +1,19 @@
+{
+ "type": "bars",
+ "title": "建连需求是端口上限的 4.17 倍",
+ "subtitle": "示意：2000 req/s、并发 100、空闲上限 2 条；TIME_WAIT 60 s，临时端口 28232 个",
+ "source": "来源：本文第 1–4 章与 python3 calc/09.py",
+ "unit": " 次/s",
+ "rows": [
+  {
+   "label": "需要的建连速率",
+   "value": 1960,
+   "tone": "risk"
+  },
+  {
+   "label": "同一目的端口上限",
+   "value": 470.5,
+   "tone": "base"
+  }
+ ]
+}

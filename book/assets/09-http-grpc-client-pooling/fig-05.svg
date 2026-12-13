@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">不设连接寿命，新实例一直分不到请求</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：10 台扩到 20 台，总负载 24000 req/s；对比不设与 max_connection_age 设为 5 分钟</text>
+<text x="40" y="140" font-size="12" fill="#646A73">每台 req/s</text>
+<line x1="90.6" y1="452" x2="991" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="991" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="332" x2="991" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="272" x2="991" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">1,500</text>
+<line x1="90.6" y1="212" x2="991" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="152" x2="991" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">2,500</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="240.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="390.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="540.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<text x="690.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="840.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="991" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="540.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">扩容后分钟数</text>
+<polyline points="90.6,164 240.7,164 390.7,164 540.8,164 690.8,164 840.9,164 991,164" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="240.7" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="390.7" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="540.8" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="690.8" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="840.9" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="991" cy="164" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,452 240.7,452 390.7,452 540.8,452 690.8,452 840.9,452 991,452" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="90.6" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="240.7" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="390.7" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="540.8" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="690.8" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="840.9" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="991" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,164 240.7,192.9 390.7,221.8 540.8,250.6 690.8,279.6 840.9,304.6 991,308" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="164" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="240.7" cy="192.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="240.7" y="180.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">2,159</text>
+<circle cx="390.7" cy="221.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="390.7" y="209.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1,918</text>
+<circle cx="540.8" cy="250.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="540.8" y="238.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1,678</text>
+<circle cx="690.8" cy="279.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="690.8" y="267.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1,437</text>
+<circle cx="840.9" cy="304.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="840.9" y="292.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1,228</text>
+<circle cx="991" cy="308" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,452 240.7,423.1 390.7,394.2 540.8,365.4 690.8,336.4 840.9,311.4 991,308" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="90.6" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="240.7" cy="423.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="240.7" y="411.1" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">241</text>
+<circle cx="390.7" cy="394.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="390.7" y="382.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">482</text>
+<circle cx="540.8" cy="365.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="540.8" y="353.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">722</text>
+<circle cx="690.8" cy="336.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="690.8" y="324.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">963</text>
+<circle cx="840.9" cy="311.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="840.9" y="333.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">1,172</text>
+<circle cx="991" cy="308" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="1003" y="168.5" font-size="13" fill="#D83931" font-weight="bold">老实例·不设</text>
+<text x="1003" y="309" font-size="13" fill="#245BDB" font-weight="bold">老实例·5 分钟</text>
+<text x="1003" y="325" font-size="12" fill="#245BDB">1,200</text>
+<text x="1003" y="343" font-size="13" fill="#2EA121" font-weight="bold">新实例·5 分钟</text>
+<text x="1003" y="359" font-size="12" fill="#2EA121">1,200</text>
+<text x="1003" y="456.5" font-size="13" fill="#D46B08" font-weight="bold">新实例·不设</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章与 python3 calc/09.py</text>
+</svg>
