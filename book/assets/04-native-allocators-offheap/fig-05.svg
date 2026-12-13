@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">arena 限到 2 个后稳态驻留减半</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意参数：32 核、48 个工作线程、原生在用 768 MiB、单线程突发 32 MiB、同时突发 8 个、空闲滞留比例 0.75</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="702.6" y="129" width="456.4" height="294" rx="11" fill="#F0FBEF"/>
+<rect x="702.6" y="129" width="11" height="11" fill="#F0FBEF"/>
+<rect x="702.6" y="412" width="11" height="11" fill="#F0FBEF"/>
+<rect x="702.6" y="129" width="456.4" height="43" rx="11" fill="#E4FAE1"/>
+<rect x="702.6" y="129" width="11" height="11" fill="#E4FAE1"/>
+<rect x="702.6" y="161" width="11" height="11" fill="#E4FAE1"/>
+<rect x="1148" y="161" width="11" height="11" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="702.6" y1="129" x2="702.6" y2="423" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">指标</text>
+<text x="544.2" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">glibc 默认</text>
+<text x="931.3" y="155" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">MALLOC_ARENA_MAX=2</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">arena 上限</text>
+<text x="544.2" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">256</text>
+<text x="931.3" y="197.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">实际 arena 数</text>
+<text x="544.2" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">48</text>
+<text x="931.3" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">突发高水位</text>
+<text x="544.2" y="281.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">2304 MiB</text>
+<text x="931.3" y="281.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1024 MiB</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">稳态驻留</text>
+<text x="544.2" y="323.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">1920 MiB</text>
+<text x="931.3" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">960 MiB</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">空闲滞留</text>
+<text x="544.2" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">1152 MiB</text>
+<text x="931.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">192 MiB</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">heap 地址预留</text>
+<text x="544.2" y="407.9" font-size="14" fill="#1F2329" text-anchor="middle">3008 MiB</text>
+<text x="931.3" y="407.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">64 MiB</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/04.py 的 arena_rss_model()</text>
+</svg>

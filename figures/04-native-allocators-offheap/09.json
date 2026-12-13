@@ -1,0 +1,16 @@
+{
+ "type": "sequence",
+ "title": "MADV_FREE 让已释放的页留在 RSS 里",
+ "subtitle": "页被标记为可回收，但直到内存压力出现才真正离开 RSS 与 memory.current",
+ "source": "来源：madvise(2)、Linux proc 文档、Go 1.12 / 1.16 发行说明、golang/go#42330",
+ "actors": [{"name": "运行时"}, {"name": "内核"}, {"name": "监控"}],
+ "sections": [{"at": 0, "label": "释放"}, {"at": 2, "label": "无压力"}, {"at": 4, "label": "有压力"}],
+ "messages": [
+  {"from": "运行时", "to": "内核", "text": "madvise(MADV_FREE)"},
+  {"from": "内核", "to": "内核", "text": "记入 LazyFree"},
+  {"from": "监控", "to": "内核", "text": "读 RSS"},
+  {"from": "内核", "to": "监控", "text": "RSS 不降", "reply": true},
+  {"from": "内核", "to": "内核", "text": "回收 LazyFree 页"},
+  {"from": "内核", "to": "监控", "text": "RSS 下降", "reply": true}
+ ]
+}

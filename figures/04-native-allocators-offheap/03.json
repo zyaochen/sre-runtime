@@ -1,0 +1,68 @@
+{
+ "type": "layers",
+ "title": "同一块内存在四层里有四种叫法",
+ "subtitle": "自上而下：应用看到的、分配器持有的、内核记到进程的、cgroup 用来判 OOM 的",
+ "source": "来源：mallopt(3)、jemalloc(3)、Linux proc 与 cgroup v2 文档、Kubernetes 资源管理文档",
+ "arrows": true,
+ "layers": [
+  {
+   "name": "应用",
+   "note": "语言运行时与原生库",
+   "items": [
+    {
+     "label": "语言堆",
+     "sub": "GC 管理"
+    },
+    {
+     "label": "malloc 在用",
+     "sub": "原生库活对象"
+    }
+   ]
+  },
+  {
+   "name": "分配器",
+   "note": "三种实现",
+   "tone": "main",
+   "items": [
+    {
+     "label": "空闲未归还",
+     "sub": "碎片、dirty 页",
+     "emph": true
+    },
+    {
+     "label": "元数据",
+     "sub": "arena、size class"
+    }
+   ]
+  },
+  {
+   "name": "内核",
+   "note": "smaps",
+   "items": [
+    {
+     "label": "Rss / Anonymous",
+     "sub": "含 LazyFree"
+    },
+    {
+     "label": "Shmem / 文件页",
+     "sub": "tmpfs、映射文件"
+    }
+   ]
+  },
+  {
+   "name": "cgroup",
+   "note": "memory.current",
+   "tone": "contrast",
+   "items": [
+    {
+     "label": "anon + file",
+     "sub": "file 含 tmpfs"
+    },
+    {
+     "label": "达到 memory.max",
+     "sub": "回收失败即 OOM"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "type": "flow",
+ "title": "抢不到锁的线程会新开一个 arena",
+ "subtitle": "glibc arena_get2() 的选择顺序；64 位系统上 arena 上限为 8 × 在线 CPU 数",
+ "source": "来源：glibc malloc/arena.c、malloc/malloc.c 源码与 mallopt(3)",
+ "numbered": true,
+ "steps": [
+  {"title": "复用上次的 arena", "lines": ["线程私有指针"], "tone": "base"},
+  {"title": "加锁失败", "lines": ["另一线程正在用"], "tone": "contrast"},
+  {"title": "未到上限", "lines": ["mmap 新 heap"], "metric": "64 MiB", "tone": "risk", "emph": true},
+  {"title": "到达上限", "lines": ["轮询已有 arena"], "metric": "8 × 核数", "tone": "base"}
+ ],
+ "labels": ["", "", ""]
+}

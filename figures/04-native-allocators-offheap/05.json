@@ -1,0 +1,16 @@
+{
+ "type": "table",
+ "title": "arena 限到 2 个后稳态驻留减半",
+ "subtitle": "示意参数：32 核、48 个工作线程、原生在用 768 MiB、单线程突发 32 MiB、同时突发 8 个、空闲滞留比例 0.75",
+ "source": "来源：本文算例 python3 calc/04.py 的 arena_rss_model()",
+ "columns": ["指标", "glibc 默认", "MALLOC_ARENA_MAX=2"],
+ "rows": [
+  ["arena 上限", "256", "2"],
+  ["实际 arena 数", "48", "2"],
+  ["突发高水位", {"text": "2304 MiB", "tone": "risk"}, "1024 MiB"],
+  ["稳态驻留", {"text": "1920 MiB", "tone": "risk"}, "960 MiB"],
+  ["空闲滞留", "1152 MiB", "192 MiB"],
+  ["heap 地址预留", "3008 MiB", "64 MiB"]
+ ],
+ "highlight_col": 2
+}
