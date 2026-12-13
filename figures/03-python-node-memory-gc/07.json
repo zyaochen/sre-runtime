@@ -1,0 +1,26 @@
+{
+ "type": "timeline",
+ "title": "堆外每秒涨 1.25 MiB，约 15 分钟后被杀",
+ "subtitle": "示意：limit 2048 MiB，起点 RSS 900 MiB，500 req/s 中 1% 各留下 256 KiB 原生缓冲；heapUsed 全程持平",
+ "source": "来源：本篇 python3 calc/03.py 的 offheap_oom_eta()",
+ "lanes": [
+  {"label": "RSS", "spans": [
+    {"start": 0, "end": 300, "text": "900→1275 MiB", "tone": "base"},
+    {"start": 300, "end": 590.7, "text": "→1638.4 MiB", "tone": "contrast"},
+    {"start": 590.7, "end": 918.4, "text": "告警后 327.7 s", "tone": "risk", "emph": true}
+  ]},
+  {"label": "heapUsed", "spans": [
+    {"start": 0, "end": 918.4, "text": "持平，堆快照看不出", "tone": "base", "dashed": true}
+  ]}
+ ],
+ "axis": {"min": 0, "max": 960, "ticks": [0, 300, 600, 918.4], "unit": " s"},
+ "markers": [
+  {"at": 590.7, "label": "80% 告警", "tone": "contrast"},
+  {"at": 918.4, "label": "OOMKilled", "tone": "risk"}
+ ],
+ "legend": [
+  {"label": "常驻内存增长", "tone": "contrast"},
+  {"label": "处置窗口", "tone": "risk"},
+  {"label": "语言堆", "tone": "base", "style": "dashed"}
+ ]
+}

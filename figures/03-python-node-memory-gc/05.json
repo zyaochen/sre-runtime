@@ -1,0 +1,16 @@
+{
+ "type": "flow",
+ "title": "对象活过两次 Scavenge 才进入 Old Space",
+ "subtitle": "V8 分代堆：年轻代 = 3 × semi-space，用半空间复制；老生代用标记整理，并发标记让主线程标记时间少 60%–70%",
+ "source": "来源：V8 博客 Trash talk 与 Concurrent marking、Node.js CLI 文档、V8 heap.cc",
+ "steps": [
+  {"title": "分配", "lines": ["进 New Space", "nursery 区"], "tone": "base"},
+  {"title": "Scavenge", "lines": ["半空间复制", "多线程并行"], "tone": "main"},
+  {"title": "intermediate", "lines": ["活过一次", "仍在年轻代"], "tone": "main"},
+  {"title": "晋升", "lines": ["再活一次", "进 Old Space"], "tone": "contrast"},
+  {"title": "Mark-Compact", "lines": ["并发标记", "主线程收尾"], "tone": "contrast", "emph": true},
+  {"title": "到顶", "lines": ["连续 4 次无效", "进程退出"], "tone": "risk"}
+ ],
+ "per_row": 3,
+ "numbered": true
+}

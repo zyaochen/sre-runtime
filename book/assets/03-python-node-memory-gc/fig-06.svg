@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">存活堆过九成，主线程近一半时间在回收</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：Old Space 上限 1024 MiB，Mark-Compact 主线程代价 1 ms/MiB；两条线是不同晋升速率，GC 占比越过 60% 即 MU 低于 0.4</text>
+<text x="40" y="140" font-size="12" fill="#646A73">GC 时间占比（%）</text>
+<line x1="79.6" y1="452" x2="1009.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1009.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1009.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1009.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1009.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1009.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="265.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">70%</text>
+<text x="451.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">80%</text>
+<text x="637.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">90%</text>
+<text x="823.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">95%</text>
+<text x="1009.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">98%</text>
+<text x="544.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">存活 / Old Space 上限</text>
+<polyline points="79.6,424.7 265.6,395.3 451.7,366.2 637.7,309.8 823.7,255.5 1009.8,202.7" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="424.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="265.6" cy="395.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="265.6" y="383.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">18.9%</text>
+<circle cx="451.7" cy="366.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="451.7" y="388.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">28.6%</text>
+<circle cx="637.7" cy="309.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="637.7" y="331.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">47.4%</text>
+<circle cx="823.7" cy="255.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="815.7" y="245.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">65.5%</text>
+<circle cx="1009.8" cy="202.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,446 265.6,438.5 451.7,429.8 637.7,406.1 823.7,369.5 1009.8,303.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="446" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="265.6" cy="438.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="265.6" y="426.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">4.5%</text>
+<circle cx="451.7" cy="429.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="451.7" y="417.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">7.4%</text>
+<circle cx="637.7" cy="406.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="637.7" y="394.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">15.3%</text>
+<circle cx="823.7" cy="369.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="823.7" y="391.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">27.5%</text>
+<circle cx="1009.8" cy="303.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,272 265.6,272 451.7,272 637.7,272 823.7,272 1009.8,272" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="79.6" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="265.6" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="451.7" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="637.7" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="823.7" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="1009.8" cy="272" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1021.8" y="203.7" font-size="13" fill="#D83931" font-weight="bold">晋升 100 MiB/s</text>
+<text x="1021.8" y="219.7" font-size="12" fill="#D83931">83.1%</text>
+<text x="1021.8" y="276.5" font-size="13" fill="#646A73" font-weight="bold">MU 0.4 线</text>
+<text x="1021.8" y="307" font-size="13" fill="#245BDB" font-weight="bold">晋升 20 MiB/s</text>
+<text x="1021.8" y="323" font-size="12" fill="#245BDB">49.5%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：V8 heap.cc IsIneffectiveMarkCompact；本篇 python3 calc/03.py 的 v8_mark_compact_spiral()</text>
+</svg>

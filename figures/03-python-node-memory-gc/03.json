@@ -1,0 +1,14 @@
+{
+ "type": "layers",
+ "title": "一个存活小对象就能留住整块 1 MiB arena",
+ "subtitle": "64 位 CPython 3.13 的 pymalloc 分层；右侧为示意算例：2048 个 arena 装满 64 B 对象后释放，存活对象随机分布",
+ "source": "来源：CPython pycore_obmalloc.h 与 obmalloc.c、C API 内存管理文档；本篇 python3 calc/03.py 的 pymalloc_retention()",
+ "layers": [
+  {"name": "对象", "items": [{"label": "≤512 B 小对象", "sub": "走 pymalloc", "tone": "main"}, {"label": ">512 B", "sub": "转 PyMem_RawMalloc"}]},
+  {"name": "pool", "note": "16 KiB", "items": [{"label": "同一尺寸类", "sub": "64 B 对象约 256 个"}, {"label": "空 pool 可复用", "sub": "不还给系统"}]},
+  {"name": "arena", "note": "1 MiB", "items": [{"label": "64 个 pool", "sub": "满的优先分配"}, {"label": "全部 pool 空才归还", "sub": "否则一直映射", "tone": "risk", "emph": true}]},
+  {"name": "操作系统", "items": [{"label": "mmap 匿名页", "sub": "计入 RSS"}, {"label": "memory.current", "sub": "cgroup 计量"}]}
+ ],
+ "side": {"title": "存活 0.01% 时", "items": ["2048 个 arena", "约 1650 个留着", "存活数据 0.2 MiB"], "tone": "risk"},
+ "arrows": true
+}

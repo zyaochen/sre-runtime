@@ -1,0 +1,18 @@
+{
+ "type": "table",
+ "title": "容器越大，Node 默认堆上限占比越低",
+ "subtitle": "64 位 Linux、未设 --max-old-space-size；Node 把 cgroup 限额当物理内存交给 V8，取一半并夹在 256 MiB 与 2048 MiB 之间，≥15 GiB 时封顶翻倍",
+ "source": "来源：Node.js src/api/environment.cc、Node v26.x 内置 V8 的 heap.cc；本篇 python3 calc/03.py 的 node_default_old_space()",
+ "columns": ["容器 memory.max", "默认 Old Space 上限", "占限额", "说明"],
+ "rows": [
+  ["512 MiB", "256 MiB", "50%", "下限 256 MiB"],
+  ["1024 MiB", "512 MiB", "50%", "按一半"],
+  ["2048 MiB", "1024 MiB", "50%", "按一半"],
+  ["4096 MiB", "2048 MiB", "50%", "刚好到封顶"],
+  ["8192 MiB", "2048 MiB", {"text": "25%", "tone": "contrast"}, "封顶 2048 MiB"],
+  ["16384 MiB", "4096 MiB", {"text": "25%", "tone": "contrast"}, "≥15 GiB 封顶翻倍"],
+  ["2048 MiB，读不到 cgroup v2", {"text": "4096 MiB", "tone": "risk"}, {"text": "200%", "tone": "risk"}, "按宿主 64 GiB 算（推断）"]
+ ],
+ "highlight_row": 6,
+ "tone": "risk"
+}

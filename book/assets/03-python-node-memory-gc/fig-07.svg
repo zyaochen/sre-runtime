@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">堆外每秒涨 1.25 MiB，约 15 分钟后被杀</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：limit 2048 MiB，起点 RSS 900 MiB，500 req/s 中 1% 各留下 256 KiB 原生缓冲；heapUsed 全程持平</text>
+<rect x="40" y="145.8" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">常驻内存增长</text>
+<rect x="176.7" y="145.8" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="198.7" y="157.8" font-size="13" fill="#646A73">处置窗口</text>
+<rect x="285.8" y="145.8" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="307.8" y="157.8" font-size="13" fill="#646A73">语言堆</text>
+<line x1="726.3" y1="202.8" x2="726.3" y2="294.8" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="726.3" y="196.8" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">80% 告警</text>
+<line x1="1055.9" y1="202.8" x2="1055.9" y2="294.8" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1055.9" y="196.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">OOMKilled</text>
+<text x="118.4" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">RSS</text>
+<rect x="133.4" y="208.8" width="299.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="283.2" y="230.3" font-size="13" fill="#646A73" text-anchor="middle">900→1275 MiB</text>
+<rect x="435" y="208.8" width="290.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="580.2" y="230.3" font-size="13" fill="#D46B08" text-anchor="middle">→1638.4 MiB</text>
+<rect x="727.3" y="208.8" width="327.5" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="891.1" y="230.3" font-size="13" fill="#D83931" text-anchor="middle">告警后 327.7 s</text>
+<text x="118.4" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">heapUsed</text>
+<rect x="133.4" y="252.8" width="921.5" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="594.1" y="274.3" font-size="13" fill="#646A73" text-anchor="middle">持平，堆快照看不出</text>
+<polyline points="132.4,304.8 1115.7,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,298.8 1125.7,304.8 1115.7,310.8" fill="#8F959E"/>
+<line x1="132.4" y1="300.8" x2="132.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="132.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="434" y1="300.8" x2="434" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="434" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<line x1="735.7" y1="300.8" x2="735.7" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="735.7" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">600</text>
+<line x1="1055.9" y1="300.8" x2="1055.9" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1055.9" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">918.4</text>
+<text x="1133.7" y="309.3" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本篇 python3 calc/03.py 的 offheap_oom_eta()</text>
+</svg>

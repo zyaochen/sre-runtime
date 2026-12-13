@@ -1,0 +1,15 @@
+{
+ "type": "bars",
+ "title": "preload 省下的内存会被引用计数写回吃掉大半",
+ "subtitle": "示意：8 个 worker，preload 后共享 600 MiB（70% 是 64 B 小对象），每个 worker 私有 150 MiB；虚线为 4096 MiB 容器扣 10% 余量",
+ "source": "来源：Gunicorn preload_app 文档、CPython gh-75739 与 gc.freeze 文档；本篇 python3 calc/03.py 的 cow_budget()",
+ "unit": " MiB",
+ "rows": [
+  {"label": "不 preload", "value": 6000, "tone": "base"},
+  {"label": "preload，理想共享", "value": 1800, "tone": "good"},
+  {"label": "freeze，触碰 0.5%", "value": 2722, "tone": "main"},
+  {"label": "freeze，触碰 5%", "value": 5034, "tone": "risk"},
+  {"label": "不 freeze，全量 GC", "value": 5160, "tone": "risk"}
+ ],
+ "ref": {"value": 3686.4, "label": "可用 3686.4 MiB"}
+}
