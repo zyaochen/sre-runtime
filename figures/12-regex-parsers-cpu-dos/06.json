@@ -1,0 +1,16 @@
+{
+ "type": "bars",
+ "title": "分页各取 100 条，第 3 层就超过 50 万节点",
+ "subtitle": "N(d, k) = k + k² + … + k^d，d = 嵌套层数，k = 每层 first 参数；对数刻度",
+ "source": "来源：GitHub GraphQL 查询限制文档（上限 500,000 节点、first 取 1–100）；calc/12.py 的 graphql_nodes()",
+ "log": true,
+ "ref": {"value": 500000, "label": "GitHub 上限 500,000"},
+ "rows": [
+  {"label": "GitHub 文档示例", "value": 22060, "note": "文档算例"},
+  {"label": "k = 100，d = 2", "value": 10100},
+  {"label": "k = 10，d = 5", "value": 111110},
+  {"label": "50 个别名 × (k = 100，d = 2)", "value": 505000, "tone": "risk"},
+  {"label": "k = 10，d = 6", "value": 1111110, "tone": "risk"},
+  {"label": "k = 100，d = 3", "value": 1010100, "tone": "risk"}
+ ]
+}

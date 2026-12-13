@@ -1,0 +1,14 @@
+{
+ "type": "line",
+ "title": "每秒 0.5 个慢请求，28 秒后正常流量开始排队",
+ "subtitle": "16 个 worker；正常流量 100 req/s × 20 ms 需要 2 个；坏请求每个占 1 个 worker 30 s（示意）",
+ "source": "来源：calc/12.py 的 worker_pool_pinning()，Little 定律 L = λW",
+ "x": {"labels": ["0", "4", "8", "12", "16", "20", "24", "28", "32", "36", "40"], "title": "时间 (s)"},
+ "y": {"title": "worker 数", "min": 0, "max": 16},
+ "series": [
+  {"name": "坏请求占用", "values": [1, 3, 5, 7, 9, 11, 13, 15, 15, 15, 15], "tone": "risk", "area": true},
+  {"name": "剩给正常流量", "values": [15, 13, 11, 9, 7, 5, 3, 1, 1, 1, 1], "tone": "main"},
+  {"name": "正常流量需要", "values": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "tone": "base"}
+ ],
+ "notes": [{"series": 1, "index": 7, "text": "只剩 1 个，积压每秒 +50"}]
+}

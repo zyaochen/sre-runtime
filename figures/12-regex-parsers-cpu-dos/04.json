@@ -1,0 +1,14 @@
+{
+ "type": "milestones",
+ "title": "一条帖子让全站停机 34 分钟",
+ "subtitle": "Stack Overflow 2016-07-20；分钟数取自官方复盘，相对 14:44 UTC 起算",
+ "source": "来源：Stack Exchange 状态博客《Outage Postmortem - July 20, 2016》",
+ "items": [
+  {"when": "事发前", "title": "帖子上首页", "lines": ["约 20,000 个连续空白", "每次首页渲染都跑 trim 正则"], "tone": "risk"},
+  {"when": "14:44 UTC", "title": "停机开始", "lines": ["健康检查打首页", "全部服务器被摘除"], "tone": "risk"},
+  {"when": "+10 min", "title": "定位到正则", "lines": ["\\s+$ 平方级回溯"]},
+  {"when": "+24 min", "title": "修复写好", "lines": ["改用子串函数"]},
+  {"when": "+34 min", "title": "修复上线", "lines": ["停机结束"], "tone": "good"},
+  {"when": "事后", "title": "三项改进", "lines": ["审计正则", "健康检查可关闭"], "tone": "good"}
+ ]
+}

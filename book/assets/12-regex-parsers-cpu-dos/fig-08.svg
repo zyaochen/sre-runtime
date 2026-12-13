@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 614" width="1200" height="614">
+<rect x="0" y="0" width="1200" height="614" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">JSON 深度默认上限从 128 层到不设限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">深度载荷按 '[' × d + ']' × d 计，每层 2 字节；标「实测」的是 Apple M4 Pro 实测，其余取自源码或官方文档</text>
+<rect x="40" y="128" width="1120" height="422" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="340" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="424" x2="1159" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="466" x2="1159" y2="466" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="508" x2="1159" y2="508" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="422" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">组件</text>
+<text x="329" y="155" font-size="14" fill="#1F2329" font-weight="bold">默认上限</text>
+<text x="605.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">触顶载荷</text>
+<text x="802.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">超限后</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">serde_json</text>
+<text x="329" y="197.9" font-size="14" fill="#1F2329">128 层</text>
+<text x="605.6" y="197.9" font-size="14" fill="#1F2329">256 B</text>
+<text x="802.3" y="197.9" font-size="14" fill="#1F2329">RecursionLimitExceeded</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">Jackson 2.15 起</text>
+<text x="329" y="239.9" font-size="14" fill="#1F2329">1000 层</text>
+<text x="605.6" y="239.9" font-size="14" fill="#1F2329">2,000 B</text>
+<text x="802.3" y="239.9" font-size="14" fill="#1F2329">StreamConstraintsException</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">Go encoding/json</text>
+<text x="329" y="281.9" font-size="14" fill="#1F2329">10000 层</text>
+<text x="605.6" y="281.9" font-size="14" fill="#1F2329">20,000 B</text>
+<text x="802.3" y="281.9" font-size="14" fill="#1F2329">exceeded max depth</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">CPython 3.14 json</text>
+<text x="329" y="323.9" font-size="14" fill="#1F2329">实测 116,698 层</text>
+<text x="605.6" y="323.9" font-size="14" fill="#1F2329">233,396 B</text>
+<text x="802.3" y="323.9" font-size="14" fill="#1F2329">RecursionError</text>
+<text x="58" y="365.9" font-size="14" fill="#D83931" font-weight="bold">Node.js 26 JSON.parse</text>
+<text x="329" y="365.9" font-size="14" fill="#D83931" font-weight="bold">实测 5000 万层仍成功</text>
+<text x="605.6" y="365.9" font-size="14" fill="#D83931" font-weight="bold">100,000,000 B</text>
+<text x="802.3" y="365.9" font-size="14" fill="#D83931" font-weight="bold">无</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">PCRE2</text>
+<text x="329" y="407.9" font-size="14" fill="#1F2329">match limit 1000 万</text>
+<text x="605.6" y="407.9" font-size="14" fill="#1F2329">—</text>
+<text x="802.3" y="407.9" font-size="14" fill="#1F2329">PCRE2_ERROR_MATCHLIMIT</text>
+<text x="58" y="449.9" font-size="14" fill="#1F2329">PHP pcre</text>
+<text x="329" y="449.9" font-size="14" fill="#1F2329">backtrack_limit 100 万</text>
+<text x="605.6" y="449.9" font-size="14" fill="#1F2329">—</text>
+<text x="802.3" y="449.9" font-size="14" fill="#1F2329">PREG_BACKTRACK_LIMIT_ERROR</text>
+<text x="58" y="491.9" font-size="14" fill="#D83931" font-weight="bold">.NET Regex</text>
+<text x="329" y="491.9" font-size="14" fill="#D83931" font-weight="bold">不超时</text>
+<text x="605.6" y="491.9" font-size="14" fill="#1F2329">—</text>
+<text x="802.3" y="491.9" font-size="14" fill="#1F2329">无</text>
+<text x="58" y="533.9" font-size="14" fill="#1F2329">Jinja 沙箱</text>
+<text x="329" y="533.9" font-size="14" fill="#1F2329">range 10 万项</text>
+<text x="605.6" y="533.9" font-size="14" fill="#1F2329">—</text>
+<text x="802.3" y="533.9" font-size="14" fill="#1F2329">OverflowError</text>
+<text x="40" y="590" font-size="12" fill="#646A73" data-role="source">来源：jackson-core、serde_json、Go encoding/json 源码；PCRE2、PHP、.NET、libexpat 文档；calc/12.py 的 nesting_payload()</text>
+</svg>

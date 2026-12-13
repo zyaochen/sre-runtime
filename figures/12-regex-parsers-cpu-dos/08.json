@@ -1,0 +1,82 @@
+{
+ "type": "table",
+ "title": "JSON 深度默认上限从 128 层到不设限",
+ "subtitle": "深度载荷按 '[' × d + ']' × d 计，每层 2 字节；标「实测」的是 Apple M4 Pro 实测，其余取自源码或官方文档",
+ "source": "来源：jackson-core、serde_json、Go encoding/json 源码；PCRE2、PHP、.NET、libexpat 文档；calc/12.py 的 nesting_payload()",
+ "columns": [
+  "组件",
+  "默认上限",
+  "触顶载荷",
+  "超限后"
+ ],
+ "rows": [
+  [
+   "serde_json",
+   "128 层",
+   "256 B",
+   "RecursionLimitExceeded"
+  ],
+  [
+   "Jackson 2.15 起",
+   "1000 层",
+   "2,000 B",
+   "StreamConstraintsException"
+  ],
+  [
+   "Go encoding/json",
+   "10000 层",
+   "20,000 B",
+   "exceeded max depth"
+  ],
+  [
+   "CPython 3.14 json",
+   "实测 116,698 层",
+   "233,396 B",
+   "RecursionError"
+  ],
+  [
+   {
+    "text": "Node.js 26 JSON.parse",
+    "tone": "risk"
+   },
+   {
+    "text": "实测 5000 万层仍成功",
+    "tone": "risk"
+   },
+   "100,000,000 B",
+   "无"
+  ],
+  [
+   "PCRE2",
+   "match limit 1000 万",
+   "—",
+   "PCRE2_ERROR_MATCHLIMIT"
+  ],
+  [
+   "PHP pcre",
+   "backtrack_limit 100 万",
+   "—",
+   "PREG_BACKTRACK_LIMIT_ERROR"
+  ],
+  [
+   {
+    "text": ".NET Regex",
+    "tone": "risk"
+   },
+   {
+    "text": "不超时",
+    "tone": "risk"
+   },
+   "—",
+   "无"
+  ],
+  [
+   "Jinja 沙箱",
+   "range 10 万项",
+   "—",
+   "OverflowError"
+  ]
+ ],
+ "highlight_row": 4,
+ "tone": "risk"
+}
