@@ -1,0 +1,28 @@
+{
+ "type": "timeline",
+ "title": "每请求漏 4 KiB，13.1 分钟后被杀",
+ "subtitle": "示意：1000 req/s，每个请求留下 1 个阻塞 goroutine 并保留 4 KiB；limit 4 GiB，起点 RSS 1 GiB，80% 告警",
+ "source": "来源：Go runtime/stack.go、Go 博客 Pipelines and cancellation；本篇 python3 calc/06.py 的 goroutine_leak_ttl()",
+ "lanes": [
+  {"label": "RSS", "spans": [
+    {"start": 0, "end": 576.7, "text": "1024 → 3276.8 MiB", "tone": "contrast"},
+    {"start": 576.7, "end": 786.4, "text": "告警后 209.7 s", "tone": "risk", "emph": true}
+  ]},
+  {"label": "goroutine", "spans": [
+    {"start": 0, "end": 786.4, "text": "每秒 +1000，累计 786432", "tone": "base", "dashed": true}
+  ]},
+  {"label": "延迟", "spans": [
+    {"start": 0, "end": 786.4, "text": "基本不变", "tone": "good", "dashed": true}
+  ]}
+ ],
+ "axis": {"min": 0, "max": 820, "ticks": [0, 300, 576.7, 786.4], "unit": " s"},
+ "markers": [
+  {"at": 576.7, "label": "80% 告警", "tone": "contrast"},
+  {"at": 786.4, "label": "OOMKilled", "tone": "risk"}
+ ],
+ "legend": [
+  {"label": "内存增长", "tone": "contrast"},
+  {"label": "处置窗口", "tone": "risk"},
+  {"label": "计数", "tone": "base", "style": "dashed"}
+ ]
+}

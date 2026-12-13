@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次 1.3 s 解析，2.6 s 内的请求都受影响</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：500 req/s，每个请求在循环上 1 ms（容量 1000 req/s）；解析期间新请求只能排队，解析结束后每秒净消化 500 个</text>
+<rect x="40" y="145.8" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">循环被占用</text>
+<rect x="162.9" y="145.8" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="184.9" y="157.8" font-size="13" fill="#646A73">积压消化</text>
+<rect x="272" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="294" y="157.8" font-size="13" fill="#646A73">正常</text>
+<line x1="521.6" y1="202.8" x2="521.6" y2="294.8" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="521.6" y="196.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">积压 650</text>
+<line x1="915.7" y1="202.8" x2="915.7" y2="294.8" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="915.7" y="196.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">清空</text>
+<text x="113.4" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">事件循环</text>
+<rect x="128.4" y="208.8" width="392.2" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="324.5" y="230.3" font-size="13" fill="#D83931" text-anchor="middle">JSON.parse 1.3 s</text>
+<rect x="522.6" y="208.8" width="392.2" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="718.6" y="230.3" font-size="13" fill="#D46B08" text-anchor="middle">追赶积压</text>
+<rect x="916.7" y="208.8" width="179.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="1006.7" y="230.3" font-size="13" fill="#2EA121" text-anchor="middle">恢复</text>
+<text x="113.4" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">排队请求</text>
+<rect x="128.4" y="252.8" width="392.2" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="324.5" y="274.3" font-size="13" fill="#D83931" text-anchor="middle">0 → 650 个</text>
+<rect x="522.6" y="252.8" width="392.2" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="718.6" y="274.3" font-size="13" fill="#D46B08" text-anchor="middle">650 → 0 个</text>
+<polyline points="127.4,304.8 1115.7,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,298.8 1125.7,304.8 1115.7,310.8" fill="#8F959E"/>
+<line x1="127.4" y1="300.8" x2="127.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="127.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="521.6" y1="300.8" x2="521.6" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="521.6" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">1.3</text>
+<line x1="915.7" y1="300.8" x2="915.7" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="915.7" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">2.6</text>
+<text x="1133.7" y="309.3" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Node.js《Don't Block the Event Loop》的 50MB JSON 例子；本篇 python3 calc/06.py 的 stall_backlog()</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每请求漏 4 KiB，13.1 分钟后被杀</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：1000 req/s，每个请求留下 1 个阻塞 goroutine 并保留 4 KiB；limit 4 GiB，起点 RSS 1 GiB，80% 告警</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">内存增长</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">处置窗口</text>
+<rect x="258.2" y="129" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="280.2" y="141" font-size="13" fill="#646A73">计数</text>
+<line x1="812.1" y1="186" x2="812.1" y2="322" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="812.1" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">80% 告警</text>
+<line x1="1058.2" y1="186" x2="1058.2" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1058.2" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">OOMKilled</text>
+<text x="121.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">RSS</text>
+<rect x="136.2" y="192" width="674.9" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="473.7" y="213.5" font-size="13" fill="#D46B08" text-anchor="middle">1024 → 3276.8 MiB</text>
+<rect x="813.1" y="192" width="244.1" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="935.2" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">告警后 209.7 s</text>
+<text x="121.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">goroutine</text>
+<rect x="136.2" y="236" width="921" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="596.7" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">每秒 +1000，累计 786432</text>
+<text x="121.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">延迟</text>
+<rect x="136.2" y="280" width="921" height="34" rx="6" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="596.7" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">基本不变</text>
+<polyline points="135.2,332 1115.7,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,326 1125.7,332 1115.7,338" fill="#8F959E"/>
+<line x1="135.2" y1="328" x2="135.2" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="135.2" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="487.3" y1="328" x2="487.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="487.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<line x1="812.1" y1="328" x2="812.1" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="812.1" y="352" font-size="12" fill="#646A73" text-anchor="middle">576.7</text>
+<line x1="1058.2" y1="328" x2="1058.2" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1058.2" y="352" font-size="12" fill="#646A73" text-anchor="middle">786.4</text>
+<text x="1133.7" y="336.5" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Go runtime/stack.go、Go 博客 Pipelines and cancellation；本篇 python3 calc/06.py 的 goroutine_leak_ttl()</text>
+</svg>

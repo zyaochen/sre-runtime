@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">无 GIL 构建已正式支持，但仍是可选项</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">CPython 各版本 GIL 相关的官方表述；开销为官方文档给出的单线程代价</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="256" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">版本</text>
+<text x="403.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">GIL 状态</text>
+<text x="788.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">官方给出的代价或变化</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">3.2</text>
+<text x="403.7" y="197.9" font-size="14" fill="#1F2329">重写 GIL</text>
+<text x="788.3" y="197.9" font-size="14" fill="#1F2329">切换间隔默认 5 ms</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">3.13</text>
+<text x="403.7" y="239.9" font-size="14" fill="#1F2329">新增 free-threaded 构建</text>
+<text x="788.3" y="239.9" font-size="14" fill="#1F2329">实验性，另用 python3.13t</text>
+<text x="58" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">3.14</text>
+<text x="403.7" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">正式支持，仍可选</text>
+<text x="788.3" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">单线程约慢 5%–10%</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">3.15</text>
+<text x="403.7" y="323.9" font-size="14" fill="#1F2329">free-threaded 稳定 ABI</text>
+<text x="788.3" y="323.9" font-size="14" fill="#1F2329">abi3t，2026-10-09 发布</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">任意 free-threaded</text>
+<text x="403.7" y="365.9" font-size="14" fill="#1F2329">导入未声明的扩展</text>
+<text x="788.3" y="365.9" font-size="14" fill="#D83931" font-weight="bold">GIL 会被重新开启</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：What's New in Python 3.2 / 3.13 / 3.14 / 3.15、Free-threading HOWTO、PEP 703、PEP 779</text>
+</svg>

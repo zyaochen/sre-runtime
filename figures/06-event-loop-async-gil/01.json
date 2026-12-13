@@ -1,0 +1,44 @@
+{
+ "type": "graph",
+ "title": "一段同步代码卡住同一执行者上的全部请求",
+ "subtitle": "从左到右：阻塞从哪来 → 被占住的执行者 → 先看到的指标 → 共同结果；虚线表示泄漏不卡延迟，先吃内存",
+ "source": "来源：Node.js《Don't Block the Event Loop》、libuv 线程池文档、CPython ceval_gil.c、Go 博客 Pipelines and cancellation",
+ "stages": [
+  {"name": "阻塞来源", "nodes": [
+    {"id": "cpu", "title": "同步 CPU", "sub": "大 JSON、加密、正则"},
+    {"id": "fs", "title": "fs 与 lookup", "sub": "看似异步的调用"},
+    {"id": "spin", "title": "CPU 线程", "sub": "持有 GIL 不放"},
+    {"id": "ch", "title": "无人接收", "sub": "channel 与 ctx"}
+  ]},
+  {"name": "执行者", "nodes": [
+    {"id": "loop", "title": "事件循环", "sub": "单线程", "tone": "main"},
+    {"id": "pool", "title": "libuv 线程池", "sub": "默认 4 线程", "tone": "main"},
+    {"id": "gil", "title": "GIL", "sub": "5 ms 切换间隔", "tone": "main"},
+    {"id": "g", "title": "goroutine", "sub": "永久阻塞", "tone": "contrast"}
+  ]},
+  {"name": "先看到", "nodes": [
+    {"id": "lag", "title": "Loop Lag", "sub": "回调迟到"},
+    {"id": "q", "title": "池内排队", "sub": "无现成指标"},
+    {"id": "conv", "title": "I/O 变慢", "sub": "等回 GIL"},
+    {"id": "num", "title": "协程数只涨", "sub": "RSS 跟着涨"}
+  ]},
+  {"name": "结果", "nodes": [
+    {"id": "p99", "title": "全接口 P99", "sub": "一起变差", "tone": "risk"},
+    {"id": "oom", "title": "OOMKilled", "sub": "或调度变慢", "tone": "risk"}
+  ]}
+ ],
+ "edges": [
+  {"from": "cpu", "to": "loop"},
+  {"from": "fs", "to": "pool"},
+  {"from": "spin", "to": "gil"},
+  {"from": "ch", "to": "g", "dashed": true},
+  {"from": "loop", "to": "lag"},
+  {"from": "pool", "to": "q"},
+  {"from": "gil", "to": "conv"},
+  {"from": "g", "to": "num", "dashed": true},
+  {"from": "lag", "to": "p99"},
+  {"from": "q", "to": "p99"},
+  {"from": "conv", "to": "p99"},
+  {"from": "num", "to": "oom", "dashed": true}
+ ]
+}

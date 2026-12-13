@@ -1,0 +1,13 @@
+{
+ "type": "layers",
+ "title": "fs、dns.lookup 与 crypto 共用 4 个线程",
+ "subtitle": "Node.js 进程内的两类执行者：JS 代码与网络 I/O 在事件循环线程上，部分「异步」API 实际在 libuv 线程池里同步执行",
+ "source": "来源：Node.js《Don't Block the Event Loop》、dns 与 CLI 文档、libuv 线程池文档；本篇 python3 calc/06.py 的 uv_pool_saturation()",
+ "layers": [
+  {"name": "事件循环", "note": "1 线程", "items": [{"label": "JS 回调", "sub": "同步代码都在这里", "tone": "main"}, {"label": "网络 socket", "sub": "epoll 等多路复用"}, {"label": "dns.resolve*", "sub": "不进线程池"}]},
+  {"name": "线程池", "note": "默认 4，最大 1024", "items": [{"label": "fs.*", "sub": "除 FSWatcher 与 *Sync"}, {"label": "dns.lookup", "sub": "同步 getaddrinfo", "tone": "risk", "emph": true}, {"label": "crypto 与 zlib", "sub": "pbkdf2、scrypt 等"}]},
+  {"name": "系统", "items": [{"label": "磁盘", "sub": "偶发慢 I/O"}, {"label": "resolv.conf", "sub": "超时默认 5 s"}]}
+ ],
+ "side": {"title": "上游 DNS 不应答", "items": ["0.2 s 占满 4 线程", "吞吐降到 40 个/s", "排队每秒多 980 个"], "tone": "risk"},
+ "arrows": true
+}

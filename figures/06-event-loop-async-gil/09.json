@@ -1,0 +1,49 @@
+{
+ "type": "table",
+ "title": "四个案例，阻塞都落在别人共用的执行者上",
+ "subtitle": "按第 5 章顺序；「共用的执行者」指被一个慢操作占住、其他请求也要用的那一个",
+ "source": "来源：Cloudflare 博客、Uber 论文 arXiv 2312.12002、CPython issue #52194；第 4 个为示意",
+ "columns": [
+  "案例",
+  "年份",
+  "共用的执行者",
+  "关键数字",
+  "处置"
+ ],
+ "rows": [
+  [
+   "Cloudflare NGINX",
+   "2018",
+   "worker 事件循环",
+   "峰值 p99 TTFB 改善 6 倍",
+   "open() 移进线程池"
+  ],
+  [
+   "Uber 服务",
+   "2023 论文",
+   "进程内存",
+   {
+    "text": "RSS 6 GiB → 650 MiB",
+    "tone": "risk"
+   },
+   "修复泄漏的 goroutine"
+  ],
+  [
+   "CPython 新 GIL",
+   "2010",
+   "GIL",
+   {
+    "text": "1.064 s → 12.34 s",
+    "tone": "risk"
+   },
+   "未修，以 wont fix 关闭"
+  ],
+  [
+   "示意：Node 网关",
+   "—",
+   "libuv 线程池",
+   "吞吐 40 个/s",
+   "改 resolve 与缓存"
+  ]
+ ]
+}

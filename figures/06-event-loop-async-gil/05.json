@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "DNS 超时占住线程，池子每秒只完成 40 个",
+ "subtitle": "示意：fs 1000 次/s 每次 2 ms，dns.lookup 20 次/s；正常时每次 20 ms，上游不应答时每次占线程 5 s；先进先出，按平均服务时间算长期吞吐",
+ "source": "来源：libuv 线程池文档、Node.js dns 文档、resolv.conf(5)；本篇 python3 calc/06.py 的 uv_pool_mmc() 与 uv_pool_saturation()",
+ "unit": " 个/s",
+ "rows": [
+  {"label": "正常，4 线程", "value": 1700, "tone": "good"},
+  {"label": "DNS 卡住，4 线程", "value": 40, "tone": "risk"},
+  {"label": "DNS 卡住，16 线程", "value": 160, "tone": "risk"},
+  {"label": "DNS 卡住，64 线程", "value": 640, "tone": "contrast"}
+ ],
+ "ref": {"value": 1020, "label": "到达 1020 个/s"}
+}
