@@ -1,0 +1,13 @@
+{
+ "type": "flow",
+ "title": "一个请求的内存是线上字节乘上三个倍数",
+ "subtitle": "从网卡到对象树，每一步都可能把载荷放大；上限要卡在放大之后",
+ "source": "来源：本文第 1 章预算公式与 calc/11.py 算例",
+ "steps": [
+  {"title": "线上字节", "lines": ["压缩后的 body", "网关按它限长"], "metric": "S_wire"},
+  {"title": "解压", "lines": ["乘压缩比 r", "DEFLATE 上限 1032:1"], "metric": "× r", "tone": "contrast"},
+  {"title": "解码成对象树", "lines": ["body + 对象树", "实测 k 为 1.4–7.2"], "metric": "× (1 + k)", "tone": "contrast"},
+  {"title": "GC 余量", "lines": ["Go 默认 GOGC=100", "堆目标约为存活的 2 倍"], "metric": "× g", "tone": "contrast"},
+  {"title": "容器上限", "lines": ["乘以并发数 N", "加上基线 M_base"], "metric": "≤ L", "tone": "risk", "emph": true}
+ ]
+}

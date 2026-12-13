@@ -1,0 +1,117 @@
+{
+ "type": "timeline",
+ "title": "1 Gbps 上只有 zstd -1 比不压缩快",
+ "subtitle": "10 MB 载荷，压缩、传输、解压串行，各用一个核；速度与压缩比取自 lzbench（Silesia 语料）",
+ "source": "来源：lzbench 2.4 README（EPYC 9555P 单线程），calc/11.py 的 compress_crossover()",
+ "axis": {
+  "min": 0,
+  "max": 440,
+  "ticks": [
+   0,
+   80,
+   160,
+   240,
+   320,
+   400
+  ],
+  "unit": "ms"
+ },
+ "lanes": [
+  {
+   "label": "不压缩 80.0",
+   "spans": [
+    {
+     "start": 0,
+     "end": 80,
+     "text": "传输",
+     "tone": "base"
+    }
+   ]
+  },
+  {
+   "label": "zstd -1 59.4",
+   "spans": [
+    {
+     "start": 0,
+     "end": 24.3,
+     "tone": "contrast"
+    },
+    {
+     "start": 24.3,
+     "end": 51.9,
+     "text": "传输",
+     "tone": "base"
+    },
+    {
+     "start": 51.9,
+     "end": 59.4,
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "label": "zlib -1 175.2",
+   "spans": [
+    {
+     "start": 0,
+     "end": 112.4,
+     "text": "压缩",
+     "tone": "contrast"
+    },
+    {
+     "start": 112.4,
+     "end": 141.6,
+     "tone": "base"
+    },
+    {
+     "start": 141.6,
+     "end": 175.2,
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "label": "zlib -6 430.7",
+   "spans": [
+    {
+     "start": 0,
+     "end": 373.1,
+     "text": "压缩",
+     "tone": "contrast",
+     "emph": true
+    },
+    {
+     "start": 373.1,
+     "end": 398.9,
+     "tone": "base"
+    },
+    {
+     "start": 398.9,
+     "end": 430.7,
+     "tone": "main"
+    }
+   ]
+  }
+ ],
+ "markers": [
+  {
+   "at": 80,
+   "label": "不压缩",
+   "tone": "risk"
+  }
+ ],
+ "legend": [
+  {
+   "label": "压缩",
+   "tone": "contrast"
+  },
+  {
+   "label": "传输",
+   "tone": "base"
+  },
+  {
+   "label": "解压",
+   "tone": "main"
+  }
+ ]
+}

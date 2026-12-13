@@ -1,0 +1,11 @@
+{
+ "type": "milestones",
+ "title": "urllib3 五个月内三次补解压炸弹防线",
+ "subtitle": "每次修复对应一条新发现的解压路径；版本与日期取自 GitHub 安全公告",
+ "source": "来源：urllib3 安全公告 GHSA-2xpw-w6gg-jr37、GHSA-gm62-xv2j-4w53、GHSA-38jv-5279-wg99、GHSA-mf9v-mfxr-j63j",
+ "items": [
+  {"when": "2025-12-05", "title": "2.6.0", "lines": ["流式读取一次解完整段数据", "编码链最多 5 层"], "tone": "good"},
+  {"when": "2026-01-07", "title": "2.6.3", "lines": ["重定向响应体被排空时整段解压"], "tone": "good"},
+  {"when": "2026-05-07", "title": "2.7.0", "lines": ["Brotli 第二次 read(amt)", "drain_conn() 路径"], "tone": "main", "now": true}
+ ]
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">50 个 10 MiB JSON 并发，4 GiB 容器超出 516 MiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">M_peak = g × (M_base + N × S × (1 + k))；S = 10 MiB，N = 50，M_base = 512 MiB（示意）</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="178.4" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="178.4" x2="1159" y2="178.4" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">运行时与目标类型</text>
+<text x="415.6" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">每请求 F</text>
+<text x="602.6" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">g</text>
+<text x="797.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">合计需要</text>
+<text x="1030.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">并发上限 N_max</text>
+<text x="58" y="204.3" font-size="14" fill="#D83931" font-weight="bold">Python json.loads</text>
+<text x="415.6" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">82 MiB</text>
+<text x="602.6" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">1</text>
+<text x="797.4" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">4612 MiB</text>
+<text x="1030.9" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">43</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">Go 解码到 any</text>
+<text x="415.6" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">59 MiB</text>
+<text x="602.6" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">2</text>
+<text x="797.4" y="246.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">6924 MiB</text>
+<text x="1030.9" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">26</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">Go 解码到结构体</text>
+<text x="415.6" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">24 MiB</text>
+<text x="602.6" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">2</text>
+<text x="797.4" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">3424 MiB</text>
+<text x="1030.9" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">64</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">Node JSON.parse</text>
+<text x="415.6" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">29 MiB</text>
+<text x="602.6" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">1</text>
+<text x="797.4" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">1962 MiB</text>
+<text x="1030.9" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">123</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/11.py 的 json_heap_budget()，k 为实测</text>
+</svg>

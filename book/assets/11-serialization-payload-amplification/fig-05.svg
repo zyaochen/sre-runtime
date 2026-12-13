@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">1 Gbps 上只有 zstd -1 比不压缩快</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10 MB 载荷，压缩、传输、解压串行，各用一个核；速度与压缩比取自 lzbench（Silesia 语料）</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">压缩</text>
+<rect x="121.6" y="129" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
+<text x="143.6" y="141" font-size="13" fill="#646A73">传输</text>
+<rect x="203.1" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="225.1" y="141" font-size="13" fill="#646A73">解压</text>
+<line x1="325.9" y1="186" x2="325.9" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="325.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">不压缩</text>
+<text x="142.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">不压缩 80.0</text>
+<rect x="157.2" y="192" width="167.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="241" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">传输</text>
+<text x="142.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">zstd -1 59.4</text>
+<rect x="157.2" y="236" width="49.5" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<rect x="208.7" y="236" width="56.5" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="237" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">传输</text>
+<rect x="267.3" y="236" width="13.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="142.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">zlib -1 175.2</text>
+<rect x="157.2" y="280" width="236.4" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="275.4" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">压缩</text>
+<rect x="395.6" y="280" width="59.9" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="457.5" y="280" width="69.3" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="142.2" y="346" font-size="14" fill="#1F2329" text-anchor="end">zlib -6 430.7</text>
+<rect x="157.2" y="324" width="789.3" height="34" rx="6" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="span"/>
+<text x="551.9" y="345.5" font-size="13" fill="#D46B08" text-anchor="middle">压缩</text>
+<rect x="948.5" y="324" width="52.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="1003.2" y="324" width="65.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<polyline points="156.2,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="156.2" y1="372" x2="156.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="156.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="325.9" y1="372" x2="325.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="325.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<line x1="495.5" y1="372" x2="495.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="495.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">160</text>
+<line x1="665.2" y1="372" x2="665.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="665.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<line x1="834.9" y1="372" x2="834.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="834.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">320</text>
+<line x1="1004.6" y1="372" x2="1004.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1004.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">400</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：lzbench 2.4 README（EPYC 9555P 单线程），calc/11.py 的 compress_crossover()</text>
+</svg>

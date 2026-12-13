@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">实测：1 Gbps 上 JSON 过了 1 到 2 KiB 压缩才划算</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">gzip level 1 压缩加解压的耗时，减去少传的字节省下的时间；正数为划算，单位 µs</text>
+<text x="40" y="140" font-size="12" fill="#646A73">净节省（µs）</text>
+<line x1="79.8" y1="452" x2="1070.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.8" y="456" font-size="12" fill="#646A73" text-anchor="end">-25</text>
+<line x1="79.8" y1="392" x2="1070.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="396" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.8" y1="332" x2="1070.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="336" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.8" y1="272" x2="1070.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="276" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.8" y1="212" x2="1070.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="216" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.8" y1="152" x2="1070.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">107 B</text>
+<text x="244.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">348 B</text>
+<text x="410" y="474" font-size="12" fill="#646A73" text-anchor="middle">574 B</text>
+<text x="575.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1048 B</text>
+<text x="740.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2107 B</text>
+<text x="905.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">4109 B</text>
+<text x="1070.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">16420 B</text>
+<text x="575.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">压缩前载荷</text>
+<polyline points="79.8,404 244.9,402.6 410,400.6 575.1,394.2 740.1,379 905.2,349.8 1070.3,172.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.8" cy="404" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.8" y="394" font-size="12" fill="#245BDB" font-weight="bold">-5µs</text>
+<circle cx="244.9" cy="402.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="244.9" y="390.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-4.4µs</text>
+<circle cx="410" cy="400.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="410" y="388.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-3.6µs</text>
+<circle cx="575.1" cy="394.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="575.1" y="382.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">-0.9µs</text>
+<circle cx="740.1" cy="379" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="740.1" y="367" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">5.4µs</text>
+<circle cx="905.2" cy="349.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="905.2" y="371.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">17.6µs</text>
+<circle cx="1070.3" cy="172.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.8,404 244.9,405.9 410,407.1 575.1,407.6 740.1,408.6 905.2,410 1070.3,419.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.8" cy="404" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.8" y="424" font-size="12" fill="#D83931" font-weight="bold">-5µs</text>
+<circle cx="244.9" cy="405.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="244.9" y="427.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-5.8µs</text>
+<circle cx="410" cy="407.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="410" y="429.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-6.3µs</text>
+<circle cx="575.1" cy="407.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="575.1" y="429.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-6.5µs</text>
+<circle cx="740.1" cy="408.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="740.1" y="396.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-6.9µs</text>
+<circle cx="905.2" cy="410" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="905.2" y="398" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-7.5µs</text>
+<circle cx="1070.3" cy="419.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1082.3" y="173.4" font-size="13" fill="#245BDB" font-weight="bold">1 Gbps</text>
+<text x="1082.3" y="189.4" font-size="12" fill="#245BDB">91.5µs</text>
+<text x="1082.3" y="420.8" font-size="13" fill="#D83931" font-weight="bold">10 Gbps</text>
+<text x="1082.3" y="436.8" font-size="12" fill="#D83931">-11.6µs</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 3.2 节实测（Apple M4 Pro，Python 3.9.6 zlib 1.2.12），calc/11.py 的 small_payload_threshold()</text>
+</svg>
