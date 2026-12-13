@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
+<rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四次依赖升级，改的都是没人显式配置的默认值</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每一行都是官方文档、发布说明或维护者在 issue 里确认的行为变化</text>
+<rect x="40" y="128" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">升级</text>
+<text x="238.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">变了什么</text>
+<text x="611.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">谁先受影响</text>
+<text x="863.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">出路</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">go 行升到 1.22</text>
+<text x="238.4" y="196.9" font-size="14" fill="#1F2329">TLS 最低版本默认 1.2，默认去掉 RSA 密</text>
+<text x="238.4" y="218.9" font-size="14" fill="#1F2329">钥交换套件</text>
+<text x="611.9" y="207.9" font-size="14" fill="#1F2329">连老 TLS 对端的程序</text>
+<text x="863.4" y="196.9" font-size="14" fill="#1F2329">GODEBUG 可暂回，Go 1.27 已</text>
+<text x="863.4" y="218.9" font-size="14" fill="#1F2329">移除</text>
+<text x="58" y="269.9" font-size="14" fill="#D83931" font-weight="bold">requests 2.32.0</text>
+<text x="238.4" y="269.9" font-size="14" fill="#1F2329">修 CVE 时改了适配器取连接的路径</text>
+<text x="611.9" y="258.9" font-size="14" fill="#1F2329">docker-py 等自定义适</text>
+<text x="611.9" y="280.9" font-size="14" fill="#1F2329">配器</text>
+<text x="863.4" y="258.9" font-size="14" fill="#1F2329">2.32.2 给公开接口，docker-py</text>
+<text x="863.4" y="280.9" font-size="14" fill="#1F2329">7.1.0</text>
+<text x="58" y="320.9" font-size="14" fill="#1F2329">jackson-core</text>
+<text x="58" y="342.9" font-size="14" fill="#1F2329">2.15.0</text>
+<text x="238.4" y="331.9" font-size="14" fill="#1F2329">新增单个字符串值 5M 字符上限</text>
+<text x="611.9" y="331.9" font-size="14" fill="#1F2329">解析大字符串的服务</text>
+<text x="863.4" y="331.9" font-size="14" fill="#1F2329">2.15.1 放宽到 20M</text>
+<text x="58" y="393.9" font-size="14" fill="#1F2329">go 行升到 1.23</text>
+<text x="238.4" y="393.9" font-size="14" fill="#1F2329">time 包创建的定时器通道改为无缓冲</text>
+<text x="611.9" y="382.9" font-size="14" fill="#1F2329">依赖旧 Stop / Reset 语义</text>
+<text x="611.9" y="404.9" font-size="14" fill="#1F2329">的代码</text>
+<text x="863.4" y="382.9" font-size="14" fill="#1F2329">asynctimerchan 可暂回，Go</text>
+<text x="863.4" y="404.9" font-size="14" fill="#1F2329">1.27 已移除</text>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：Go GODEBUG 文档、psf/requests #6707、jackson-core #1014</text>
+</svg>

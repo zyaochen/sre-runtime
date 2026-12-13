@@ -1,0 +1,16 @@
+{
+ "type": "flow",
+ "title": "先校验再整体换引用，失败时旧配置继续生效",
+ "subtitle": "进程内热加载的五步；任何一步失败都停在当前版本，并把失败作为指标上报",
+ "source": "来源：nginx 控制文档、Kubernetes atomic_writer.go、Go sync/atomic 文档",
+ "direction": "right",
+ "numbered": true,
+ "steps": [
+  {"title": "读取快照", "lines": ["监听 ..data 链接", "整份读入"]},
+  {"title": "解析校验", "lines": ["字段组合", "上限与类型"], "tone": "main"},
+  {"title": "构造新对象", "lines": ["不可变", "派生结构预建"]},
+  {"title": "原子换引用", "lines": ["Store / volatile", "旧对象等 GC"], "tone": "main", "emph": true},
+  {"title": "保留旧版本", "lines": ["最后已知良好", "失败计数上报"], "tone": "good"}
+ ],
+ "labels": ["", "通过", "", "成功"]
+}

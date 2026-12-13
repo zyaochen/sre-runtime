@@ -1,0 +1,15 @@
+{
+ "type": "bars",
+ "title": "1% 的写入卡 50 ms，日志锁上限降到 1,924 req/s",
+ "subtitle": "示意：每次写日志持锁 20 µs，比例 p 的写入碰上 50 ms 刷盘停顿；上限 = 1/E[S]，对数刻度",
+ "source": "来源：本文算例 python3 calc/18.py 的 lock_capacity()",
+ "unit": " req/s",
+ "log": true,
+ "rows": [
+  {"label": "p = 0", "value": 50000, "tone": "good"},
+  {"label": "p = 0.1%", "value": 14290, "tone": "base"},
+  {"label": "p = 1%", "value": 1924, "tone": "risk", "note": "低于入口流量"},
+  {"label": "p = 10%", "value": 199, "tone": "risk"}
+ ],
+ "ref": {"value": 5000, "label": "入口 5,000 req/s"}
+}

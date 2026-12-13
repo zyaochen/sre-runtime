@@ -1,0 +1,14 @@
+{
+ "type": "compare",
+ "title": "队列满 2 s：阻塞拖住 9,936 个请求，丢弃丢 39,744 行",
+ "subtitle": "示意：5,000 req/s，每请求 4 行日志即 20,000 行/s，队列 256 在 12.8 ms 内填满，消费端停 2 s",
+ "source": "来源：Logback AsyncAppender 与 Log4j 2 异步日志文档，本文算例 python3 calc/18.py",
+ "cards": [
+  {"id": "①", "title": "阻塞", "subtitle": "Logback neverBlock=false · Log4j 2 Default", "tone": "base",
+   "rows": [["受影响请求", "9,936 个"], ["单个最长等待", "约 1.99 s"], ["丢失日志", "0 行"], ["代价落在", "业务可用性"]],
+   "verdict": "审计类日志才值得"},
+  {"id": "②", "title": "丢弃", "subtitle": "neverBlock=true · Discard", "tone": "main", "primary": true,
+   "rows": [["受影响请求", "0 个"], ["单个最长等待", "0 s"], ["丢失日志", "39,744 行"], ["代价落在", "日志完整性"]],
+   "verdict": "业务日志默认选它"}
+ ]
+}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 688" width="1200" height="688">
+<rect x="0" y="0" width="1200" height="688" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">逐字段改写让读者拿到新 A 配旧 B</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上半段：热加载在共享对象上逐个字段赋值；下半段：先构造完整新对象，再一次换掉引用</text>
+<line x1="226.7" y1="186" x2="226.7" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">加载线程</text>
+<text x="226.7" y="172" font-size="12" fill="#646A73" text-anchor="middle">watch 回调</text>
+<line x1="600" y1="186" x2="600" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">配置对象</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">全部线程共享</text>
+<line x1="973.3" y1="186" x2="973.3" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务线程</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">每个请求读一次</text>
+<rect x="40" y="204" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">原地改写</text>
+<line x1="120.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">写 A = 新值</text>
+<polyline points="226.7,263 588,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,257 598,263 588,269" fill="#8F959E"/>
+<text x="963.3" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">读 A、读 B</text>
+<polyline points="973.3,304 612,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,298 602,304 612,310" fill="#8F959E"/>
+<text x="610" y="336.6" font-size="13" fill="#1F2329">新 A + 旧 B</text>
+<polyline points="600,345 961.3,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="961.3,339 971.3,345 961.3,351" fill="#8F959E"/>
+<text x="236.7" y="377.6" font-size="13" fill="#1F2329">写 B = 新值</text>
+<polyline points="226.7,386 588,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,380 598,386 588,392" fill="#8F959E"/>
+<rect x="40" y="402" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">整体替换</text>
+<line x1="120.9" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="452.6" font-size="13" fill="#1F2329">构造并校验新对象</text>
+<polyline points="226.7,461 252.7,461 252.7,479 240.7,479" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="240.7,473 230.7,479 240.7,485" fill="#8F959E"/>
+<text x="236.7" y="519.5" font-size="13" fill="#1F2329">原子替换引用</text>
+<polyline points="226.7,528 588,528" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,522 598,528 588,534" fill="#8F959E"/>
+<text x="963.3" y="560.5" font-size="13" fill="#1F2329" text-anchor="end">先取引用再读字段</text>
+<polyline points="973.3,569 612,569" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,563 602,569 612,575" fill="#8F959E"/>
+<text x="610" y="601.5" font-size="13" fill="#1F2329">整份旧或整份新</text>
+<polyline points="600,610 961.3,610" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="961.3,604 971.3,610 961.3,616" fill="#8F959E"/>
+<text x="40" y="664" font-size="12" fill="#646A73" data-role="source">来源：Go 内存模型、JLS 第 17 章、Go sync/atomic 文档</text>
+</svg>

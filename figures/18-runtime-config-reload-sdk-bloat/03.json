@@ -1,0 +1,15 @@
+{
+ "type": "timeline",
+ "title": "一次 50 ms 刷盘停顿，150 个请求超出 20 ms 预算",
+ "subtitle": "示意：5,000 req/s，200 个工作线程，每个请求写一行日志；横轴为停顿开始后的毫秒数",
+ "source": "来源：本文算例 python3 calc/18.py 的 stall_window()",
+ "axis": {"min": 0, "max": 60, "ticks": [0, 20, 30, 40, 50], "unit": "ms"},
+ "lanes": [
+  {"label": "持锁线程", "spans": [{"start": 0, "end": 50, "text": "write() 卡 50 ms", "tone": "risk", "emph": true}]},
+  {"label": "工作线程", "spans": [{"start": 0, "end": 40, "text": "逐个阻塞在锁上", "tone": "contrast"}, {"start": 40, "end": 50, "text": "200 个耗尽", "tone": "risk"}]},
+  {"label": "超预算到达", "spans": [{"start": 0, "end": 30, "text": "150 个，等待超 20 ms", "tone": "risk"}]},
+  {"label": "预算内到达", "spans": [{"start": 30, "end": 50, "text": "100 个", "tone": "base"}]}
+ ],
+ "markers": [{"at": 40, "label": "线程池耗尽", "tone": "risk"}, {"at": 50, "label": "停顿结束", "tone": "base"}],
+ "legend": [{"label": "阻塞", "tone": "contrast"}, {"label": "越界", "tone": "risk"}]
+}
