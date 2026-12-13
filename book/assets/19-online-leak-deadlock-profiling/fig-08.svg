@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">复盘估算 73300 个 FD，越过 65536 的上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Wikimedia Kafka main-eqiad，2018-07-11：复盘按 2086 个新 topic 估算，各项取复盘原数；socket 按比例外推</text>
+<text x="139" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">稳态 FD</text>
+<rect x="153" y="146.4" width="1007" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="153" y="146.4" width="163.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="324.2" y="164.9" font-size="13" fill="#646A73">15,500</text>
+<text x="373.4" y="164.9" font-size="13" fill="#646A73">· 约 11000 socket</text>
+<text x="139" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">新增分区文件</text>
+<rect x="153" y="188.4" width="1007" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="153" y="188.4" width="131.6" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="292.6" y="206.9" font-size="13" fill="#D46B08" font-weight="bold">12,500</text>
+<text x="353.4" y="206.9" font-size="13" fill="#646A73">· 复盘写约 12500</text>
+<text x="139" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">新增 socket</text>
+<rect x="153" y="230.4" width="1007" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="153" y="230.4" width="476.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="637.9" y="248.9" font-size="13" fill="#D46B08" font-weight="bold">45,300</text>
+<text x="698.7" y="248.9" font-size="13" fill="#646A73">· 10000 : 460 = x : 2086</text>
+<text x="139" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">合计</text>
+<rect x="153" y="272.4" width="1007" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="153" y="272.4" width="771.6" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="932.7" y="290.9" font-size="13" fill="#D83931" font-weight="bold">73,300</text>
+<line x1="842.9" y1="140.4" x2="842.9" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="842.9" y1="260.4" x2="842.9" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="842.9" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">LimitNOFILE 65536</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Wikimedia Incidents/2018-07-11 kafka-eqiad 复盘与本文复算 kafka_fd_estimate()，python3 calc/19.py</text>
+</svg>

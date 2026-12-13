@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">1% 占空比剖析几乎不花 CPU，但 60 s 瞬态会漏掉 89%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：每 600 s 采一个 6 s 窗口（占空比 1%），CPU 采样 100 Hz、1 核；瞬态按随机时刻出现；分配采样按平均每 512 KiB 一次</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="172" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="172" x2="1159" y2="172" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">被测对象</text>
+<text x="377" y="155" font-size="14" fill="#1F2329" font-weight="bold">单副本命中</text>
+<text x="706.4" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单副本漏检</text>
+<text x="827.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">补救</text>
+<text x="58" y="197.9" font-size="14" fill="#D83931" font-weight="bold">60 s 瞬态</text>
+<text x="377" y="197.9" font-size="14" fill="#D83931" font-weight="bold">11%</text>
+<text x="706.4" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">89%</text>
+<text x="827.7" y="197.9" font-size="14" fill="#D83931" font-weight="bold">20 副本同时出现，全漏 9.7%</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">300 s 瞬态</text>
+<text x="377" y="239.9" font-size="14" fill="#1F2329">51%</text>
+<text x="706.4" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">49%</text>
+<text x="827.7" y="239.9" font-size="14" fill="#1F2329">20 副本全漏 0.0%</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">600 s 持续</text>
+<text x="377" y="281.9" font-size="14" fill="#1F2329">100%</text>
+<text x="706.4" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">0%</text>
+<text x="827.7" y="281.9" font-size="14" fill="#1F2329">—</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">占 1% CPU 的热点</text>
+<text x="377" y="323.9" font-size="14" fill="#1F2329">期望 6.0 个样本</text>
+<text x="706.4" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">0.25%</text>
+<text x="827.7" y="323.9" font-size="14" fill="#1F2329">—</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">占 0.1% CPU 的热点</text>
+<text x="377" y="365.9" font-size="14" fill="#1F2329">期望 0.6 个样本</text>
+<text x="706.4" y="365.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">54.88%</text>
+<text x="827.7" y="365.9" font-size="14" fill="#1F2329">合并 5 个窗口降到 5% 以下</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">累计分配 1 MiB 的调用点</text>
+<text x="377" y="407.9" font-size="14" fill="#1F2329">—</text>
+<text x="706.4" y="407.9" font-size="14" fill="#1F2329" text-anchor="middle">13.5%</text>
+<text x="827.7" y="407.9" font-size="14" fill="#1F2329">累计 4 MiB 时 0.0%</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Go runtime/pprof 源码（100 Hz）、runtime.MemProfileRate 文档与本文算例 sampling_overhead_miss()，python3 calc/19.py</text>
+</svg>

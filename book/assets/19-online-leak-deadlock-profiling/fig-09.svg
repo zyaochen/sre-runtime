@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">转储写进内存盘，18 GiB 的容器冲到 34.5 GiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：limit 20 GiB，转储目录是 medium: Memory 的 emptyDir；kubelet 把 tmpfs 卷计入容器内存</text>
+<rect x="135.5" y="227.6" width="206" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="238.5" y="252.5" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">转储峰值 34.5 GiB</text>
+<text x="238.5" y="272.2" font-size="12" fill="#646A73" text-anchor="middle">超出 limit 20 GiB 共 14.5 GiB</text>
+<polyline points="341.5,257.1 421.5,257.1" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="421.5,203.8 421.5,310.3" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="421.5,203.8 501.5,203.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="501.5" y="183.8" width="203" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="603" y="208.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">转储前 18 GiB</text>
+<polyline points="704.5,203.8 784.5,203.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.5,168.3 784.5,239.3" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.5,168.3 864.5,168.3" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.5" y="138.8" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="964.5" y="163.7" font-size="14" fill="#1F2329" text-anchor="middle">Java 堆</text>
+<text x="964.5" y="183.5" font-size="12" fill="#646A73" text-anchor="middle">16 GiB</text>
+<polyline points="784.5,239.3 864.5,239.3" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.5" y="209.8" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="964.5" y="234.7" font-size="14" fill="#1F2329" text-anchor="middle">非堆</text>
+<text x="964.5" y="254.5" font-size="12" fill="#646A73" text-anchor="middle">2 GiB（示意）</text>
+<polyline points="421.5,310.3 501.5,310.3" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="501.5" y="280.8" width="203" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="603" y="305.7" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">hprof 文件 16.5 GiB</text>
+<text x="603" y="325.5" font-size="12" fill="#646A73" text-anchor="middle">写在 tmpfs 上</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Ephemeral Storage 文档与本文算例 tmpfs_oom()，python3 calc/19.py</text>
+</svg>

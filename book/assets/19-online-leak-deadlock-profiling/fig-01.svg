@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先摘流保住现场，再按代价从低到高取证</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">越往右，进程停得越久；前四步以毫秒计或摊薄到 1% 以内，最后一步以秒计</text>
+<rect x="40" y="152" width="164.1" height="168" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="180.1" cy="178" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="180.1" y="182.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="192.3" font-size="18" fill="#1F2329" font-weight="bold">摘流留</text>
+<text x="60" y="220.3" font-size="18" fill="#1F2329" font-weight="bold">Pod</text>
+<text x="60" y="249.9" font-size="14" fill="#646A73">改标签脱离</text>
+<text x="60" y="271.9" font-size="14" fill="#646A73">Service</text>
+<text x="60" y="293.9" font-size="14" fill="#646A73">副本自动补齐</text>
+<rect x="279" y="152" width="164.1" height="168" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="419.1" cy="178" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="419.1" y="182.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">2</text>
+<text x="299" y="192.3" font-size="18" fill="#1F2329" font-weight="bold">读计数</text>
+<text x="299" y="221.9" font-size="14" fill="#646A73">/proc/＜pid＞/fd</text>
+<text x="299" y="243.9" font-size="14" fill="#646A73">limits 与 RSS</text>
+<rect x="518" y="152" width="164.1" height="168" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="658" cy="178" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="658" y="182.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
+<text x="538" y="192.3" font-size="18" fill="#1F2329" font-weight="bold">线程转储</text>
+<text x="538" y="221.9" font-size="14" fill="#646A73">jstack -l</text>
+<text x="538" y="243.9" font-size="14" fill="#646A73">goroutine 全栈</text>
+<rect x="756.9" y="152" width="164.1" height="168" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="897" cy="178" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="897" y="182.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="776.9" y="192.3" font-size="18" fill="#1F2329" font-weight="bold">采样剖析</text>
+<text x="776.9" y="221.9" font-size="14" fill="#646A73">JFR、pprof</text>
+<text x="776.9" y="243.9" font-size="14" fill="#646A73">py-spy、</text>
+<text x="776.9" y="265.9" font-size="14" fill="#646A73">memray</text>
+<rect x="995.9" y="152" width="164.1" height="168" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="178" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="182.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="1015.9" y="192.3" font-size="18" fill="#1F2329" font-weight="bold">全量转储</text>
+<text x="1015.9" y="221.9" font-size="14" fill="#646A73">GC.heap_dump</text>
+<text x="1015.9" y="243.9" font-size="14" fill="#646A73">V8 堆快照</text>
+<polyline points="210.1,236 263,236" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="263,230 273,236 263,242" fill="#8F959E"/>
+<text x="241.5" y="227" font-size="12" fill="#646A73" text-anchor="middle">隔离</text>
+<polyline points="449.1,236 502,236" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="502,230 512,236 502,242" fill="#8F959E"/>
+<text x="480.5" y="227" font-size="12" fill="#646A73" text-anchor="middle">仍在涨</text>
+<polyline points="688,236 740.9,236" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="740.9,230 750.9,236 740.9,242" fill="#8F959E"/>
+<text x="719.5" y="227" font-size="12" fill="#646A73" text-anchor="middle">看不清</text>
+<polyline points="927,236 979.9,236" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="979.9,230 989.9,236 979.9,242" fill="#8F959E"/>
+<text x="958.5" y="227" font-size="12" fill="#646A73" text-anchor="middle">要对象图</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes、JDK、Node.js、Go 官方文档与本文实测 python3 calc/19.py</text>
+</svg>

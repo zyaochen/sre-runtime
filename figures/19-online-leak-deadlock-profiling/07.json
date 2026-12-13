@@ -1,0 +1,14 @@
+{
+ "type": "cycle",
+ "title": "两把锁顺序相反，jstack 直接画出等待环",
+ "subtitle": "实测：OpenJDK 26.0.2 上 jstack -l 的输出整理；一把是 synchronized 监视器，一把是 ReentrantLock",
+ "source": "来源：本文实测（Dl.java）与 JDK 21 诊断工具文档（jstack 做死锁检测）",
+ "center": "Found 1 deadlock",
+ "numbered": false,
+ "steps": [
+  {"title": "refresh-1", "sub": "持有 cacheLock 监视器", "tone": "main"},
+  {"title": "等 poolLock", "sub": "ReentrantLock 同步器", "tone": "risk", "emph": true},
+  {"title": "request-7", "sub": "持有 poolLock", "tone": "main"},
+  {"title": "等 cacheLock", "sub": "waiting to lock monitor", "tone": "risk", "emph": true}
+ ]
+}

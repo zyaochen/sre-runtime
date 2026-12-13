@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "加 -gz=1 后 2 GiB 堆转储停顿从 1086 ms 拉到 6584 ms",
+ "subtitle": "实测：OpenJDK 26.0.2、G1，存活随机字节数组；jcmd GC.heap_dump 的 VM 停顿，3 次取中位数",
+ "source": "来源：本文实测 python3 calc/19.py --measure",
+ "unit": " ms",
+ "series": [{"name": "存活 1 GiB", "tone": "base"}, {"name": "存活 2 GiB", "tone": "main"}],
+ "rows": [
+  {"label": "不压缩", "values": [520, 1086]},
+  {"label": "-parallel=4", "values": [249, 992]},
+  {"label": "-gz=1", "values": [3208, 6584]},
+  {"label": "-gz=1 -parallel=4", "values": [4013, 8371]}
+ ]
+}

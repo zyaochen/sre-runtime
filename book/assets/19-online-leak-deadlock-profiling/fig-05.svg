@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每分钟漏 20 个 Socket，53.4 h 后 FD 耗尽</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：软限制 65535、基线 1500 个 FD；80% 告警线 52428 在 42.4 h 触发，留出 10.9 h 处置时间</text>
+<text x="40" y="140" font-size="12" fill="#646A73">打开的 FD 数</text>
+<line x1="97.8" y1="452" x2="926.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="87.8" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="97.8" y1="377" x2="926.9" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="381" font-size="12" fill="#646A73" text-anchor="end">20,000</text>
+<line x1="97.8" y1="302" x2="926.9" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="306" font-size="12" fill="#646A73" text-anchor="end">40,000</text>
+<line x1="97.8" y1="227" x2="926.9" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="231" font-size="12" fill="#646A73" text-anchor="end">60,000</text>
+<line x1="97.8" y1="152" x2="926.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="156" font-size="12" fill="#646A73" text-anchor="end">80,000</text>
+<text x="97.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">0 h</text>
+<text x="190" y="474" font-size="12" fill="#646A73" text-anchor="middle">6 h</text>
+<text x="282.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">12 h</text>
+<text x="374.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">18 h</text>
+<text x="466.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">24 h</text>
+<text x="558.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">30 h</text>
+<text x="650.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">36 h</text>
+<text x="742.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">42 h</text>
+<text x="834.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">48 h</text>
+<text x="926.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">54 h</text>
+<text x="512.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">泄漏开始后的时间</text>
+<polygon points="97.8,446.4 190,419.4 282.1,392.4 374.2,365.4 466.3,338.4 558.4,311.4 650.5,284.4 742.7,257.4 834.8,230.4 926.9,206.2 926.9,452 97.8,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="97.8,446.4 190,419.4 282.1,392.4 374.2,365.4 466.3,338.4 558.4,311.4 650.5,284.4 742.7,257.4 834.8,230.4 926.9,206.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="97.8" cy="446.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="190" cy="419.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="282.1" cy="392.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="374.2" cy="365.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="466.3" cy="338.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="558.4" cy="311.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="650.5" cy="284.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="742.7" cy="257.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="834.8" cy="230.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="926.9" cy="206.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="97.8,206.2 190,206.2 282.1,206.2 374.2,206.2 466.3,206.2 558.4,206.2 650.5,206.2 742.7,206.2 834.8,206.2 926.9,206.2" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="97.8" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="190" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="282.1" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="374.2" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="466.3" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="558.4" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="650.5" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="742.7" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="834.8" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="926.9" cy="206.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="97.8,255.4 190,255.4 282.1,255.4 374.2,255.4 466.3,255.4 558.4,255.4 650.5,255.4 742.7,255.4 834.8,255.4 926.9,255.4" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="97.8" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="190" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="282.1" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="374.2" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="466.3" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="558.4" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="650.5" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="742.7" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="834.8" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="926.9" cy="255.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="938.9" y="210.7" font-size="13" fill="#D83931" font-weight="bold">已打开 FD</text>
+<text x="938.9" y="230.7" font-size="13" fill="#646A73" font-weight="bold">软限制 65535</text>
+<text x="938.9" y="259.9" font-size="13" fill="#D46B08" font-weight="bold">80% 告警线 52428</text>
+<text x="750.7" y="277.4" font-size="13" fill="#D83931" font-weight="bold">42.4 h 越过告警线</text>
+<text x="918.9" y="196.2" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">53.4 h 耗尽，EMFILE</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：getrlimit(2) 对 RLIMIT_NOFILE 的定义与本文算例 fd_countdown()，python3 calc/19.py</text>
+</svg>
