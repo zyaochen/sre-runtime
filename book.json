@@ -1,0 +1,21 @@
+{
+  "title": "SRE-Runtime",
+  "repo": "sre-runtime",
+  "github_user": "zyaochen",
+  "author": "陈子瑶",
+  "description": "应用运行时与服务韧性 SRE 专著：面向 JVM/Go/Python/Node.js 内存与 GC、进程内并发与过载、RPC 客户端与序列化、异步工作流幂等及线上剖析的机制拆解、可复算算术与 Runbook。",
+  "prefix": "RT",
+  "stages": [
+    "内存与回收",
+    "并发与过载",
+    "客户端与协议",
+    "异步与工作流",
+    "韧性与诊断"
+  ],
+  "min_chars": 20000,
+  "max_chars": 48000,
+  "min_figs": 8,
+  "min_refs": 15,
+  "min_runbook_items": 8,
+  "max_inline_bold": 3
+}
