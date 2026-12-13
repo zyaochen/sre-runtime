@@ -92,7 +92,7 @@ gRPC 的默认负载均衡策略是 `pick_first`，它不做负载均衡，只�
 
 示意参数：客户端通过 L4 负载均衡器（Kubernetes ClusterIP、云厂商 NLB 一类）访问 gRPC 服务；扩容前 10 台实例，总负载 20000 req/s，每台 2000 req/s，单台容量 2500 req/s，利用率 80%。流量增长 20% 到 24000 req/s 后扩容到 20 台。客户端不重启，增长的流量走已有的连接。新连接由 L4 随机或轮询分配，落到老实例和新实例的概率各一半。
 
-服务端连接管理提案定义了 `MAX_CONNECTION_AGE`：连接存活超过这个时长后，服务端发送带 `max_age` 调试数据的 `GOAWAY`，客户端随后重连；每条连接的时长会加上 ±10% 的随机抖动，避免重连扎堆；`MAX_CONNECTION_AGE_GRACE` 给在途 RPC 留出收尾时间，这三个参数默认都是无限[[2]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)。grpc.io 的 keepalive 指南给出的默认值表与此一致[[15]](https://grpc.io/docs/guides/keepalive/)。
+服务端连接管理提案定义了 `MAX_CONNECTION_AGE`：连接存活超过这个时长后，服务端发送带 `max_age` 调试数据的 `GOAWAY`，客户端随后重连；每条连接的时长会加上 ±10% 的随机抖动，避免重连扎堆；加上控制空闲断连的 `MAX_CONNECTION_IDLE` 和给在途 RPC 留出收尾时间的 `MAX_CONNECTION_AGE_GRACE`，这三个参数默认都是无限[[2]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)。grpc.io 的 keepalive 指南给出的默认值表与此一致[[15]](https://grpc.io/docs/guides/keepalive/)。
 
 扩容瞬间，每条连接的剩余寿命在 0 到 5 分钟之间均匀分布（连接是在不同时刻建立的），到第 $`t`$ 分钟已经重连过一次的比例是 $`\min(t/A, 1)`$，$`A`$ 是带 ±10% 抖动的 5 分钟。`l4_rebalance()` 的结果：
 
@@ -274,7 +274,7 @@ Cloudflare 2020 年 8 月 24 日的文章记录了测速站点上线后收到的
 - [ ] **连接数是否太少**：统计每个后端的入站连接数 `ss -tn state established '( sport = :<port> )' | wc -l`；平均每台不足 5 条 → 用 `binom_spread()` 估最忙一台的倍数，必要时让客户端开通道池。
 - [ ] **单流吞吐与 BDP**：`ss -ti dst <ip>` 看 `rtt`，用 `bdp_examples()` 的公式算 BDP；BDP 大于当前流窗口（默认 65,535 字节）且吞吐接近 $`\text{window}/\text{RTT}`$ → 检查是否设置了 `WithInitialWindowSize` 等静态窗口，去掉后让 BDP 估计生效。
 - [ ] **丢包与队头阻塞**：`nstat -az TcpRetransSegs TcpOutSegs` 算重传率；重传率高于 0.1%（示意阈值）且单连接承载大量并发流，尾延迟随之上升 → 把大流量调用拆到多个通道，或评估 HTTP/3。
-- [ ] **`too_many_pings`**：客户端日志搜 `ENHANCE_YOUR_CALM` 与 `too_many_pings`；出现即对比客户端 `Time` 与服务端 `MinTime`，客户端更勤 → 先放宽服务端 `MinTime`（不低于客户端间隔的一半左右），再调客户端。
+- [ ] **`too_many_pings`**：客户端日志搜 `ENHANCE_YOUR_CALM` 与 `too_many_pings`；出现即对比客户端 `Time` 与服务端 `MinTime`，客户端更勤 → 先放宽服务端 `MinTime`（降至客户端间隔的一半左右），再调客户端。
 - [ ] **无调用 ping 的许可**：客户端 `PermitWithoutStream` 为 true 而服务端为 false → 服务端同步开启，或客户端关闭；客户端没开 keepalive 仍收到 `too_many_pings` 时，按第 4.3 节排查 BDP 探测 ping。
 - [ ] **代理空闲超时与重启后的回平**：客户端 keepalive 间隔要小于链路上 L4 代理的空闲断开时间；kube-apiserver 滚动重启后各实例请求量相差超过 1.5 倍（示意阈值）且持续不回平 → 评估 `--goaway-chance=0.001`，单实例或无负载均衡器时不开。
 

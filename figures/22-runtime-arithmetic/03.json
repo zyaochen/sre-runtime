@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "4 GiB 容器 250 线程下，安全 -Xmx 仅占限额 51.5%",
+  "subtitle": "python3 tools/arith.py jvmheap 4096 250：扣除 10% 容器余量、非堆固定项与 3% GC 元数据",
+  "source": "来源：tools/arith.py jvmheap 4096 250 实算输出与 RT-01 第 1 章",
+  "unit": " MiB",
+  "rows": [
+    { "label": "安全 -Xmx 上限", "value": 2109, "tone": "main", "note": "占限额 51.5%" },
+    { "label": "非堆固定项（栈/元空间/直接内存等）", "value": 1514, "tone": "contrast", "note": "占限额 37.0%" },
+    { "label": "容器安全余量（10%）", "value": 410, "tone": "base", "note": "约 409.6 MiB" },
+    { "label": "GC 元数据（堆 3%）", "value": 63, "tone": "base", "note": "约 63.3 MiB" }
+  ]
+}

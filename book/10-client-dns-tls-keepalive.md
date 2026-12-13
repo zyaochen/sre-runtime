@@ -248,7 +248,7 @@ $$
 |---|---|---|---|
 | 60 s | 0.7% | 60 | 0.4 |
 | 200 s | 17.3% | 18 | 3.1 |
-| 1000 s | 19.2% | 4 | 0.7 |
+| 1000 s | 19.2% | 3.6 | 0.7 |
 | 3600 s | 7.4% | 1 | 0.1 |
 
 对 $`g`$ 求导，概率在 $`g^* = (600 - 300) / \ln 2 = 432.8`$ s 时最大，为 25.0%。这个形状解释了第 4 个问题里「流量高的时段一切正常」：忙连接（间隔 60 s）几乎碰不到 300 s 的空闲，流量很低的连接（间隔 3600 s）大多已被池回收；风险集中在间隔几百秒的中间地带，也就是夜间、周末或低频调用的下游。
@@ -367,7 +367,7 @@ AWS SDK for Java 的开发者指南专门有一节讲 JVM 的 DNS 缓存[[3]](ht
 
 [5] Michael Kerrisk et al.. resolv.conf(5), Linux manual page (2026) [https://man7.org/linux/man-pages/man5/resolv.conf.5.html](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
 
-[6] HAProxy Technologies. The State of SSL Stacks (2025) [https://www.haproxy.com/blog/state-of-ssl-stacks](https://www.haproxy.com/blog/state-of-ssl-stacks)
+[6] Willy Tarreau, William Lallemand. The state of SSL stacks, HAProxy Blog (2025) [https://www.haproxy.com/blog/state-of-ssl-stacks](https://www.haproxy.com/blog/state-of-ssl-stacks)
 
 [7] E. Rescorla. RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3 (2018) [https://www.rfc-editor.org/rfc/rfc8446](https://www.rfc-editor.org/rfc/rfc8446)
 

@@ -371,8 +371,8 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 以下命令假定服务开启了 `net/http/pprof` 并监听在本机 6060 端口，容器内使用 cgroup v2；路径按实际环境调整。阈值凡未注明出处的，都是建议的起步值，按自己服务的基线校准。
 
 - [ ] **确认生效的 GC 配置**：读进程环境变量 `tr '\0' '\n' < /proc/<pid>/environ | grep -E 'GOGC|GOMEMLIMIT|GOMAXPROCS|GODEBUG'`，或采集 `/gc/gogc:percent`、`/gc/gomemlimit:bytes`。`GOMEMLIMIT` 为 `math.MaxInt64` 表示未设置；后缀不是 B/KiB/MiB/GiB/TiB 之一的，按配置错误处理。
-- [ ] **打开 gctrace 采样一段**：`GODEBUG=gctrace=1` 重启一个实例，`grep '^gc '` 取 5 分钟。相邻两轮开始时间间隔小于单轮标记墙钟时间的 2 倍，或 `# MB goal` 与 GC 开始时的堆相等，判为 GC 首尾相接，转第 2 条和第 4 条。
-- [ ] **GC CPU 占比**：`/cpu/classes/gc/total:cpu-seconds` ÷ `/cpu/classes/total:cpu-seconds` 的 5 分钟增量比。超过 25% 时先看分配（第 3 条），超过 50% 且 `/gc/limiter/last-enabled:gc-cycle` 有新值，判为软上限抖动（第 4 条）。
+- [ ] **打开 gctrace 采样一段**：`GODEBUG=gctrace=1` 重启一个实例，`grep '^gc '` 取 5 分钟。相邻两轮开始时间间隔小于单轮标记墙钟时间的 2 倍，或 `# MB goal` 与 GC 开始时的堆相等，判为 GC 首尾相接，转第 3 条和第 5 条。
+- [ ] **GC CPU 占比**：`/cpu/classes/gc/total:cpu-seconds` ÷ `/cpu/classes/total:cpu-seconds` 的 5 分钟增量比。超过 25% 时先看分配（第 4 条），超过 50% 且 `/gc/limiter/last-enabled:gc-cycle` 有新值，判为软上限抖动（第 5 条）。
 - [ ] **Mark Assist 与分配热点**：`curl -s -m 20 'localhost:6060/debug/pprof/profile?seconds=30' > cpu.pb.gz && go tool pprof -top cpu.pb.gz | grep -E 'gcAssistAlloc|mallocgc'`。`gcAssistAlloc` 累计超过 5% 或 `mallocgc` 超过 15% 时，用 `go tool pprof -sample_index=alloc_space` 看 heap profile 的分配热点，先降分配，再考虑调高 GOGC。
 - [ ] **存活堆占软上限的比例**：`/gc/heap/live:bytes` ÷ `/gc/gomemlimit:bytes`。超过 80% 告警，超过 90% 页面通知；按 `python3 calc/02.py` 的算例，这一区间 GC 频次从约 6 倍升到 20 倍以上。处置是加容器内存或修增长，不继续压低软上限。
 - [ ] **软上限与容器上限的间隔**：对比 `GOMEMLIMIT` 与 `cat /sys/fs/cgroup/memory.max`。软上限高于容器上限的 95%，或者进程有 cgo 大量分配却仍按 95% 设置，按 GC 指南的 5–10% 余量原则下调到 90% 左右。

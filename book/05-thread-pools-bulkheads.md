@@ -324,7 +324,7 @@ Hystrix 的设计文档是一份公开的工程实践，可以当作舱壁的参
 
 [16] Brian Goetz et al.. Java Concurrency in Practice, sample chapter (2006) [https://jcip.net/jcip-sample.pdf](https://jcip.net/jcip-sample.pdf)
 
-[17] xorq-labs. Issue #2243: nested Flight exchanges deadlock the shared ThreadPoolExecutor (2026) [https://github.com/xorq-labs/xorq/issues/2243](https://github.com/xorq-labs/xorq/issues/2243)
+[17] xorq-labs. Issue #2243: Flight client's shared ThreadPoolExecutor silently deadlocks nested exchanges: pool P hangs forever iff P <= 3*depth-2 (depth 12 on defaults) (2026) [https://github.com/xorq-labs/xorq/issues/2243](https://github.com/xorq-labs/xorq/issues/2243)
 
 [18] OpenJDK. ForkJoinPool.java, jdk21u source (2023) [https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/concurrent/ForkJoinPool.java](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/concurrent/ForkJoinPool.java)
 

@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "39 个子命令覆盖全书五个阶段，韧性与诊断占 12 个",
+  "subtitle": "全部封装在 tools/arith.py 中，仅依赖 Python 标准库，可直接纳入评审脚本",
+  "source": "来源：SRE-Runtime tools/arith.py 全量统计",
+  "unit": " 个",
+  "rows": [
+    { "label": "内存与回收（RT-01–04）", "value": 7, "tone": "main", "note": "jvmheap..decay" },
+    { "label": "并发与过载（RT-05–08）", "value": 6, "tone": "base", "note": "little..burst" },
+    { "label": "客户端与协议（RT-09–12）", "value": 5, "tone": "base", "note": "bdp..backtrack" },
+    { "label": "异步与工作流（RT-13–16）", "value": 9, "tone": "base", "note": "poll..skewbudget" },
+    { "label": "韧性与诊断（RT-17–20）", "value": 12, "tone": "main", "note": "shutdown..crashdelay" }
+  ]
+}

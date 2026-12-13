@@ -1,0 +1,15 @@
+{
+  "type": "line",
+  "title": "USL 拐点在 30.8 核，64 核吞吐反跌回 7.82 倍",
+  "subtitle": "python3 tools/arith.py usl <N> 0.05 0.001：串行度 α=0.05、一致性开销 β=0.001，峰值 C(N*)=9.04",
+  "source": "来源：tools/arith.py usl 实算输出与 RT-07 第 1 章",
+  "x": { "labels": ["1 核", "8 核", "16 核", "31 核", "64 核", "128 核"], "title": "并发核数 N" },
+  "y": { "title": "相对吞吐 C(N)", "min": 0, "max": 10, "unit": "×" },
+  "series": [
+    { "name": "USL C(N)", "values": [1.0, 5.69, 8.04, 9.04, 7.82, 5.42], "tone": "main", "labels": true }
+  ],
+  "notes": [
+    { "series": 0, "index": 3, "text": "拐点 N*=30.8" },
+    { "series": 0, "index": 5, "text": "128 核跌回 5.42×" }
+  ]
+}

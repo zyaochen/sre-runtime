@@ -356,7 +356,7 @@ David Beazley 在 2010 年 2 月 16 日提交 bpo-7946「Convoy effect with I/O 
 
 [8] Sameer Ajmani. Go Concurrency Patterns: Pipelines and cancellation, The Go Blog (2014) [https://go.dev/blog/pipelines](https://go.dev/blog/pipelines)
 
-[9] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Combined Static and Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
+[9] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
 
 [10] OpenJS Foundation. Performance measurement APIs (perf_hooks), Node.js v26 documentation (2026) [https://nodejs.org/api/perf_hooks.html](https://nodejs.org/api/perf_hooks.html)
 

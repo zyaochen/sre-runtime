@@ -1,0 +1,82 @@
+{
+  "type": "layers",
+  "title": "设施与库都健康时，故障常藏在应用进程内部",
+  "subtitle": "从下往上是全书六个阶段，覆盖内存回收、进程内并发、客户端协议、异步工作流与启停诊断；右侧为四条主线维度",
+  "source": "来源：SRE-Runtime 全书 22 篇结构整理",
+  "layers": [
+    {
+      "name": "索引",
+      "note": "21–22 · 2 篇",
+      "tone": "base",
+      "items": [
+        { "label": "清单与案例库", "sub": "273 项 / 59 个公开案例" },
+        { "label": "运行时算术速查", "sub": "39 子命令 / arith.py" }
+      ]
+    },
+    {
+      "name": "韧性与诊断",
+      "note": "17–20 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "优雅启停与探针", "sub": "预热 / PID 1 / 排空窗" },
+        { "label": "热配置与依赖", "sub": "原子切换 / 日志阻塞" },
+        { "label": "活体取证诊断", "sub": "JFR / pprof / 转储预算" },
+        { "label": "自保与防共振", "sub": "看门狗 / 随机寿命" }
+      ]
+    },
+    {
+      "name": "异步与工作流",
+      "note": "13–16 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "消费端反压", "sub": "再均衡 / 毒丸 / DLQ" },
+        { "label": "任务队列幂等", "sub": "租约续期 / 惊群散列" },
+        { "label": "Durable 工作流", "sub": "确定性重放 / 续新" },
+        { "label": "Schema 演进", "sub": "前后向兼容 / 混跑" }
+      ]
+    },
+    {
+      "name": "客户端与协议",
+      "note": "09–12 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "HTTP/2 与 gRPC", "sub": "长连接粘滞 / 窗口" },
+        { "label": "DNS / TLS / 保活", "sub": "TTL / ndots / 半开连接" },
+        { "label": "序列化与压缩", "sub": "DOM 放大 / 解压炸弹" },
+        { "label": "正则与解析器", "sub": "ReDoS / 深度护栏" }
+      ]
+    },
+    {
+      "name": "并发与过载",
+      "note": "05–08 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "线程池与舱壁", "sub": "无界队列 / 饥饿死锁" },
+        { "label": "事件循环与 GIL", "sub": "Loop Lag / 协程泄漏" },
+        { "label": "锁争用与死锁", "sub": "USL 拐点 / 伪共享" },
+        { "label": "进程内队列背压", "sub": "有界队列 / 对象池" }
+      ]
+    },
+    {
+      "name": "内存与回收",
+      "note": "01–04 · 4 篇",
+      "tone": "main",
+      "items": [
+        { "label": "JVM 内存与 GC", "sub": "G1 / ZGC / 非堆对齐" },
+        { "label": "Go 运行时", "sub": "GOGC / GOMEMLIMIT / GMP" },
+        { "label": "Python 与 V8", "sub": "COW / 分代堆 / 堆外" },
+        { "label": "原生分配器", "sub": "glibc / jemalloc / RSS" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "内存与回收",
+      "并发与调度",
+      "连接与协议",
+      "执行与幂等"
+    ]
+  }
+}

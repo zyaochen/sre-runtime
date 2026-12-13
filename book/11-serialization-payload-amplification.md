@@ -158,7 +158,7 @@ $$B < B^{*} = \frac{1 - 1/r}{1/C_c + 1/C_d}$$
 | zlib -6 | 3.11 | 16.7 MB/s = 134 Mbit/s | 373.1 / 25.8 / 31.8 | 430.7 ms | 407.6 ms |
 | zstd -1 | 2.90 | 206.3 MB/s = 1651 Mbit/s | 24.3 / 27.6 / 7.4 | 59.4 ms | 34.5 ms |
 
-在 1 Gbps 链路上，只有 zstd -1 比不压缩快；zlib -1 单是压缩就要 112.4 ms，已经超过不压缩的整段传输。到了 10 Gbps，三种算法都比不压缩慢。zlib -6 的压缩比只比 -1 高一点，压缩时间却是 3 倍多，在这个模型里没有任何链路速率能让它划算。
+在 1 Gbps 链路上，只有 zstd -1 比不压缩快；zlib -1 单是压缩就要 112.4 ms，已经超过不压缩的整段传输。到了 10 Gbps，三种算法都比不压缩慢。zlib -6 的压缩比只比 -1 高一点，压缩时间却是 3 倍多，在这个模型里要链路慢于 134 Mbit/s 才比不压缩快、慢于约 13 Mbit/s 才比 zlib -1 快，在数据中心常见链路上都不划算。
 
 ![1 Gbps 上只有 zstd -1 比不压缩快](assets/11-serialization-payload-amplification/fig-05.svg)
 
@@ -350,7 +350,7 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 
 [23] Jean-loup Gailly, Mark Adler. zlib zconf.h (2026) [https://raw.githubusercontent.com/madler/zlib/develop/zconf.h](https://raw.githubusercontent.com/madler/zlib/develop/zconf.h)
 
-[24] Discord. How Discord Reduced Websocket Traffic by 40% (2024) [https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)
+[24] Austin Whyte. How Discord Reduced Websocket Traffic by 40%, Discord Blog (2024) [https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)
 
 [25] David Fifield. A better zip bomb, USENIX WOOT (2019) [https://www.usenix.org/conference/woot19/presentation/fifield](https://www.usenix.org/conference/woot19/presentation/fifield)
 

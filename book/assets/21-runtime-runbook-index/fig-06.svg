@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按隐蔽性与扩散速度定位进程内高危故障象限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限触发即全站受损且监控常失真，优先在上线前用硬护栏拦截</text>
+<rect x="142.7" y="152" width="502.7" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="162.7" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">快爆且显性</text>
+<circle cx="166.7" cy="221" r="3" fill="#FF8800"/>
+<text x="178.7" y="225.9" font-size="14" fill="#1F2329">ReDoS 与深嵌套解析打满 CPU</text>
+<circle cx="166.7" cy="243" r="3" fill="#FF8800"/>
+<text x="178.7" y="247.9" font-size="14" fill="#1F2329">解压炸弹与无上限载荷瞬时 OOM</text>
+<circle cx="166.7" cy="265" r="3" fill="#FF8800"/>
+<text x="178.7" y="269.9" font-size="14" fill="#1F2329">PID 1 吞 SIGTERM 导致发版 502</text>
+<rect x="657.3" y="152" width="502.7" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="677.3" y="192.3" font-size="18" fill="#D83931" font-weight="bold">快爆且隐蔽（最危险）</text>
+<circle cx="681.3" cy="221" r="3" fill="#F54A45"/>
+<text x="693.3" y="225.9" font-size="14" fill="#1F2329">虚拟线程钉住、父子任务池死锁</text>
+<circle cx="681.3" cy="243" r="3" fill="#F54A45"/>
+<text x="693.3" y="247.9" font-size="14" fill="#1F2329">liveness 查下游与同步共振 OOM</text>
+<circle cx="681.3" cy="265" r="3" fill="#F54A45"/>
+<text x="693.3" y="269.9" font-size="14" fill="#1F2329">滚动混跑反序列化破坏与回滚失效</text>
+<rect x="142.7" y="314" width="502.7" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="162.7" y="354.3" font-size="18" fill="#646A73" font-weight="bold">慢退化且显性</text>
+<circle cx="166.7" cy="383" r="3" fill="#BBBFC4"/>
+<text x="178.7" y="387.9" font-size="14" fill="#1F2329">消费组批处理超时引发再均衡循环</text>
+<circle cx="166.7" cy="405" r="3" fill="#BBBFC4"/>
+<text x="178.7" y="409.9" font-size="14" fill="#1F2329">DNS TTL 固化与 HTTP/2 粘滞偏斜</text>
+<circle cx="166.7" cy="427" r="3" fill="#BBBFC4"/>
+<text x="178.7" y="431.9" font-size="14" fill="#1F2329">定时任务整点惊群与租约重投</text>
+<rect x="657.3" y="314" width="502.7" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="677.3" y="354.3" font-size="18" fill="#646A73" font-weight="bold">慢退化且隐蔽</text>
+<circle cx="681.3" cy="383" r="3" fill="#BBBFC4"/>
+<text x="693.3" y="387.9" font-size="14" fill="#1F2329">glibc arena 碎片与堆外 RSS 虚高</text>
+<circle cx="681.3" cy="405" r="3" fill="#BBBFC4"/>
+<text x="693.3" y="409.9" font-size="14" fill="#1F2329">GOMEMLIMIT 死亡螺旋高 GC CPU</text>
+<circle cx="681.3" cy="427" r="3" fill="#BBBFC4"/>
+<text x="693.3" y="431.9" font-size="14" fill="#1F2329">goroutine 与文件描述符慢泄漏</text>
+<polyline points="120.7,464 120.7,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="114.7,162 120.7,152 126.7,162" fill="#8F959E"/>
+<text x="120.7" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">故障扩散速度</text>
+<text x="110.7" y="176" font-size="13" fill="#646A73" text-anchor="end">秒级拖垮全集群</text>
+<text x="110.7" y="456" font-size="13" fill="#646A73" text-anchor="end">单实例慢退化</text>
+<polyline points="142.7,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="142.7" y="506" font-size="13" fill="#646A73">一眼可见</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">堆栈看似正常</text>
+<text x="651.3" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">诊断隐蔽性（监控盲区程度）</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：SRE-Runtime 59 个公开案例归类分析</text>
+</svg>

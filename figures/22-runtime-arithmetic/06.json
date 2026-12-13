@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "病态正则多加 5 个字符，回溯耗时放大 32 倍",
+  "subtitle": "python3 tools/arith.py backtrack <n> 10（对数横轴，每路径 10 ns）：^(a+)+$ 在 n=35 时达 343.60 s",
+  "source": "来源：tools/arith.py backtrack 实算输出与 RT-12 第 1 章",
+  "unit": " s",
+  "log": true,
+  "rows": [
+    { "label": "n = 20（1,048,576 路径）", "value": 0.01, "tone": "good" },
+    { "label": "n = 25（33,554,432 路径）", "value": 0.34, "tone": "base" },
+    { "label": "n = 30（1,073,741,824 路径）", "value": 10.74, "tone": "contrast" },
+    { "label": "n = 35（34,359,738,368 路径）", "value": 343.60, "tone": "risk" }
+  ]
+}

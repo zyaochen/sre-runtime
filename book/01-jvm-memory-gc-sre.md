@@ -25,7 +25,7 @@
 | 第 3 章 | 一次 20 ms 的 GC 为什么让 P99 超 SLA | TTSP、停顿与分位数的叠加、扇出放大 | `-Xlog:safepoint`、HdrHistogram |
 | 第 4 章 | 重启或卡顿时先查什么、参数怎样与容器对齐 | 三类症状分诊；JVM 口径与 cgroup 口径对照 | `jcmd`、`-XshowSettings:system`、kubelet 状态 |
 | 第 5 章 | 公开事故里停顿和内存问题是怎样发生的 | GC 日志阻塞、hsperfdata 写回、旧 JDK 误判 cgroup v2 | 复盘原文与本篇算例 |
-| 第 6 章 | 值班时按什么顺序检查 | 12 条检查项与阈值 | 命令清单 |
+| 第 6 章 | 值班时按什么顺序检查 | 13 条检查项与阈值 | 命令清单 |
 
 ## 第 1 章 · 堆只是 Java 进程内存的一部分：在 4 GiB 容器里拆出安全的 -Xmx
 

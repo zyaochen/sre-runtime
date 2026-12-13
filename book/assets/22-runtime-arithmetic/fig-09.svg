@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">kubelet 崩溃退避在 10 s 到 300 s 间指数拉长，第 7 次封顶</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">python3 tools/arith.py crashdelay 8：第 1 次立即重启（0 s），第 7 次起封顶在 300 s</text>
+<text x="40" y="140" font-size="12" fill="#646A73">重启前退避等待（s）</text>
+<line x1="79.6" y1="452" x2="1005.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="1005.9" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="1005.9" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="227" x2="1005.9" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="152" x2="1005.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">#1</text>
+<text x="211.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">#2</text>
+<text x="344.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">#3</text>
+<text x="476.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">#4</text>
+<text x="608.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">#5</text>
+<text x="741.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">#6</text>
+<text x="873.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">#7</text>
+<text x="1005.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">#8</text>
+<text x="542.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">重启序号</text>
+<polyline points="79.6,452 211.9,444.5 344.3,437 476.6,422 608.9,392 741.2,332 873.6,227 1005.9,227" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="442" font-size="12" fill="#D83931" font-weight="bold">0s</text>
+<circle cx="211.9" cy="444.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="211.9" y="432.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">10s</text>
+<circle cx="344.3" cy="437" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="344.3" y="425" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">20s</text>
+<circle cx="476.6" cy="422" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="476.6" y="410" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">40s</text>
+<circle cx="608.9" cy="392" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="608.9" y="414" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">80s</text>
+<circle cx="741.2" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="749.2" y="352" font-size="12" fill="#D83931" font-weight="bold">160s</text>
+<circle cx="873.6" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="873.6" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">300s</text>
+<circle cx="1005.9" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1017.9" y="228" font-size="13" fill="#D83931" font-weight="bold">kubelet 退避时长</text>
+<text x="1017.9" y="244" font-size="12" fill="#D83931">300s</text>
+<text x="881.6" y="247" font-size="13" fill="#D83931" font-weight="bold">300 s 封顶</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py crashdelay 8 实算输出与 RT-20 第 4 章</text>
+</svg>

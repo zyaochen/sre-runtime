@@ -330,7 +330,7 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 
 ## 参考文献
 
-[1] CPython. gh-75739: Add gc.freeze() to the gc module (copy-on-write and GC) (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
+[1] CPython. gh-75739: gc.freeze() - an API to mark objects as uncollectable (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
 
 [2] Python Software Foundation. Memory Management (Python/C API Reference Manual) (2025) [https://docs.python.org/3/c-api/memory.html](https://docs.python.org/3/c-api/memory.html)
 
@@ -344,7 +344,7 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 
 [7] Python Software Foundation. tracemalloc — Trace memory allocations (2025) [https://docs.python.org/3/library/tracemalloc.html](https://docs.python.org/3/library/tracemalloc.html)
 
-[8] Node.js. Issue #8871: Memory leak due to zlib (2016) [https://github.com/nodejs/node/issues/8871](https://github.com/nodejs/node/issues/8871)
+[8] Node.js. Issue #8871: zlib deflate results in a memory leak (2016) [https://github.com/nodejs/node/issues/8871](https://github.com/nodejs/node/issues/8871)
 
 [9] Node.js. Command-line API (2026) [https://nodejs.org/api/cli.html](https://nodejs.org/api/cli.html)
 

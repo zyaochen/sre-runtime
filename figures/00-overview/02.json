@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按进程的线上怪现象定位维度，再直达对应篇目",
+  "subtitle": "先分清是内存越界、调度卡顿、连接协议放大还是异步与启停错乱，再按叶子上的篇号跳读",
+  "source": "来源：SRE-Runtime 阅读路径与 RT-21 决策树",
+  "root": {
+    "label": "线上进程出怪事",
+    "sub": "22 篇 · 273 项检查",
+    "tone": "main",
+    "children": [
+      {
+        "label": "OOM 或 RSS 虚高",
+        "sub": "内存与回收",
+        "tone": "risk",
+        "children": [
+          { "label": "堆很小却 137 杀掉", "sub": "RT-01 / RT-04" },
+          { "label": "周期 GC 尖峰或 COW 涨", "sub": "RT-02 / RT-03 / RT-19" }
+        ]
+      },
+      {
+        "label": "卡死、慢尾或加核更慢",
+        "sub": "并发与调度",
+        "tone": "base",
+        "children": [
+          { "label": "池满死锁或虚拟线程钉住", "sub": "RT-05 / RT-08" },
+          { "label": "Loop Lag / GIL / 锁护航", "sub": "RT-06 / RT-07" }
+        ]
+      },
+      {
+        "label": "长连接偏斜或 CPU 打满",
+        "sub": "连接与协议",
+        "tone": "base",
+        "children": [
+          { "label": "扩容不均 / DNS / 半开连接", "sub": "RT-09 / RT-10" },
+          { "label": "载荷 OOM / ReDoS 卡死", "sub": "RT-11 / RT-12" }
+        ]
+      },
+      {
+        "label": "重复副作用或发版 502",
+        "sub": "执行与幂等",
+        "tone": "base",
+        "children": [
+          { "label": "再均衡 / 惊群 / 重放报错", "sub": "RT-13 / RT-14 / RT-15" },
+          { "label": "混跑出错 / 停机 502 / 共振", "sub": "RT-16 / RT-17 / RT-20" }
+        ]
+      }
+    ]
+  }
+}

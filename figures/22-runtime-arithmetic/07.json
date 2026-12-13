@@ -1,0 +1,12 @@
+{
+  "type": "bars",
+  "title": "租约 30 s 略大于中位数 20 s，仍带来 3.49 倍工作量放大",
+  "subtitle": "python3 tools/arith.py lease 20 1 <vt>（对数正态 σ=1）：租约翻倍到 60 s 仍有 2.02 倍，扩到 120 s 降至 1.35 倍",
+  "source": "来源：tools/arith.py lease 实算输出与 RT-14 第 1 章",
+  "unit": " 倍",
+  "rows": [
+    { "label": "租约 30 s（重投率 34.3%）", "value": 3.49, "tone": "risk", "note": "平均 1.654 次执行" },
+    { "label": "租约 60 s（重投率 13.6%）", "value": 2.02, "tone": "contrast", "note": "平均 1.202 次执行" },
+    { "label": "租约 120 s（重投率 3.7%）", "value": 1.35, "tone": "good", "note": "平均 1.046 次执行" }
+  ]
+}

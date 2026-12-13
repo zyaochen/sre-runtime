@@ -1,0 +1,56 @@
+{
+  "type": "compare",
+  "title": "四门主流运行时的头号线上盲区各不相同",
+  "subtitle": "每门语言先核对最易与容器限额或调度机制错位的一项，再深入细分条目",
+  "source": "来源：SRE-Runtime RT-01、RT-02、RT-03、RT-05、RT-06",
+  "cards": [
+    {
+      "id": "①",
+      "title": "JVM",
+      "subtitle": "14 项专属检查",
+      "tone": "base",
+      "points": [
+        "盲区：堆外与直接内存超限",
+        "停顿：TTSP 与 GC 日志写盘",
+        "并发：虚拟线程锁钉住载体",
+        "工具：jcmd / NMT / JFR"
+      ]
+    },
+    {
+      "id": "②",
+      "title": "Go",
+      "subtitle": "20 项专属检查",
+      "tone": "base",
+      "points": [
+        "盲区：GOMEMLIMIT 死亡螺旋",
+        "停顿：Mark Assist 与 2 min 尖峰",
+        "并发：channel 泄漏与 CFS 节流",
+        "工具：gctrace / pprof"
+      ]
+    },
+    {
+      "id": "③",
+      "title": "Python",
+      "subtitle": "9 项专属检查",
+      "tone": "base",
+      "points": [
+        "盲区：fork 引用计数破 COW",
+        "停顿：GIL 5 ms 拖慢 I/O 线程",
+        "内存：pymalloc 释放不降 RSS",
+        "工具：smaps_rollup / py-spy"
+      ]
+    },
+    {
+      "id": "④",
+      "title": "Node.js / V8",
+      "subtitle": "12 项专属检查",
+      "tone": "base",
+      "points": [
+        "盲区：Old Space 默认值脱节",
+        "停顿：同步回调拉高 Loop Lag",
+        "内存：Buffer 绕过 V8 堆统计",
+        "工具：LoopDelay / trace-gc"
+      ]
+    }
+  ]
+}

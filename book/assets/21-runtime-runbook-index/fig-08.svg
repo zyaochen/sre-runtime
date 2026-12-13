@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上活体取证五步：先摘流、再采样、算预算、留现场、后重启</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">在役实例直接执行全量堆转储可能触发数秒 STW 或把 tmpfs 打满导致 OOMKilled</text>
+<rect x="40" y="143.2" width="179.2" height="190" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="169.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="195.2" y="173.7" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">摘除服务</text>
+<text x="60" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">流量</text>
+<text x="60" y="241.1" font-size="14" fill="#646A73">改 Pod 标签脱离</text>
+<text x="60" y="263.1" font-size="14" fill="#646A73">端点</text>
+<text x="60" y="285.1" font-size="14" fill="#646A73">保留进程不立即删除</text>
+<rect x="275.2" y="143.2" width="179.2" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="430.4" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">低开销</text>
+<text x="295.2" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">采样</text>
+<text x="295.2" y="241.1" font-size="14" fill="#646A73">连取 3 份线程栈</text>
+<text x="295.2" y="263.1" font-size="14" fill="#646A73">跑 JFR / pprof /</text>
+<text x="295.2" y="285.1" font-size="14" fill="#646A73">py-spy</text>
+<rect x="510.4" y="143.2" width="179.2" height="190" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="169.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="665.6" y="173.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">核对转储</text>
+<text x="530.4" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">预算</text>
+<text x="530.4" y="241.1" font-size="14" fill="#646A73">arith.py</text>
+<text x="530.4" y="263.1" font-size="14" fill="#646A73">dumpbudget</text>
+<text x="530.4" y="285.1" font-size="14" fill="#646A73">确认非 tmpfs 磁</text>
+<text x="530.4" y="307.1" font-size="14" fill="#646A73">盘卷</text>
+<rect x="745.6" y="143.2" width="179.2" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="900.8" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">采集并</text>
+<text x="765.6" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">归档</text>
+<text x="765.6" y="241.1" font-size="14" fill="#646A73">写盘转储或核心快照</text>
+<text x="765.6" y="263.1" font-size="14" fill="#646A73">按 Pod 名防重名</text>
+<text x="765.6" y="285.1" font-size="14" fill="#646A73">覆盖</text>
+<rect x="980.8" y="143.2" width="179.2" height="190" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="169.2" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="173.7" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">受控重启</text>
+<text x="1000.8" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">恢复</text>
+<text x="1000.8" y="241.1" font-size="14" fill="#646A73">守住组级刹车</text>
+<text x="1000.8" y="263.1" font-size="14" fill="#646A73">与 PDB</text>
+<text x="1000.8" y="285.1" font-size="14" fill="#646A73">错峰放量防群体共振</text>
+<polyline points="225.2,238.2 259.2,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,232.2 269.2,238.2 259.2,244.2" fill="#8F959E"/>
+<polyline points="460.4,238.2 494.4,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,232.2 504.4,238.2 494.4,244.2" fill="#8F959E"/>
+<polyline points="695.6,238.2 729.6,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,232.2 739.6,238.2 729.6,244.2" fill="#8F959E"/>
+<polyline points="930.8,238.2 964.8,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,232.2 974.8,238.2 964.8,244.2" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RT-19、RT-20 Runbook 联合流程</text>
+</svg>

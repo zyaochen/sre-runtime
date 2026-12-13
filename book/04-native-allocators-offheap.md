@@ -204,7 +204,7 @@ Kubernetes 的资源管理文档写明，kubelet 把 tmpfs 类型的 `emptyDir` 
 | 语言堆 | JFR、NMT、pprof | GC 管理的对象 | 原生库、分配器空闲 |
 | 分配器持有 | jemalloc `stats.resident`；glibc `malloc_stats` | 在用、空闲、元数据 | tmpfs、其他分配器 |
 | 进程驻留 | `/proc/<pid>/smaps_rollup` 的 `Rss` | 匿名页、文件映射、`LazyFree` | 未映射的 tmpfs 文件 |
-| 待回收 | `smaps_rollup` 的 `LazyFree`；`memory.stat` 的 `pglazyfree` | `MADV_FREE` 后尚未回收的页 | 已 `MADV_DONTNEED` 的页 |
+| 待回收 | `smaps_rollup` 的 `LazyFree`（当前未回收量）；`memory.stat` 的 `pglazyfree` / `pglazyfreed`（累计页事件计数） | `LazyFree` 含 `MADV_FREE` 后当前尚未回收的页；`pglazyfree` 为累计推迟页数 | 已 `MADV_DONTNEED` 的页 |
 | cgroup 用量 | `memory.current`、`memory.peak` | `anon`、`file`（含 tmpfs）、内核内存 | 别的 cgroup |
 | tmpfs | `memory.stat` 的 `shmem`；`df` 看挂载点 | tmpfs、shm 段、共享匿名映射 | 进程私有匿名页 |
 

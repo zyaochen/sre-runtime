@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 792" width="1200" height="792">
+<rect x="0" y="0" width="1200" height="792" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按进程的线上怪现象定位维度，再直达对应篇目</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先分清是内存越界、调度卡顿、连接协议放大还是异步与启停错乱，再按叶子上的篇号跳读</text>
+<rect x="111.3" y="390.2" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="211.3" y="415.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">线上进程出怪事</text>
+<text x="211.3" y="434.9" font-size="12" fill="#646A73" text-anchor="middle">22 篇 · 273 项检查</text>
+<polyline points="311.3,419.8 391.3,419.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="391.3,193 391.3,646.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="391.3,193 471.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="471.3" y="163.5" width="217.3" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OOM 或 RSS 虚高</text>
+<text x="580" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">内存与回收</text>
+<polyline points="688.7,193 768.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,157.5 768.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,157.5 848.7,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="968.7" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">堆很小却 137 杀掉</text>
+<text x="968.7" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">RT-01 / RT-04</text>
+<polyline points="768.7,228.5 848.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="968.7" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">周期 GC 尖峰或 COW 涨</text>
+<text x="968.7" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">RT-02 / RT-03 / RT-19</text>
+<polyline points="391.3,335 471.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="471.3" y="305.5" width="217.3" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">卡死、慢尾或加核更慢</text>
+<text x="580" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">并发与调度</text>
+<polyline points="688.7,335 768.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,299.5 768.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,299.5 848.7,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">池满死锁或虚拟线程钉住</text>
+<text x="968.7" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">RT-05 / RT-08</text>
+<polyline points="768.7,370.5 848.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Loop Lag / GIL / 锁护航</text>
+<text x="968.7" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">RT-06 / RT-07</text>
+<polyline points="391.3,493.5 471.3,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="471.3" y="464" width="217.3" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="488.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">长连接偏斜或 CPU 打满</text>
+<text x="580" y="508.7" font-size="12" fill="#646A73" text-anchor="middle">连接与协议</text>
+<polyline points="688.7,493.5 768.7,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,452.5 768.7,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,452.5 848.7,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="412" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">扩容不均 / DNS / 半开</text>
+<text x="968.7" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">连接</text>
+<text x="968.7" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">RT-09 / RT-10</text>
+<polyline points="768.7,534.5 848.7,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">载荷 OOM / ReDoS 卡死</text>
+<text x="968.7" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">RT-11 / RT-12</text>
+<polyline points="391.3,646.5 471.3,646.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="471.3" y="617" width="217.3" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="641.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重复副作用或发版 502</text>
+<text x="580" y="661.7" font-size="12" fill="#646A73" text-anchor="middle">执行与幂等</text>
+<polyline points="688.7,646.5 768.7,646.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,605.5 768.7,687.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="768.7,605.5 848.7,605.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="576" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="600.9" font-size="14" fill="#1F2329" text-anchor="middle">再均衡 / 惊群 / 重放报错</text>
+<text x="968.7" y="620.7" font-size="12" fill="#646A73" text-anchor="middle">RT-13 / RT-14 / RT-15</text>
+<polyline points="768.7,687.5 848.7,687.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="848.7" y="647" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="968.7" y="671.9" font-size="14" fill="#1F2329" text-anchor="middle">混跑出错 / 停机 502 /</text>
+<text x="968.7" y="693.9" font-size="14" fill="#1F2329" text-anchor="middle">共振</text>
+<text x="968.7" y="713.7" font-size="12" fill="#646A73" text-anchor="middle">RT-16 / RT-17 / RT-20</text>
+<text x="40" y="768" font-size="12" fill="#646A73" data-role="source">来源：SRE-Runtime 阅读路径与 RT-21 决策树</text>
+</svg>

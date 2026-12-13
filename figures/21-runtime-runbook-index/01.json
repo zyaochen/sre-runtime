@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "正文 20 份清单共 249 项，五个阶段各 48 到 51 项",
+  "subtitle": "另有 RT-21 与 RT-22 两篇索引卷各 12 项，全书合计 273 项检查",
+  "source": "来源：SRE-Runtime book/01..20-*.md Runbook 章节实数统计",
+  "unit": " 项",
+  "rows": [
+    { "label": "内存与回收（RT-01–04）", "value": 51, "tone": "main", "note": "13+12+13+13" },
+    { "label": "并发与过载（RT-05–08）", "value": 49, "tone": "base", "note": "12+13+12+12" },
+    { "label": "客户端与协议（RT-09–12）", "value": 50, "tone": "base", "note": "12+12+13+13" },
+    { "label": "异步与工作流（RT-13–16）", "value": 48, "tone": "base", "note": "12+12+12+12" },
+    { "label": "韧性与诊断（RT-17–20）", "value": 51, "tone": "main", "note": "13+12+13+13" }
+  ]
+}
