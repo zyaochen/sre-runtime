@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先看线程在等什么，再决定扩池还是拆池</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从“接口超时但 CPU 不高”出发，按线程转储里最多的等待点分流</text>
+<rect x="140" y="234.5" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="240" y="259.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">超时多、CPU 不高</text>
+<text x="240" y="279.2" font-size="12" fill="#646A73" text-anchor="middle">先取线程转储</text>
+<polyline points="340,264 420,264" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,157.5 420,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,157.5 500,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="128" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="152.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全卡在 Future.get</text>
+<text x="600" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">父子同池死锁</text>
+<polyline points="700,157.5 780,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,148 780,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,148 860,148" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">子任务改投独立池</text>
+<polyline points="420,228.5 500,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="199" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全卡在同一下游</text>
+<text x="600" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">共享池被拖住</text>
+<polyline points="700,228.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,219 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,219 860,219" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">拆舱壁 + 超时</text>
+<polyline points="420,299.5 500,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="270" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="294.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">队列只涨不降</text>
+<text x="600" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">到达率 ＞ 处理率</text>
+<polyline points="700,299.5 780,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,290 780,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,290 860,290" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">有界队列 + 拒绝</text>
+<polyline points="420,370.5 500,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="341" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="365.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">jstack 看似空闲</text>
+<text x="600" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">虚拟线程被钉住</text>
+<polyline points="700,370.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,361 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,361 860,361" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">jcmd 转储 + JFR</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 Runbook；工具见 JDK jcmd / JFR 文档</text>
+</svg>

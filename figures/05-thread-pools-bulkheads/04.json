@@ -1,0 +1,22 @@
+{
+ "type": "sequence",
+ "title": "父任务占满线程后，子任务永远排在队尾",
+ "subtitle": "2 个线程的池（示意）同时跑 2 个父任务；子任务进同一队列，没有线程能取走它们",
+ "source": "来源：JCIP Listing 8.1 与 Python concurrent.futures 文档的死锁示例",
+ "actors": [
+  {"name": "父任务 A", "sub": "占线程 1"},
+  {"name": "父任务 B", "sub": "占线程 2"},
+  {"name": "共享队列", "sub": "FIFO", "tone": "contrast"},
+  {"name": "子任务", "sub": "无线程可用", "tone": "risk"}
+ ],
+ "sections": [{"at": 0, "label": "提交"}, {"at": 2, "label": "同步等待"}, {"at": 4, "label": "永久挂起"}],
+ "messages": [
+  {"from": "父任务 A", "to": "共享队列", "text": "submit(子任务 a)"},
+  {"from": "父任务 B", "to": "共享队列", "text": "submit(子任务 b)"},
+  {"from": "父任务 A", "to": "父任务 A", "text": "a.get() 阻塞"},
+  {"from": "父任务 B", "to": "父任务 B", "text": "b.get() 阻塞"},
+  {"from": "共享队列", "to": "子任务", "text": "等空闲线程"},
+  {"from": "子任务", "to": "父任务 A", "text": "结果永远不来", "reply": true}
+ ],
+ "footline": "条件：同时在跑的父任务数 ≥ 线程数 N"
+}
