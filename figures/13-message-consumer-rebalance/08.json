@@ -1,0 +1,86 @@
+{
+ "type": "graph",
+ "title": "下游停 30 分钟，三级重试主题写入 17.85 GiB",
+ "subtitle": "示意：2,000 msg/s、每条 2 KiB；第三级延迟超过停机时长，DLQ 为 0 条；乘 3 副本为 53.6 GiB",
+ "source": "来源：Uber 工程博客（多级重试主题与 DLQ）与本文算例 python3 calc/13.py",
+ "stages": [
+  {
+   "name": "输入",
+   "nodes": [
+    {
+     "id": "topic",
+     "title": "主主题",
+     "sub": "2,000 msg/s"
+    }
+   ]
+  },
+  {
+   "name": "主消费",
+   "nodes": [
+    {
+     "id": "main",
+     "title": "主消费者",
+     "sub": "失败即转发并提交",
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "name": "重试层",
+   "nodes": [
+    {
+     "id": "r1",
+     "title": "retry-1",
+     "sub": "延迟 1 min：360 万条，6.87 GiB"
+    },
+    {
+     "id": "r2",
+     "title": "retry-2",
+     "sub": "延迟 10 min：348 万条，6.64 GiB"
+    },
+    {
+     "id": "r3",
+     "title": "retry-3",
+     "sub": "延迟 60 min：228 万条，4.35 GiB"
+    }
+   ]
+  },
+  {
+   "name": "终点",
+   "nodes": [
+    {
+     "id": "dlq",
+     "title": "DLQ",
+     "sub": "本例 0 条",
+     "tone": "good"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "topic",
+   "to": "main"
+  },
+  {
+   "from": "main",
+   "to": "r1",
+   "label": "失败"
+  },
+  {
+   "from": "r1",
+   "to": "r2",
+   "label": "再失败"
+  },
+  {
+   "from": "r2",
+   "to": "r3",
+   "label": "再失败"
+  },
+  {
+   "from": "r3",
+   "to": "dlq",
+   "label": "仍失败"
+  }
+ ]
+}

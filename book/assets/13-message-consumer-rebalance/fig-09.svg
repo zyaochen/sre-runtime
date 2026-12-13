@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">反复重试被拒日志，积压超过 1800 万条</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Wikimedia 2019-07-15 Logstash 事故，时间为 UTC；没有自动告警，问题报到 IRC 后约 6 小时无人处置</text>
+<line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="152" y1="269" x2="152" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="55.4" y="128" width="193.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="152" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="71.4" y="156.6" font-size="13" fill="#D83931" font-weight="bold">12:27 之前</text>
+<text x="71.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">故障开始</text>
+<text x="71.4" y="205.6" font-size="13" fill="#646A73">ES 以 400 拒收两类日志</text>
+<text x="71.4" y="225.6" font-size="13" fill="#646A73">Logstash 反复重试</text>
+<line x1="376" y1="285" x2="376" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="279.4" y="305" width="193.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="376" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="295.4" y="333.6" font-size="13" fill="#D83931" font-weight="bold">约 13:00</text>
+<text x="295.4" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">看到积压</text>
+<text x="295.4" y="382.6" font-size="13" fill="#646A73">日志堆在 Kafka</text>
+<text x="295.4" y="402.6" font-size="13" fill="#646A73">未被 Logstash 消费</text>
+<line x1="600" y1="269" x2="600" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="503.4" y="128" width="193.2" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="519.4" y="156.6" font-size="13" fill="#646A73" font-weight="bold">约 19:20</text>
+<text x="519.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">决定丢弃</text>
+<text x="519.4" y="205.6" font-size="13" fill="#646A73">丢掉 cpjobqueue 与</text>
+<text x="519.4" y="225.6" font-size="13" fill="#646A73">changeprop 日志</text>
+<line x1="824" y1="285" x2="824" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="727.4" y="305" width="193.2" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="824" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="743.4" y="333.6" font-size="13" fill="#2EA121" font-weight="bold">19:37</text>
+<text x="743.4" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">配置生效</text>
+<text x="743.4" y="382.6" font-size="13" fill="#646A73">丢弃坏日志的配置上线</text>
+<line x1="1048" y1="269" x2="1048" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="951.4" y="128" width="193.2" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1048" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="967.4" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">7-16 约 00:00</text>
+<text x="967.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">故障结束</text>
+<text x="967.4" y="205.6" font-size="13" fill="#646A73">积压消费完毕</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：Wikimedia Incidents/2019-07-15 logstash 复盘</text>
+</svg>

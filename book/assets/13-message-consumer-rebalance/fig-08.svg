@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 586" width="1200" height="586">
+<rect x="0" y="0" width="1200" height="586" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">下游停 30 分钟，三级重试主题写入 17.85 GiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：2,000 msg/s、每条 2 KiB；第三级延迟超过停机时长，DLQ 为 0 条；乘 3 副本为 53.6 GiB</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">输入</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">主消费</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">重试层</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">终点</text>
+<polyline points="252,200 330,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,194 340,200 330,206" fill="#8F959E"/>
+<polyline points="556,200 634,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,194 644,200 634,206" fill="#8F959E"/>
+<polyline points="860,480 938,480" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,474 948,480 938,486" fill="#8F959E"/>
+<polyline points="752,246 752,284" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,284 752,294 758,284" fill="#8F959E"/>
+<polyline points="752,386 752,424" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,424 752,434 758,424" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主主题</text>
+<text x="144" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">2,000 msg/s</text>
+<rect x="344" y="158" width="208" height="84" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主消费者</text>
+<text x="448" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">失败即转发并提交</text>
+<rect x="648" y="158" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">retry-1</text>
+<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">延迟 1 min：360 万条，</text>
+<text x="752" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">6.87 GiB</text>
+<rect x="648" y="298" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="325.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">retry-2</text>
+<text x="752" y="345.7" font-size="12" fill="#646A73" text-anchor="middle">延迟 10 min：348 万条，</text>
+<text x="752" y="364.7" font-size="12" fill="#646A73" text-anchor="middle">6.64 GiB</text>
+<rect x="648" y="438" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="465.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">retry-3</text>
+<text x="752" y="485.7" font-size="12" fill="#646A73" text-anchor="middle">延迟 60 min：228 万条，</text>
+<text x="752" y="504.7" font-size="12" fill="#646A73" text-anchor="middle">4.35 GiB</text>
+<rect x="952" y="438" width="208" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="475.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DLQ</text>
+<text x="1056" y="495.2" font-size="12" fill="#646A73" text-anchor="middle">本例 0 条</text>
+<text x="595" y="191" font-size="12" fill="#646A73" text-anchor="middle">失败</text>
+<text x="760" y="269" font-size="12" fill="#646A73">再失败</text>
+<text x="760" y="409" font-size="12" fill="#646A73">再失败</text>
+<text x="899" y="471" font-size="12" fill="#646A73" text-anchor="middle">仍失败</text>
+<text x="40" y="562" font-size="12" fill="#646A73" data-role="source">来源：Uber 工程博客（多级重试主题与 DLQ）与本文算例 python3 calc/13.py</text>
+</svg>

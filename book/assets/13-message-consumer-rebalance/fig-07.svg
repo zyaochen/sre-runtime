@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">毒丸无限重试时积压每小时涨 72 万条</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：分区写入 200 msg/s；无限重试时分区有效吞吐为 0，有界重试 3 次后转 DLQ</text>
+<text x="40" y="140" font-size="12" fill="#646A73">积压（万条）</text>
+<line x1="79.6" y1="452" x2="966.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="966.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="332" x2="966.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="272" x2="966.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="212" x2="966.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="152" x2="966.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0 h</text>
+<text x="227.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 h</text>
+<text x="375.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 h</text>
+<text x="523.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">3 h</text>
+<text x="671" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 h</text>
+<text x="818.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">5 h</text>
+<text x="966.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">6 h</text>
+<text x="523.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">毒丸出现后的时间</text>
+<polyline points="79.6,452 227.5,408.8 375.3,365.6 523.2,322.4 671,279.2 818.9,236 966.8,192.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="227.5" cy="408.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="375.3" cy="365.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="523.2" cy="322.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="671" cy="279.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="818.9" cy="236" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="966.8" cy="192.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 227.5,452 375.3,452 523.2,452 671,452 818.9,452 966.8,452" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="227.5" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="375.3" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="523.2" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="671" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="818.9" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="966.8" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="978.8" y="197.3" font-size="13" fill="#D83931" font-weight="bold">无限重试</text>
+<text x="978.8" y="456.5" font-size="13" fill="#2EA121" font-weight="bold">有界重试 + DLQ</text>
+<text x="958.8" y="182.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">432 万条，追平需 1.5 h</text>
+<text x="523.2" y="440" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">峰值 600 条，0.75 s 追平</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/13.py</text>
+</svg>

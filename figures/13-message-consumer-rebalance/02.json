@@ -1,0 +1,33 @@
+{
+ "type": "bars",
+ "title": "单条 1.5 s 让 500 条一批拖到 750 s",
+ "subtitle": "串行处理一批的耗时 = 条数 × 单条耗时（均值，示意）；虚线是 max.poll.interval.ms 默认值",
+ "source": "来源：Apache Kafka 4.4 Consumer Configs 默认值与本文算例 python3 calc/13.py",
+ "unit": " s",
+ "rows": [
+  {
+   "label": "500 条 × 50 ms",
+   "value": 25,
+   "tone": "good"
+  },
+  {
+   "label": "100 条 × 1.5 s（留一半余量）",
+   "value": 150,
+   "tone": "main"
+  },
+  {
+   "label": "200 条 × 1.5 s（不留余量）",
+   "value": 300,
+   "tone": "contrast"
+  },
+  {
+   "label": "500 条 × 1.5 s",
+   "value": 750,
+   "tone": "risk"
+  }
+ ],
+ "ref": {
+  "value": 300,
+  "label": "300 s"
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "type": "cycle",
+ "title": "超时离组后同一批记录被反复重拉",
+ "subtitle": "下游退化不恢复时，每个接手的成员都走一遍同样的五步",
+ "source": "来源：KafkaConsumer 文档、KIP-62 与本文算例 python3 calc/13.py",
+ "center": "已提交进度为 0",
+ "steps": [
+  {
+   "title": "拉回 500 条",
+   "sub": "从上次提交的位点开始"
+  },
+  {
+   "title": "串行处理",
+   "sub": "需 750 s，第 300 s 计时器到期",
+   "tone": "risk"
+  },
+  {
+   "title": "主动离组",
+   "sub": "发 LeaveGroup，全组再均衡"
+  },
+  {
+   "title": "提交失败",
+   "sub": "CommitFailedException",
+   "tone": "risk"
+  },
+  {
+   "title": "新成员接手",
+   "sub": "从旧位点重拉同一批"
+  }
+ ]
+}

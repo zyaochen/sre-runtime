@@ -1,0 +1,138 @@
+{
+ "type": "timeline",
+ "title": "一条慢记录把可提交位点钉在 1003",
+ "subtitle": "示意：一批 500 条（位点 1000–1499）交给 8 个工作线程，图中只画前 8 条，每条 50 ms；1003 的下游调用卡住",
+ "source": "来源：KafkaConsumer 文档（提交下一条要读的位点）与本文算例 python3 calc/13.py",
+ "axis": {
+  "min": 0,
+  "max": 1.5,
+  "ticks": [
+   0,
+   0.5,
+   1,
+   1.5
+  ],
+  "unit": "s"
+ },
+ "lanes": [
+  {
+   "label": "1000",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1001",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1002",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1003",
+   "spans": [
+    {
+     "start": 0,
+     "end": 1.5,
+     "text": "下游慢，1.5 s",
+     "tone": "risk",
+     "emph": true
+    }
+   ]
+  },
+  {
+   "label": "1004",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1005",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1006",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "1007",
+   "spans": [
+    {
+     "start": 0,
+     "end": 0.05,
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "label": "安全提交",
+   "spans": [
+    {
+     "start": 0.05,
+     "end": 1.5,
+     "text": "停在 1003，崩溃后最多重放 497 条",
+     "tone": "contrast"
+    }
+   ]
+  },
+  {
+   "label": "朴素提交",
+   "spans": [
+    {
+     "start": 0.05,
+     "end": 1.5,
+     "text": "推到 1500，崩溃后丢掉 1003",
+     "tone": "risk",
+     "dashed": true
+    }
+   ]
+  }
+ ],
+ "legend": [
+  {
+   "label": "已完成",
+   "tone": "good"
+  },
+  {
+   "label": "未完成或错误提交",
+   "tone": "risk"
+  },
+  {
+   "label": "可提交位点",
+   "tone": "contrast"
+  }
+ ]
+}
