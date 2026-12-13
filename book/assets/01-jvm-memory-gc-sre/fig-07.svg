@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TTSP 从 0.5 ms 拉到 30 ms，P99 越过 50 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：每秒 1.2 次 Young GC、每次 20 ms，基线 P99 30 ms；P99 ≈ 基线 + 停顿造成的第 99 百分位额外等待</text>
+<text x="222.5" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">无停顿基线</text>
+<rect x="236.5" y="163.2" width="923.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.5" y="163.2" width="323.8" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="568.3" y="181.7" font-size="13" fill="#646A73">30 ms</text>
+<text x="222.5" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">GC 20 ms + TTSP 0.5 ms</text>
+<rect x="236.5" y="205.2" width="923.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.5" y="205.2" width="455.5" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="700" y="223.7" font-size="13" fill="#2EA121" font-weight="bold">42.2 ms</text>
+<text x="222.5" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">GC 20 ms + TTSP 30 ms</text>
+<rect x="236.5" y="247.2" width="923.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.5" y="247.2" width="773.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1018.4" y="265.7" font-size="13" fill="#D83931" font-weight="bold">71.7 ms</text>
+<text x="1089.9" y="265.7" font-size="13" fill="#646A73">· 超 SLA</text>
+<line x1="776.2" y1="157.2" x2="776.2" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="776.2" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">SLA 50 ms</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/01.py</text>
+</svg>

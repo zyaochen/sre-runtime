@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">堆占 limit 的 90% 时满额合计超出 1215 MiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一个 4 GiB 容器、同一份 1514 MiB 非堆预算（示意），只改堆占比；满额合计 = 堆 × 1.03 + 非堆</text>
+<rect x="40" y="129.2" width="357.3" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="317.2" y="149.2" width="60.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="347.3" y="165.4" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">堆偏小</text>
+<circle cx="71" cy="158.2" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="163.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="169.7" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 25%</text>
+<text x="90" y="192.8" font-size="13" fill="#646A73">MaxRAMPercentage 默认值</text>
+<line x1="60" y1="214.2" x2="377.3" y2="214.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="248.2" font-size="14" fill="#646A73">堆上限</text>
+<text x="377.3" y="248.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1024 MiB</text>
+<line x1="60" y1="262.2" x2="377.3" y2="262.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="286.2" font-size="14" fill="#646A73">limit − 堆</text>
+<text x="377.3" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3072 MiB</text>
+<line x1="60" y1="300.2" x2="377.3" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="324.2" font-size="14" fill="#646A73">满额合计</text>
+<text x="377.3" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2568.7 MiB</text>
+<rect x="421.3" y="129.2" width="357.3" height="225" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="128.2" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<rect x="660.2" y="149.2" width="98.4" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="709.4" y="165.4" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">余 472.6 MiB</text>
+<circle cx="452.3" cy="158.2" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="163.2" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="169.7" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 50%</text>
+<text x="471.3" y="192.8" font-size="13" fill="#646A73">-Xmx2048m</text>
+<line x1="441.3" y1="214.2" x2="758.7" y2="214.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="248.2" font-size="14" fill="#646A73">堆上限</text>
+<text x="758.7" y="248.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2048 MiB</text>
+<line x1="441.3" y1="262.2" x2="758.7" y2="262.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="286.2" font-size="14" fill="#646A73">limit − 堆</text>
+<text x="758.7" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2048 MiB</text>
+<line x1="441.3" y1="300.2" x2="758.7" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="324.2" font-size="14" fill="#646A73">满额合计</text>
+<text x="758.7" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3623.4 MiB</text>
+<rect x="802.7" y="129.2" width="357.3" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="1045.4" y="149.2" width="94.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="1092.7" y="165.4" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">超 1215 MiB</text>
+<circle cx="833.7" cy="158.2" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="163.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="169.7" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 90%</text>
+<text x="852.7" y="192.8" font-size="13" fill="#646A73">-Xmx3686m</text>
+<line x1="822.7" y1="214.2" x2="1140" y2="214.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="248.2" font-size="14" fill="#646A73">堆上限</text>
+<text x="1140" y="248.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3686.4 MiB</text>
+<line x1="822.7" y1="262.2" x2="1140" y2="262.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="286.2" font-size="14" fill="#646A73">limit − 堆</text>
+<rect x="1030.9" y="271.2" width="109.1" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="286.2" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">409.6 MiB</text>
+<line x1="822.7" y1="300.2" x2="1140" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="324.2" font-size="14" fill="#646A73">满额合计</text>
+<rect x="1020.3" y="309.2" width="119.7" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="324.2" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">5311.0 MiB</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：JDK 21 java 命令文档（MaxRAMPercentage 默认 25%）与本文算例 python3 calc/01.py</text>
+</svg>

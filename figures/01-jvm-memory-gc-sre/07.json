@@ -1,0 +1,13 @@
+{
+ "type": "bars",
+ "title": "TTSP 从 0.5 ms 拉到 30 ms，P99 越过 50 ms",
+ "subtitle": "示意：每秒 1.2 次 Young GC、每次 20 ms，基线 P99 30 ms；P99 ≈ 基线 + 停顿造成的第 99 百分位额外等待",
+ "source": "来源：本文算例 python3 calc/01.py",
+ "unit": " ms",
+ "rows": [
+  {"label": "无停顿基线", "value": 30, "tone": "base"},
+  {"label": "GC 20 ms + TTSP 0.5 ms", "value": 42.2, "tone": "good"},
+  {"label": "GC 20 ms + TTSP 30 ms", "value": 71.7, "tone": "risk", "note": "超 SLA"}
+ ],
+ "ref": {"value": 50, "label": "SLA 50 ms"}
+}

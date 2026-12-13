@@ -1,0 +1,48 @@
+{
+ "type": "compare",
+ "title": "堆占 limit 的 90% 时满额合计超出 1215 MiB",
+ "subtitle": "同一个 4 GiB 容器、同一份 1514 MiB 非堆预算（示意），只改堆占比；满额合计 = 堆 × 1.03 + 非堆",
+ "source": "来源：JDK 21 java 命令文档（MaxRAMPercentage 默认 25%）与本文算例 python3 calc/01.py",
+ "cards": [
+  {
+   "title": "25%",
+   "subtitle": "MaxRAMPercentage 默认值",
+   "id": "①",
+   "icon": "✗",
+   "tone": "base",
+   "verdict": "堆偏小",
+   "rows": [
+    ["堆上限", "1024 MiB"],
+    ["limit − 堆", "3072 MiB"],
+    ["满额合计", "2568.7 MiB"]
+   ]
+  },
+  {
+   "title": "50%",
+   "subtitle": "-Xmx2048m",
+   "id": "②",
+   "icon": "✓",
+   "primary": true,
+   "tone": "main",
+   "verdict": "余 472.6 MiB",
+   "rows": [
+    ["堆上限", "2048 MiB"],
+    ["limit − 堆", "2048 MiB"],
+    ["满额合计", "3623.4 MiB"]
+   ]
+  },
+  {
+   "title": "90%",
+   "subtitle": "-Xmx3686m",
+   "id": "③",
+   "icon": "✗",
+   "tone": "base",
+   "verdict": "超 1215 MiB",
+   "rows": [
+    ["堆上限", "3686.4 MiB"],
+    ["limit − 堆", {"v": "409.6 MiB", "tone": "risk"}],
+    ["满额合计", {"v": "5311.0 MiB", "tone": "risk"}]
+   ]
+  }
+ ]
+}

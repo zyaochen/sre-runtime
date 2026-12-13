@@ -1,0 +1,129 @@
+{
+ "type": "graph",
+ "title": "一个 JVM 同时撞三条边界：内存、CPU 与停顿",
+ "subtitle": "左侧是业务输入，中间是 JVM 内部，右侧是容器与下游给的边界和越界后的症状",
+ "source": "来源：本文第 1–4 章机制梳理",
+ "stages": [
+  {
+   "name": "输入",
+   "nodes": [
+    {
+     "id": "alloc",
+     "title": "分配速率",
+     "sub": "GiB/s",
+     "tone": "base"
+    },
+    {
+     "id": "live",
+     "title": "存活集",
+     "sub": "Live Set",
+     "tone": "base"
+    }
+   ]
+  },
+  {
+   "name": "JVM 内部",
+   "nodes": [
+    {
+     "id": "nonheap",
+     "title": "非堆内存",
+     "sub": "线程栈 · 直接内存 · Metaspace"
+    },
+    {
+     "id": "heap",
+     "title": "Java 堆",
+     "sub": "G1 / ZGC 管理"
+    },
+    {
+     "id": "sp",
+     "title": "安全点",
+     "sub": "TTSP + STW"
+    }
+   ]
+  },
+  {
+   "name": "边界",
+   "nodes": [
+    {
+     "id": "limit",
+     "title": "容器 limit",
+     "sub": "memory.max",
+     "tone": "contrast"
+    },
+    {
+     "id": "cpu",
+     "title": "CPU 配额",
+     "sub": "并发 GC 线程",
+     "tone": "contrast"
+    },
+    {
+     "id": "sla",
+     "title": "下游 P99",
+     "sub": "如 50 ms",
+     "tone": "contrast"
+    }
+   ]
+  },
+  {
+   "name": "越界症状",
+   "nodes": [
+    {
+     "id": "oom",
+     "title": "OOMKilled",
+     "sub": "无堆转储",
+     "tone": "risk"
+    },
+    {
+     "id": "stall",
+     "title": "分配停顿",
+     "sub": "Stall / Full GC",
+     "tone": "risk"
+    },
+    {
+     "id": "p99",
+     "title": "尾延迟超标",
+     "sub": "扇出放大",
+     "tone": "risk"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "alloc",
+   "to": "heap"
+  },
+  {
+   "from": "live",
+   "to": "heap"
+  },
+  {
+   "from": "nonheap",
+   "to": "limit"
+  },
+  {
+   "from": "heap",
+   "to": "limit"
+  },
+  {
+   "from": "heap",
+   "to": "cpu"
+  },
+  {
+   "from": "sp",
+   "to": "sla"
+  },
+  {
+   "from": "limit",
+   "to": "oom"
+  },
+  {
+   "from": "cpu",
+   "to": "stall"
+  },
+  {
+   "from": "sla",
+   "to": "p99"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "type": "tree",
+ "title": "4 GiB 容器里堆上限只有约 2109 MiB",
+ "subtitle": "按满额占用逐项扣减；非堆各项与预留比例为示意参数，堆以外的部分先扣",
+ "source": "来源：JDK 21 java 命令文档默认值与本文算例 python3 calc/01.py",
+ "root": {
+  "label": "容器 limit 4096 MiB",
+  "sub": "4 GiB",
+  "tone": "base",
+  "children": [
+   {"label": "Java 堆 2109.1 MiB", "sub": "约 51.5%", "tone": "main", "emph": true},
+   {"label": "GC 元数据 63.3 MiB", "sub": "堆的 3%（示意）", "tone": "base"},
+   {
+    "label": "非堆 1514 MiB",
+    "tone": "contrast",
+    "children": [
+     {"label": "线程栈", "sub": "250 × 1 MiB"},
+     {"label": "直接内存", "sub": "512 MiB"},
+     {"label": "Metaspace", "sub": "256 MiB"},
+     {"label": "其他 Native", "sub": "256 MiB"},
+     {"label": "CodeCache", "sub": "240 MiB"}
+    ]
+   },
+   {"label": "预留 409.6 MiB", "sub": "limit 的 10%", "tone": "base"}
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "type": "tree",
+ "title": "先分清是内核杀进程、JVM 抛错还是停顿",
+ "subtitle": "三类症状对应三套证据；红色分支没有堆转储，只能靠 NMT 与 cgroup 指标还原",
+ "source": "来源：Kubernetes 内存限额文档、Oracle NMT 文档、JDK 21 java 命令文档与 G1 调优指南",
+ "root": {
+  "label": "Java 容器重启或卡顿",
+  "tone": "base",
+  "children": [
+   {
+    "label": "OOMKilled · 137",
+    "tone": "risk",
+    "emph": true,
+    "children": [
+     {
+      "label": "NMT 非堆增长",
+      "sub": "Thread · Other · Class"
+     },
+     {
+      "label": "直接内存",
+      "sub": "上限默认等于最大堆"
+     },
+     {
+      "label": "第三方 Native",
+      "sub": "NMT 不跟踪"
+     }
+    ]
+   },
+   {
+    "label": "OutOfMemoryError",
+    "tone": "contrast",
+    "children": [
+     {
+      "label": "Java heap space",
+      "sub": "看堆转储"
+     },
+     {
+      "label": "Metaspace",
+      "sub": "类加载泄漏"
+     },
+     {
+      "label": "direct buffer memory",
+      "sub": "重试约 0.5 s 后抛出"
+     }
+    ]
+   },
+   {
+    "label": "不重启但卡顿",
+    "tone": "main",
+    "children": [
+     {
+      "label": "Pause Full",
+      "sub": "前面有疏散失败"
+     },
+     {
+      "label": "Reaching safepoint",
+      "sub": "TTSP 过长"
+     },
+     {
+      "label": "real 远大于 user+sys",
+      "sub": "停顿里在等 I/O"
+     }
+    ]
+   }
+  ]
+ }
+}

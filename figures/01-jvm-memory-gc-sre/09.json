@@ -1,0 +1,24 @@
+{
+ "type": "sequence",
+ "title": "GC 只用 0.12 s，写日志让 STW 变成 1.59 s",
+ "subtitle": "LinkedIn 2016 年复盘中的实验复现：JVM 在停顿内同步 write() GC 日志，后台 IO 让这次 write() 阻塞 1.47 s",
+ "source": "来源：LinkedIn Engineering《Eliminating Large JVM GC Pauses Caused by Background IO Traffic》（2016）",
+ "actors": [
+  {"name": "业务线程", "sub": "Mutator"},
+  {"name": "JVM", "sub": "GC 与 VM 线程", "tone": "main"},
+  {"name": "内核", "sub": "页缓存 · 文件系统日志", "tone": "risk"},
+  {"name": "磁盘", "sub": "后台写 150MB/s"}
+ ],
+ "messages": [
+  {"from": "JVM", "to": "业务线程", "text": "进入 STW，全部停下"},
+  {"from": "JVM", "to": "JVM", "text": "Young GC 0.12 s"},
+  {"from": "JVM", "to": "内核", "text": "write() GC 日志"},
+  {"from": "内核", "to": "磁盘", "text": "等回写与日志提交"},
+  {"from": "内核", "to": "JVM", "text": "1.47 s 后才返回", "reply": true},
+  {"from": "JVM", "to": "业务线程", "text": "恢复：STW 共 1.59 s", "reply": true}
+ ],
+ "sections": [
+  {"at": 0, "label": "GC 本身"},
+  {"at": 2, "label": "写日志，仍在 STW 内"}
+ ]
+}
