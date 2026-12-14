@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一个改动在四种解码器上结果不同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">默认配置下，老代码读新数据（新增）或新代码读老数据（删除）时的行为</text>
+<rect x="40" y="128" width="1120" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">改动</text>
+<text x="173.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">Protobuf 二进制</text>
+<text x="477.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">Jackson 2.x 默认</text>
+<text x="734.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">Go encoding/json 默认</text>
+<text x="976" y="155" font-size="14" fill="#1F2329" font-weight="bold">Avro（读方带默认值）</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">新增字段</text>
+<text x="173.8" y="196.9" font-size="14" fill="#1F2329">老代码忽略，proto3 保留未知</text>
+<text x="173.8" y="218.9" font-size="14" fill="#1F2329">字段</text>
+<text x="477.8" y="207.9" font-size="14" fill="#D83931" font-weight="bold">老代码抛异常</text>
+<text x="734.7" y="207.9" font-size="14" fill="#1F2329">忽略未知键</text>
+<text x="976" y="207.9" font-size="14" fill="#1F2329">读方忽略多出的字段</text>
+<text x="58" y="269.9" font-size="14" fill="#1F2329">删除字段</text>
+<text x="173.8" y="269.9" font-size="14" fill="#1F2329">安全，字段号放进 reserved</text>
+<text x="477.8" y="258.9" font-size="14" fill="#D83931" font-weight="bold">新代码读老数据抛异常（推</text>
+<text x="477.8" y="280.9" font-size="14" fill="#D83931" font-weight="bold">断）</text>
+<text x="734.7" y="269.9" font-size="14" fill="#1F2329">忽略未知键</text>
+<text x="976" y="269.9" font-size="14" fill="#1F2329">缺的字段补默认值</text>
+<text x="58" y="320.9" font-size="14" fill="#1F2329">新增枚</text>
+<text x="58" y="342.9" font-size="14" fill="#1F2329">举值</text>
+<text x="173.8" y="320.9" font-size="14" fill="#1F2329">开放枚举存整数，封闭枚举返回默</text>
+<text x="173.8" y="342.9" font-size="14" fill="#1F2329">认值</text>
+<text x="477.8" y="331.9" font-size="14" fill="#D83931" font-weight="bold">抛异常</text>
+<text x="734.7" y="320.9" font-size="14" fill="#1F2329">无内置枚举，由业务代码</text>
+<text x="734.7" y="342.9" font-size="14" fill="#1F2329">校验</text>
+<text x="976" y="331.9" font-size="14" fill="#1F2329">用读方枚举默认值</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Protocol Buffers 语言指南与 Enum Behavior、jackson-databind 2.19 源码与 Wiki、Go encoding/json、Avro 1.12.0 规范；Jackson 删除字段一格为推断</text>
+</svg>

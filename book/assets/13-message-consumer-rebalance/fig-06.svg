@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 708" width="1200" height="708">
+<rect x="0" y="0" width="1200" height="708" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一条慢记录把可提交位点钉在 1003</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：一批 500 条（位点 1000–1499）交给 8 个工作线程，图中只画前 8 条，每条 50 ms；1003 的下游调用卡住</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">已完成</text>
+<rect x="135.3" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="157.3" y="141" font-size="13" fill="#646A73">未完成或错误提交</text>
+<rect x="299.6" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="321.6" y="141" font-size="13" fill="#646A73">可提交位点</text>
+<text x="113.4" y="192" font-size="14" fill="#1F2329" text-anchor="end">1000</text>
+<rect x="128.4" y="170" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="236" font-size="14" fill="#1F2329" text-anchor="end">1001</text>
+<rect x="128.4" y="214" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="280" font-size="14" fill="#1F2329" text-anchor="end">1002</text>
+<rect x="128.4" y="258" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="324" font-size="14" fill="#1F2329" text-anchor="end">1003</text>
+<rect x="128.4" y="302" width="971.9" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="614.3" y="323.5" font-size="13" fill="#D83931" text-anchor="middle">下游慢，1.5 s</text>
+<text x="113.4" y="368" font-size="14" fill="#1F2329" text-anchor="end">1004</text>
+<rect x="128.4" y="346" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="412" font-size="14" fill="#1F2329" text-anchor="end">1005</text>
+<rect x="128.4" y="390" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="456" font-size="14" fill="#1F2329" text-anchor="end">1006</text>
+<rect x="128.4" y="434" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="500" font-size="14" fill="#1F2329" text-anchor="end">1007</text>
+<rect x="128.4" y="478" width="30.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="113.4" y="544" font-size="14" fill="#1F2329" text-anchor="end">安全提交</text>
+<rect x="160.8" y="522" width="939.5" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="630.6" y="543.5" font-size="13" fill="#D46B08" text-anchor="middle">停在 1003，崩溃后最多重放 497 条</text>
+<text x="113.4" y="588" font-size="14" fill="#1F2329" text-anchor="end">朴素提交</text>
+<rect x="160.8" y="566" width="939.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="630.6" y="587.5" font-size="13" fill="#D83931" text-anchor="middle">推到 1500，崩溃后丢掉 1003</text>
+<polyline points="127.4,618 1119.3,618" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,612 1129.3,618 1119.3,624" fill="#8F959E"/>
+<line x1="127.4" y1="614" x2="127.4" y2="618" stroke="#8F959E" stroke-width="1.5"/>
+<text x="127.4" y="638" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="452" y1="614" x2="452" y2="618" stroke="#8F959E" stroke-width="1.5"/>
+<text x="452" y="638" font-size="12" fill="#646A73" text-anchor="middle">0.5</text>
+<line x1="776.6" y1="614" x2="776.6" y2="618" stroke="#8F959E" stroke-width="1.5"/>
+<text x="776.6" y="638" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<line x1="1101.3" y1="614" x2="1101.3" y2="618" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="638" font-size="12" fill="#646A73" text-anchor="middle">1.5</text>
+<text x="1137.3" y="622.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="684" font-size="12" fill="#646A73" data-role="source">来源：KafkaConsumer 文档（提交下一条要读的位点）与本文算例 python3 calc/13.py</text>
+</svg>

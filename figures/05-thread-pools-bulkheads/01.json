@@ -1,0 +1,29 @@
+{
+ "type": "layers",
+ "title": "进程内过载沿提交、排队、执行三层传开",
+ "subtitle": "自上而下是一个请求在进程内经过的层；右侧是每层出事时对应的章节",
+ "source": "来源：本文第 1–4 章机制梳理",
+ "arrows": true,
+ "layers": [
+  {"name": "提交方", "note": "谁往池里放任务", "items": [
+   {"label": "请求线程", "sub": "Tomcat / Netty"},
+   {"label": "父任务", "sub": "提交子任务再 get()", "tone": "risk"},
+   {"label": "异步回调", "sub": "CompletableFuture"}
+  ]},
+  {"name": "队列", "note": "满了怎么办", "items": [
+   {"label": "无界队列", "sub": "容量 Integer.MAX_VALUE", "tone": "risk"},
+   {"label": "有界队列", "sub": "满了触发拒绝策略", "tone": "good"},
+   {"label": "直接交接", "sub": "SynchronousQueue"}
+  ]},
+  {"name": "执行线程", "note": "谁在干活", "items": [
+   {"label": "共享池", "sub": "commonPool / 阻塞池", "tone": "risk"},
+   {"label": "舱壁池", "sub": "按下游或关键度拆分", "tone": "good"},
+   {"label": "虚拟线程载体", "sub": "默认等于 CPU 数"}
+  ]},
+  {"name": "CPU 与下游", "note": "最终瓶颈", "items": [
+   {"label": "上下文切换", "sub": "线程越多越贵"},
+   {"label": "慢下游", "sub": "10 ms → 2 s", "tone": "contrast"}
+  ]}
+ ],
+ "side": {"title": "对应章节", "items": ["第 1 章 池大小与队列", "第 2 章 父子任务死锁", "第 3 章 舱壁隔离", "第 4 章 虚拟线程钉住"], "tone": "base"}
+}

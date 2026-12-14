@@ -1,0 +1,25 @@
+{
+ "type": "tree",
+ "title": "先看线程在等什么，再决定扩池还是拆池",
+ "subtitle": "从“接口超时但 CPU 不高”出发，按线程转储里最多的等待点分流",
+ "source": "来源：本文第 6 章 Runbook；工具见 JDK jcmd / JFR 文档",
+ "root": {
+  "label": "超时多、CPU 不高",
+  "sub": "先取线程转储",
+  "tone": "base",
+  "children": [
+   {"label": "全卡在 Future.get", "sub": "父子同池死锁", "tone": "risk", "children": [
+    {"label": "子任务改投独立池", "tone": "good"}
+   ]},
+   {"label": "全卡在同一下游", "sub": "共享池被拖住", "tone": "risk", "children": [
+    {"label": "拆舱壁 + 超时", "tone": "good"}
+   ]},
+   {"label": "队列只涨不降", "sub": "到达率 > 处理率", "tone": "contrast", "children": [
+    {"label": "有界队列 + 拒绝", "tone": "good"}
+   ]},
+   {"label": "jstack 看似空闲", "sub": "虚拟线程被钉住", "tone": "contrast", "children": [
+    {"label": "jcmd 转储 + JFR", "tone": "good"}
+   ]}
+  ]
+ }
+}

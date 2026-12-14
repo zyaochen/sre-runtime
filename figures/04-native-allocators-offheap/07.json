@@ -1,0 +1,14 @@
+{
+ "type": "compare",
+ "title": "三种分配器用不同办法归还空闲页",
+ "subtitle": "默认值取自各自官方文档；数字是默认配置，不是推荐值",
+ "source": "来源：mallopt(3)、jemalloc 5.4.0 手册、TCMalloc 设计与调优文档",
+ "cards": [
+  {"title": "glibc ptmalloc2", "id": "①", "tone": "base", "verdict": "靠堆顶与 trim",
+   "rows": [["多线程", "arena，上限 8 × 核数"], ["归还", "堆顶收缩、malloc_trim"], ["关键旋钮", "MALLOC_ARENA_MAX"]]},
+  {"title": "jemalloc", "id": "②", "tone": "base", "verdict": "按时间衰减",
+   "rows": [["多线程", "arena，默认 4 × CPU 数"], ["归还", "dirty_decay_ms 10 s"], ["关键旋钮", "decay、background_thread"]]},
+  {"title": "TCMalloc", "id": "③", "tone": "base", "verdict": "后台按速率释放",
+   "rows": [["多线程", "per-CPU 缓存"], ["归还", "后台线程释放 PageHeap"], ["关键旋钮", "释放速率、缓存上限"]]}
+ ]
+}

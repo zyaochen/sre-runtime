@@ -1,0 +1,39 @@
+{
+ "type": "bars",
+ "title": "突发高水位让合计 4192 MiB 越过限额",
+ "subtitle": "4096 MiB 容器、glibc 默认 arena、48 个工作线程；六项合计 4192 MiB（均为示意预算）",
+ "source": "来源：本文算例 python3 calc/04.py 的 container_budget() 与 arena_rss_model()",
+ "unit": " MiB",
+ "rows": [
+  {
+   "label": "语言堆",
+   "value": 1024,
+   "tone": "base"
+  },
+  {
+   "label": "JVM 非堆",
+   "value": 256,
+   "tone": "base"
+  },
+  {
+   "label": "线程栈",
+   "value": 96,
+   "tone": "base"
+  },
+  {
+   "label": "tmpfs",
+   "value": 512,
+   "tone": "contrast"
+  },
+  {
+   "label": "原生在用",
+   "value": 768,
+   "tone": "base"
+  },
+  {
+   "label": "arena 高水位",
+   "value": 1536,
+   "tone": "risk"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
+<rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按四个使用时机调取清单，故障中止血先摘流再取证</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一组 Runbook 在评审、发布、止血与复盘四个阶段关注的先后次序不同</text>
+<rect x="40" y="128" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="296" width="1118" height="62" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="292" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">使用时机</text>
+<text x="206.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">首选清单组</text>
+<text x="427.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">先执行的动作</text>
+<text x="779" y="155" font-size="14" fill="#1F2329" font-weight="bold">关键量化判据</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">上线前评审</text>
+<text x="206.3" y="196.9" font-size="14" fill="#1F2329">内存·GC / 客户端·</text>
+<text x="206.3" y="218.9" font-size="14" fill="#1F2329">协议</text>
+<text x="427.4" y="207.9" font-size="14" fill="#1F2329">用 arith.py 复算堆、排空与幂等表</text>
+<text x="779" y="196.9" font-size="14" fill="#1F2329">-Xmx 不超安全上限；grace 大于串行预算</text>
+<text x="779" y="218.9" font-size="14" fill="#1F2329">1.2 倍</text>
+<text x="58" y="258.9" font-size="14" fill="#1F2329">变更与滚动</text>
+<text x="58" y="280.9" font-size="14" fill="#1F2329">发布</text>
+<text x="206.3" y="258.9" font-size="14" fill="#1F2329">异步·工作流 / 韧性·</text>
+<text x="206.3" y="280.9" font-size="14" fill="#1F2329">诊断</text>
+<text x="427.4" y="258.9" font-size="14" fill="#1F2329">buf breaking 预检并查 PID 1 与</text>
+<text x="427.4" y="280.9" font-size="14" fill="#1F2329">preStop</text>
+<text x="779" y="269.9" font-size="14" fill="#1F2329">混跑零前向破坏；1 号进程直收 SIGTERM</text>
+<text x="58" y="320.9" font-size="14" fill="#D83931" font-weight="bold">告警响应与</text>
+<text x="58" y="342.9" font-size="14" fill="#D83931" font-weight="bold">止血</text>
+<text x="206.3" y="320.9" font-size="14" fill="#D83931" font-weight="bold">韧性·诊断 / 语言运</text>
+<text x="206.3" y="342.9" font-size="14" fill="#D83931" font-weight="bold">行时</text>
+<text x="427.4" y="331.9" font-size="14" fill="#D83931" font-weight="bold">先摘流保现场，再采样火焰图或线程栈</text>
+<text x="779" y="320.9" font-size="14" fill="#D83931" font-weight="bold">不直接对在役 Pod 跑全量 jmap；先确认退</text>
+<text x="779" y="342.9" font-size="14" fill="#D83931" font-weight="bold">出码</text>
+<text x="58" y="382.9" font-size="14" fill="#1F2329">复盘与长效</text>
+<text x="58" y="404.9" font-size="14" fill="#1F2329">加固</text>
+<text x="206.3" y="382.9" font-size="14" fill="#1F2329">并发·过载 / 异步·工</text>
+<text x="206.3" y="404.9" font-size="14" fill="#1F2329">作流</text>
+<text x="427.4" y="393.9" font-size="14" fill="#1F2329">给无界队列设上限、加 DLQ 与寿命抖动</text>
+<text x="779" y="393.9" font-size="14" fill="#1F2329">副本重启带 ±20% 随机寿命与组级刹车</text>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：RT-21 第 1–2 章与各篇第 6 章 Runbook</text>
+</svg>

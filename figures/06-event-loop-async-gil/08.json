@@ -1,0 +1,35 @@
+{
+ "type": "bars",
+ "title": "同样一个 CPU 线程，新 GIL 让回显慢了 12 倍",
+ "subtitle": "bpo-7946：双核 MacBook，回显服务器 recv(8192)，客户端发 640 条 16384 B 消息（共 10MB）；单核一行为 Python 3.2 加两个 CPU 线程；对数刻度",
+ "source": "来源：CPython issue #52194（bpo-7946）原帖数据",
+ "unit": " s",
+ "log": true,
+ "rows": [
+  {
+   "label": "2.6.4，1 个 CPU 线程",
+   "value": 1.064,
+   "tone": "base"
+  },
+  {
+   "label": "3.2，1 个 CPU 线程",
+   "value": 12.34,
+   "tone": "risk"
+  },
+  {
+   "label": "2.6.4，2 个 CPU 线程",
+   "value": 0.358,
+   "tone": "base"
+  },
+  {
+   "label": "3.2，2 个 CPU 线程",
+   "value": 59.545,
+   "tone": "risk"
+  },
+  {
+   "label": "3.2，2 个 CPU 线程，单核",
+   "value": 0.12,
+   "tone": "good"
+  }
+ ]
+}

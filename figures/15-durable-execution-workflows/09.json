@@ -1,0 +1,51 @@
+{
+ "type": "tree",
+ "title": "先看失败原因，再决定重置还是补丁",
+ "subtitle": "值班分诊顺序；指标名取自 Go SDK，阈值取自 Server 默认配置",
+ "source": "来源：Temporal CLI 与 Go SDK 文档、sdk-go metrics/constants.go，本篇整理",
+ "root": {
+  "label": "工作流不推进",
+  "tone": "base",
+  "children": [
+   {
+    "label": "NonDeterminismError",
+    "sub": "workflow_task_execution_failed",
+    "tone": "risk",
+    "children": [
+     {
+      "label": "回滚代码或补 GetVersion"
+     },
+     {
+      "label": "已写坏的执行：reset"
+     }
+    ]
+   },
+   {
+    "label": "历史逼近上限",
+    "sub": "超过 10,240 条有告警",
+    "tone": "contrast",
+    "children": [
+     {
+      "label": "加 Continue-As-New"
+     },
+     {
+      "label": "大载荷移出历史"
+     }
+    ]
+   },
+   {
+    "label": "Worker CPU 高",
+    "sub": "sticky_cache_miss 上涨",
+    "tone": "main",
+    "children": [
+     {
+      "label": "查缓存大小与驱逐"
+     },
+     {
+      "label": "错开滚动发布"
+     }
+    ]
+   }
+  ]
+ }
+}

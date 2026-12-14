@@ -1,0 +1,100 @@
+{
+ "type": "graph",
+ "title": "三类故障都卡在历史与代码的比对上",
+ "subtitle": "Worker 每处理一个工作流任务，都要让代码生成的命令与历史里的事件一一对上",
+ "source": "来源：Temporal 文档 Events、Sticky Execution 与 Go SDK 源码，本篇整理",
+ "stages": [
+  {
+   "name": "Server",
+   "nodes": [
+    {
+     "id": "hist",
+     "title": "事件历史",
+     "sub": "上限 51,200 条 / 50 MiB"
+    }
+   ]
+  },
+  {
+   "name": "Worker",
+   "nodes": [
+    {
+     "id": "cache",
+     "title": "粘性缓存命中",
+     "sub": "只送来新事件",
+     "tone": "good"
+    },
+    {
+     "id": "replay",
+     "title": "缓存未命中",
+     "sub": "从第 1 条事件重放",
+     "tone": "contrast"
+    }
+   ]
+  },
+  {
+   "name": "比对",
+   "nodes": [
+    {
+     "id": "cmp",
+     "title": "命令 vs 事件",
+     "sub": "逐条比较类型与参数",
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "name": "三类故障",
+   "nodes": [
+    {
+     "id": "nde",
+     "title": "非确定性",
+     "sub": "TMPRL1100，执行卡住",
+     "tone": "risk"
+    },
+    {
+     "id": "bloat",
+     "title": "历史膨胀",
+     "sub": "历史超限，执行被终止",
+     "tone": "risk"
+    },
+    {
+     "id": "storm",
+     "title": "重放风暴",
+     "sub": "未命中多，CPU 随历史涨",
+     "tone": "risk"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "hist",
+   "to": "cache"
+  },
+  {
+   "from": "hist",
+   "to": "replay"
+  },
+  {
+   "from": "cache",
+   "to": "cmp"
+  },
+  {
+   "from": "replay",
+   "to": "cmp"
+  },
+  {
+   "from": "cmp",
+   "to": "nde",
+   "label": "对不上"
+  },
+  {
+   "from": "cmp",
+   "to": "bloat"
+  },
+  {
+   "from": "cmp",
+   "to": "storm"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">零中断停机串行 20 s，宽限期须留 20% 余量到 25 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">python3 tools/arith.py shutdown 10 5 3：端点收敛 10 s、排空 5 s、刷出 3 s，按 5 s 向上取整</text>
+<rect x="40" y="144.8" width="238" height="186" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="170.8" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="254" y="175.3" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">preStop 等</text>
+<text x="60" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">收敛</text>
+<text x="60" y="249.9" font-size="26" fill="#245BDB" font-weight="bold">12 s</text>
+<text x="60" y="282.7" font-size="14" fill="#646A73">收敛 P99 10 s × 1.2</text>
+<text x="60" y="304.7" font-size="14" fill="#646A73">期间仍正常接旧流</text>
+<rect x="334" y="144.8" width="238" height="186" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="170.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="548" y="175.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">停接并排空在途</text>
+<text x="354" y="221.9" font-size="26" fill="#646A73" font-weight="bold">5 s</text>
+<text x="354" y="254.7" font-size="14" fill="#646A73">回 Connection: close</text>
+<text x="354" y="276.7" font-size="14" fill="#646A73">或 HTTP/2 GOAWAY</text>
+<rect x="628" y="144.8" width="238" height="186" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="170.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="842" y="175.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">刷遥测与关池</text>
+<text x="648" y="221.9" font-size="26" fill="#646A73" font-weight="bold">3 s</text>
+<text x="648" y="254.7" font-size="14" fill="#646A73">刷出日志/指标缓冲</text>
+<text x="648" y="276.7" font-size="14" fill="#646A73">串行合计 20.0 s</text>
+<rect x="922" y="144.8" width="238" height="186" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="170.8" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="175.3" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">预留 20% 宽限</text>
+<text x="942" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">余量</text>
+<text x="942" y="249.9" font-size="26" fill="#2EA121" font-weight="bold">25 s</text>
+<text x="942" y="282.7" font-size="14" fill="#646A73">20 × 1.2 = 24 s</text>
+<text x="942" y="304.7" font-size="14" fill="#646A73">按 5 s 向上取整至 25 s</text>
+<polyline points="284,237.8 318,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,231.8 328,237.8 318,243.8" fill="#8F959E"/>
+<polyline points="578,237.8 612,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,231.8 622,237.8 612,243.8" fill="#8F959E"/>
+<polyline points="872,237.8 906,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,231.8 916,237.8 906,243.8" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py shutdown 10 5 3 实算输出与 RT-17 第 1 章</text>
+</svg>

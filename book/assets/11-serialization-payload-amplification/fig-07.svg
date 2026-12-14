@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">解压炸弹要在四层分别设上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下是字节进入进程的顺序；每层只挡得住自己看得见的那种放大</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">线上字节</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">压缩态</text>
+<rect x="196" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MaxBytesReader</text>
+<text x="430" y="187" font-size="12" fill="#646A73" text-anchor="middle">Go net/http</text>
+<rect x="676" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Content-Length 预检</text>
+<text x="910" y="187" font-size="12" fill="#646A73" text-anchor="middle">网关 / 代理</text>
+<rect x="40" y="228" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">编码链</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">层数</text>
+<rect x="196" y="244" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="267" font-size="14" fill="#1F2329" text-anchor="middle">最多 5 层</text>
+<text x="430" y="287" font-size="12" fill="#646A73" text-anchor="middle">urllib3 2.6.0 起</text>
+<rect x="676" y="244" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="267" font-size="14" fill="#1F2329" text-anchor="middle">只认白名单编码</text>
+<text x="910" y="287" font-size="12" fill="#646A73" text-anchor="middle">gzip、zstd、br</text>
+<rect x="40" y="328" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">解压后字节</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">关键一层</text>
+<rect x="196" y="344" width="308" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="350" y="367" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4 MiB 解压后上限</text>
+<text x="350" y="387" font-size="12" fill="#646A73" text-anchor="middle">gRPC 默认</text>
+<rect x="516" y="344" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="670" y="367" font-size="14" fill="#1F2329" text-anchor="middle">maxOutputLength</text>
+<text x="670" y="387" font-size="12" fill="#646A73" text-anchor="middle">Node zlib</text>
+<rect x="836" y="344" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="990" y="367" font-size="14" fill="#1F2329" text-anchor="middle">limit 100kb</text>
+<text x="990" y="387" font-size="12" fill="#646A73" text-anchor="middle">body-parser，解压后计</text>
+<rect x="40" y="428" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">解析约束</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">结构</text>
+<rect x="196" y="444" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="350" y="467" font-size="14" fill="#1F2329" text-anchor="middle">嵌套 1000 层</text>
+<text x="350" y="487" font-size="12" fill="#646A73" text-anchor="middle">Jackson 默认</text>
+<rect x="516" y="444" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="670" y="467" font-size="14" fill="#1F2329" text-anchor="middle">单个字符串 2000 万</text>
+<text x="670" y="487" font-size="12" fill="#646A73" text-anchor="middle">Jackson 默认</text>
+<rect x="836" y="444" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="990" y="467" font-size="14" fill="#1F2329" text-anchor="middle">流式消费</text>
+<text x="990" y="487" font-size="12" fill="#646A73" text-anchor="middle">不建整棵树</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Go net/http、urllib3 GHSA-gm62-xv2j-4w53、grpc-go / grpc-java 源码、Node zlib、body-parser、jackson-core 2.19 源码</text>
+</svg>

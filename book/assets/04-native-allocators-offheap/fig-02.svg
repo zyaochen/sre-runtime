@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">突发高水位让合计 4192 MiB 越过限额</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4096 MiB 容器、glibc 默认 arena、48 个工作线程；六项合计 4192 MiB（均为示意预算）</text>
+<text x="137.9" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">语言堆</text>
+<rect x="151.9" y="128" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="128" width="603.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="763.5" y="146.5" font-size="13" fill="#646A73">1,024 MiB</text>
+<text x="137.9" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">JVM 非堆</text>
+<rect x="151.9" y="170" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="170" width="150.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="310.8" y="188.5" font-size="13" fill="#646A73">256 MiB</text>
+<text x="137.9" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">线程栈</text>
+<rect x="151.9" y="212" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="212" width="56.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="216.5" y="230.5" font-size="13" fill="#646A73">96 MiB</text>
+<text x="137.9" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">tmpfs</text>
+<rect x="151.9" y="254" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="254" width="301.8" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="461.7" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">512 MiB</text>
+<text x="137.9" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">原生在用</text>
+<rect x="151.9" y="296" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="296" width="452.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="612.6" y="314.5" font-size="13" fill="#646A73">768 MiB</text>
+<text x="137.9" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">arena 高水位</text>
+<rect x="151.9" y="338" width="1008.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="151.9" y="338" width="905.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1065.3" y="356.5" font-size="13" fill="#D83931" font-weight="bold">1,536 MiB</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/04.py 的 container_budget() 与 arena_rss_model()</text>
+</svg>

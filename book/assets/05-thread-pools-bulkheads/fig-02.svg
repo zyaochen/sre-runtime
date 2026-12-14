@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">无界队列让 maximumPoolSize 失效</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">ThreadPoolExecutor 三种排队策略在到达率持续高于处理率时的表现</text>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="152.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="183.2" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="237.2" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="195.2" x2="1160" y2="195.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">排队策略</text>
+<text x="394.3" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">线程数上限</text>
+<text x="658.3" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">超载时</text>
+<text x="943.4" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">主要风险</text>
+<text x="58" y="221.1" font-size="14" fill="#1F2329">直接交接 SynchronousQueue</text>
+<text x="394.3" y="221.1" font-size="14" fill="#1F2329">maximumPoolSize</text>
+<text x="658.3" y="221.1" font-size="14" fill="#1F2329">建线程直到上限，再拒绝</text>
+<text x="943.4" y="221.1" font-size="14" fill="#1F2329">线程数膨胀</text>
+<text x="58" y="263.1" font-size="14" fill="#D83931" font-weight="bold">无界 LinkedBlockingQueue</text>
+<text x="394.3" y="263.1" font-size="14" fill="#D83931" font-weight="bold">只到 corePoolSize</text>
+<text x="658.3" y="263.1" font-size="14" fill="#D83931" font-weight="bold">队列无限增长</text>
+<text x="943.4" y="263.1" font-size="14" fill="#D83931" font-weight="bold">延迟与内存无上限</text>
+<text x="58" y="305.1" font-size="14" fill="#1F2329">有界 ArrayBlockingQueue</text>
+<text x="394.3" y="305.1" font-size="14" fill="#1F2329">maximumPoolSize</text>
+<text x="658.3" y="305.1" font-size="14" fill="#2EA121" font-weight="bold">队满后拒绝</text>
+<text x="943.4" y="305.1" font-size="14" fill="#1F2329">队太小吞吐偏低</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：JDK 21 ThreadPoolExecutor / Executors / LinkedBlockingQueue javadoc</text>
+</svg>

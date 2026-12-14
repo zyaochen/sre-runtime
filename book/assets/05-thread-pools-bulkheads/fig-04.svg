@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 666" width="1200" height="666">
+<rect x="0" y="0" width="1200" height="666" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">父任务占满线程后，子任务永远排在队尾</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2 个线程的池（示意）同时跑 2 个父任务；子任务进同一队列，没有线程能取走它们</text>
+<line x1="180" y1="186" x2="180" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">父任务 A</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">占线程 1</text>
+<line x1="460" y1="186" x2="460" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">父任务 B</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">占线程 2</text>
+<line x1="740" y1="186" x2="740" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">共享队列</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">FIFO</text>
+<line x1="1020" y1="186" x2="1020" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">子任务</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">无线程可用</text>
+<rect x="40" y="204" width="47.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="63.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">提交</text>
+<line x1="95.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">submit(子任务 a)</text>
+<polyline points="180,263 728,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,257 738,263 728,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">submit(子任务 b)</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<rect x="40" y="320" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="336.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">同步等待</text>
+<line x1="120.9" y1="332" x2="1160" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="370.6" font-size="13" fill="#1F2329">a.get() 阻塞</text>
+<polyline points="180,379 206,379 206,397 194,397" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,391 184,397 194,403" fill="#8F959E"/>
+<text x="470" y="437.6" font-size="13" fill="#1F2329">b.get() 阻塞</text>
+<polyline points="460,446 486,446 486,464 474,464" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,458 464,464 474,470" fill="#8F959E"/>
+<rect x="40" y="488" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="504.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">永久挂起</text>
+<line x1="120.9" y1="500" x2="1160" y2="500" stroke="#EFF0F1" stroke-width="1"/>
+<text x="750" y="538.5" font-size="13" fill="#1F2329">等空闲线程</text>
+<polyline points="740,547 1008,547" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,541 1018,547 1008,553" fill="#8F959E"/>
+<text x="1010" y="579.5" font-size="13" fill="#1F2329" text-anchor="end">结果永远不来</text>
+<polyline points="1020,588 192,588" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,582 182,588 192,594" fill="#8F959E"/>
+<text x="40" y="642" font-size="12" fill="#646A73" data-role="source">来源：JCIP Listing 8.1 与 Python concurrent.futures 文档的死锁示例</text>
+</svg>

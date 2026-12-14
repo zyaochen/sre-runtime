@@ -1,0 +1,47 @@
+{
+  "type": "matrix",
+  "title": "按隐蔽性与扩散速度定位进程内高危故障象限",
+  "subtitle": "右上象限触发即全站受损且监控常失真，优先在上线前用硬护栏拦截",
+  "source": "来源：SRE-Runtime 59 个公开案例归类分析",
+  "x": { "label": "诊断隐蔽性（监控盲区程度）", "low": "一眼可见", "high": "堆栈看似正常" },
+  "y": { "label": "故障扩散速度", "low": "单实例慢退化", "high": "秒级拖垮全集群" },
+  "quadrants": [
+    {
+      "title": "快爆且显性",
+      "tone": "contrast",
+      "items": [
+        "ReDoS 与深嵌套解析打满 CPU",
+        "解压炸弹与无上限载荷瞬时 OOM",
+        "PID 1 吞 SIGTERM 导致发版 502"
+      ]
+    },
+    {
+      "title": "快爆且隐蔽（最危险）",
+      "tone": "risk",
+      "highlight": true,
+      "items": [
+        "虚拟线程钉住、父子任务池死锁",
+        "liveness 查下游与同步共振 OOM",
+        "滚动混跑反序列化破坏与回滚失效"
+      ]
+    },
+    {
+      "title": "慢退化且显性",
+      "tone": "base",
+      "items": [
+        "消费组批处理超时引发再均衡循环",
+        "DNS TTL 固化与 HTTP/2 粘滞偏斜",
+        "定时任务整点惊群与租约重投"
+      ]
+    },
+    {
+      "title": "慢退化且隐蔽",
+      "tone": "base",
+      "items": [
+        "glibc arena 碎片与堆外 RSS 虚高",
+        "GOMEMLIMIT 死亡螺旋高 GC CPU",
+        "goroutine 与文件描述符慢泄漏"
+      ]
+    }
+  ]
+}

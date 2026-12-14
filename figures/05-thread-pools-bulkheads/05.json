@@ -1,0 +1,36 @@
+{
+ "type": "bars",
+ "title": "子任务慢到 200 ms，池被父任务占满的概率达 84%",
+ "subtitle": "16 线程池、父任务 100 req/s（示意）；并发父任务按泊松近似，柱高为任一时刻并发父任务 ≥ 16 的概率",
+ "source": "来源：本文算例 python3 calc/05.py 的 starvation_threshold()",
+ "unit": "%",
+ "rows": [
+  {
+   "label": "子任务 50 ms",
+   "value": 0.0069,
+   "tone": "good",
+   "note": "平均 5 个父任务"
+  },
+  {
+   "label": "子任务 100 ms",
+   "value": 4.87,
+   "tone": "base",
+   "note": "平均 10 个"
+  },
+  {
+   "label": "子任务 150 ms",
+   "value": 43.19,
+   "tone": "contrast",
+   "note": "平均 15 个"
+  },
+  {
+   "label": "子任务 200 ms",
+   "value": 84.35,
+   "tone": "risk",
+   "note": "平均 20 个"
+  }
+ ],
+ "callout": {
+  "text": "一旦占满就不会自己恢复，概率再小也会撞上"
+ }
+}

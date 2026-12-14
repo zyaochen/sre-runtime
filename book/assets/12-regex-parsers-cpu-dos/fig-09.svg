@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 677" width="1200" height="677">
+<rect x="0" y="0" width="1200" height="677" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先看火焰图栈顶，再按增长阶选护栏</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">适用于 CPU 打满或进程崩溃、但 GC、I/O 和下游都正常的情况</text>
+<rect x="140" y="358.8" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="240" y="383.6" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">CPU 打满或进程崩溃</text>
+<text x="240" y="403.4" font-size="12" fill="#646A73" text-anchor="middle">GC、I/O、下游正常</text>
+<polyline points="340,388.2 420,388.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 420,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 500,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="173" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="197.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">栈顶在正则引擎</text>
+<polyline points="700,193 780,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">嵌套量词</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">2^n：换线性引擎</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">长空白 + 锚点</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">n²：先限长再匹配</text>
+<polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="315" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="339.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">栈顶在解析器</text>
+<polyline points="700,335 780,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">XML 实体展开</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">升级 Expat 或禁 DTD</text>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">深嵌套</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">设深度上限</text>
+<polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="457" width="200" height="40" rx="8" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="600" y="481.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">栈顶在模板或查询</text>
+<polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">模板循环</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">沙箱加 CPU 时限</text>
+<polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">GraphQL 扇出</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">深度与节点数上限</text>
+<polyline points="420,583.5 500,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="563.5" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="588.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">进程直接退出</text>
+<polyline points="700,583.5 780,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,583.5 860,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">栈溢出</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">Go 致命错误、JVM SOE</text>
+<text x="40" y="653" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章与第 6 章 Runbook</text>
+</svg>

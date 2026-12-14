@@ -1,0 +1,38 @@
+{
+ "type": "tree",
+ "title": "先分清是在等锁还是在抢缓存行，再选工具",
+ "subtitle": "加线程或加核后吞吐不涨时的分流；红色两支是本篇的主角",
+ "source": "来源：Go 诊断文档、async-profiler 剖析模式、perf-c2c 手册、ThreadMXBean 与 jcmd 文档",
+ "root": {
+  "label": "加核吞吐不涨",
+  "sub": "先看线程在 CPU 上还是不在",
+  "tone": "main",
+  "children": [
+   {
+    "label": "off-CPU 多",
+    "sub": "线程在等",
+    "tone": "risk",
+    "emph": true,
+    "children": [
+     {"label": "锁剖面", "sub": "mutex 或 lock 模式"},
+     {"label": "线程转储", "sub": "成环即死锁"}
+    ]
+   },
+   {
+    "label": "on-CPU 但 CPI 高",
+    "sub": "核在等数据",
+    "tone": "risk",
+    "emph": true,
+    "children": [
+     {"label": "perf c2c", "sub": "HITM 指到缓存行"},
+     {"label": "CPU 剖析", "sub": "CAS 与原子指令"}
+    ]
+   },
+   {
+    "label": "单线程就慢",
+    "sub": "不是并发问题",
+    "tone": "base"
+   }
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按下游和关键度拆池，满了就快速失败</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个池只服务一类调用；池满或队满时走拒绝或降级，不向别的池借线程</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">舱壁</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">下游与池满</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">兜底</text>
+<polyline points="252,289.7 293,289.7 293,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
+<polyline points="252,289.7 293,289.7 293,403 330,403" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,397 340,403 330,409" fill="#8F959E"/>
+<polyline points="252,289.7 293,289.7 293,275.5 330,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,269.5 340,275.5 330,281.5" fill="#8F959E"/>
+<polyline points="556,190.5 634,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,184.5 644,190.5 634,196.5" fill="#8F959E"/>
+<polyline points="556,403 597,403 597,360.5 634,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,354.5 644,360.5 634,366.5" fill="#8F959E"/>
+<polyline points="556,275.5 634,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,269.5 644,275.5 634,281.5" fill="#8F959E"/>
+<polyline points="556,403 597,403 597,445.5 634,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,439.5 644,445.5 634,451.5" fill="#8F959E"/>
+<polyline points="860,445.5 938,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,439.5 948,445.5 938,451.5" fill="#8F959E"/>
+<rect x="40" y="257.2" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="285.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">请求线程</text>
+<text x="144" y="304.9" font-size="12" fill="#646A73" text-anchor="middle">Tomcat / Netty</text>
+<rect x="344" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">核心接口池</text>
+<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">下单、登录</text>
+<rect x="344" y="243" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">阻塞 I/O 池</text>
+<text x="448" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">文件、旧驱动</text>
+<rect x="344" y="370.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="398.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">下游 D 池</text>
+<text x="448" y="418.2" font-size="12" fill="#646A73" text-anchor="middle">10 线程</text>
+<rect x="648" y="158" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">健康依赖</text>
+<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">10 ms</text>
+<rect x="648" y="243" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="280.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">磁盘 / JDBC</text>
+<rect x="648" y="328" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">慢依赖 D</text>
+<text x="752" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">2 s</text>
+<rect x="648" y="413" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">快速拒绝</text>
+<text x="752" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">RejectedExecution</text>
+<rect x="952" y="413" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">降级返回</text>
+<text x="1056" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">缓存或默认值</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Hystrix wiki How it Works 与 Resilience4j Bulkhead 文档，本文第 3 章</text>
+</svg>

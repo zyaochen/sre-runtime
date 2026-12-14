@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 457" width="1200" height="457">
+<rect x="0" y="0" width="1200" height="457" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三类故障都卡在历史与代码的比对上</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Worker 每处理一个工作流任务，都要让代码生成的命令与历史里的事件一一对上</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Server</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Worker</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">比对</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">三类故障</text>
+<polyline points="252,275.5 293,275.5 293,233 330,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,227 340,233 330,239" fill="#8F959E"/>
+<polyline points="252,275.5 293,275.5 293,318 330,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,312 340,318 330,324" fill="#8F959E"/>
+<polyline points="556,233 597,233 597,275.5 634,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,269.5 644,275.5 634,281.5" fill="#8F959E"/>
+<polyline points="556,318 597,318 597,275.5 634,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,269.5 644,275.5 634,281.5" fill="#8F959E"/>
+<polyline points="860,275.5 901,275.5 901,190.5 938,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,184.5 948,190.5 938,196.5" fill="#8F959E"/>
+<polyline points="860,275.5 938,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,269.5 948,275.5 938,281.5" fill="#8F959E"/>
+<polyline points="860,275.5 901,275.5 901,360.5 938,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,354.5 948,360.5 938,366.5" fill="#8F959E"/>
+<rect x="40" y="243" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">事件历史</text>
+<text x="144" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">上限 51,200 条 / 50 MiB</text>
+<rect x="344" y="200.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="448" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">粘性缓存命中</text>
+<text x="448" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">只送来新事件</text>
+<rect x="344" y="285.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">缓存未命中</text>
+<text x="448" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">从第 1 条事件重放</text>
+<rect x="648" y="243" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">命令 vs 事件</text>
+<text x="752" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">逐条比较类型与参数</text>
+<rect x="952" y="158" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">非确定性</text>
+<text x="1056" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">TMPRL1100，执行卡住</text>
+<rect x="952" y="243" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">历史膨胀</text>
+<text x="1056" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">历史超限，执行被终止</text>
+<rect x="952" y="328" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重放风暴</text>
+<text x="1056" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">未命中多，CPU 随历史涨</text>
+<text x="909" y="237" font-size="12" fill="#646A73">对不上</text>
+<text x="40" y="433" font-size="12" fill="#646A73" data-role="source">来源：Temporal 文档 Events、Sticky Execution 与 Go SDK 源码，本篇整理</text>
+</svg>

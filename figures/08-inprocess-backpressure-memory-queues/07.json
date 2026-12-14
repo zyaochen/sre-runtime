@@ -1,0 +1,56 @@
+{
+ "type": "flow",
+ "title": "确认之后、落库之前的缓冲会随崩溃丢失",
+ "subtitle": "5000 msg/s、每条 2 KiB（示意）；应用入队即回 202",
+ "source": "来源：本文算例 python3 calc/08.py 的 buffer_chain()",
+ "steps": [
+  {
+   "title": "Nginx",
+   "lines": [
+    "缓冲请求体",
+    "尚未确认"
+   ],
+   "metric": "100 条"
+  },
+  {
+   "title": "应用队列",
+   "lines": [
+    "入队即确认"
+   ],
+   "metric": "1000 条",
+   "tone": "risk"
+  },
+  {
+   "title": "批写缓冲",
+   "lines": [
+    "凑满 500 条",
+    "平均半批"
+   ],
+   "metric": "250 条",
+   "tone": "risk"
+  },
+  {
+   "title": "在途批次",
+   "lines": [
+    "写库未返回"
+   ],
+   "metric": "500 条",
+   "tone": "risk"
+  },
+  {
+   "title": "数据库",
+   "lines": [
+    "已持久化"
+   ],
+   "tone": "good"
+  }
+ ],
+ "groups": [
+  {
+   "from": 1,
+   "to": 3,
+   "label": "丢失窗口 1750 条，0.35 s",
+   "tone": "risk"
+  }
+ ]
+}

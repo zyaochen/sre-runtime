@@ -1,0 +1,15 @@
+{
+ "type": "milestones",
+ "title": "确认失败加上 1 h 重试，同一通知送达三次",
+ "subtitle": "Wikimedia TranslationNotifications 事件时间线（UTC，取自复盘原文）",
+ "source": "来源：Wikimedia Incidents/20121211-TranslationNotifications 与 Phabricator T44715",
+ "items": [
+  {"when": "2012-11-14", "title": "合入失败任务重试"},
+  {"when": "11-28 23:16", "title": "启用超过 1 h 的任务重试", "tone": "contrast"},
+  {"when": "12-04 23:56", "title": "约 1000 人的通知提交"},
+  {"when": "12-05 07:30", "title": "第二次送达", "tone": "risk"},
+  {"when": "12-06 00:14", "title": "第三次送达", "tone": "risk"},
+  {"when": "12-06 10:53", "title": "通知机器人账号锁定"},
+  {"when": "12-07 04:40", "title": "绕行补丁提交", "tone": "good"}
+ ]
+}

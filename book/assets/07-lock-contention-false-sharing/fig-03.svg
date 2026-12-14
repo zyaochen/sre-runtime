@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 524" width="1200" height="524">
+<rect x="0" y="0" width="1200" height="524" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">持锁 2 ms 的临界区，每秒 480 次时 P99 等锁 106.2 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">一把锁按 M/D/1 排队，天花板 500 ops/s；最后一行是每秒 300 次、其中 1% 在锁内多做 50 ms I/O（示意）</text>
+<rect x="233.5" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="251.5" y="141" font-size="13" fill="#646A73">平均等锁</text>
+<rect x="336.7" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="354.7" y="141" font-size="13" fill="#646A73">P99 等锁</text>
+<text x="219.5" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">300 ops/s，ρ = 0.6</text>
+<rect x="233.5" y="160" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="160" width="9.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="251" y="174.5" font-size="13" fill="#646A73">1.5 ms</text>
+<rect x="233.5" y="184" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="184" width="57.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="298.7" y="198.5" font-size="13" fill="#646A73">9.1 ms</text>
+<text x="219.5" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">400 ops/s，ρ = 0.8</text>
+<rect x="233.5" y="224" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="224" width="25.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="266.7" y="238.5" font-size="13" fill="#646A73">4 ms</text>
+<rect x="233.5" y="248" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="248" width="130.7" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="372.3" y="262.5" font-size="13" fill="#646A73">20.8 ms</text>
+<text x="219.5" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">450 ops/s，ρ = 0.9</text>
+<rect x="233.5" y="288" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="288" width="56.6" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="298.1" y="302.5" font-size="13" fill="#646A73">9 ms</text>
+<rect x="233.5" y="312" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="312" width="271.6" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="513.1" y="326.5" font-size="13" fill="#646A73">43.2 ms</text>
+<text x="219.5" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">480 ops/s，ρ = 0.96</text>
+<rect x="233.5" y="352" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="352" width="150.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="392.4" y="366.5" font-size="13" fill="#646A73">24 ms</text>
+<rect x="233.5" y="376" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="376" width="667.6" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="909.1" y="390.5" font-size="13" fill="#646A73">106.2 ms</text>
+<text x="219.5" y="442.9" font-size="14" fill="#1F2329" text-anchor="end">300 ops/s + 1% 锁内 I/O</text>
+<rect x="233.5" y="416" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="416" width="116.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="358.5" y="430.5" font-size="13" fill="#646A73">18.6 ms</text>
+<rect x="233.5" y="440" width="926.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="233.5" y="440" width="831" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1072.5" y="454.5" font-size="13" fill="#646A73">132.2 ms</text>
+<text x="40" y="500" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/07.py 的 md1() 与 io_under_lock()，P99 为固定种子模拟</text>
+</svg>

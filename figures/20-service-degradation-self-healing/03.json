@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "进程内看门狗看得见卡死，外部看门狗只看得见沉默",
+ "subtitle": "同一类信号放在进程内外，能判断的东西不同；默认值引自各自官方文档",
+ "source": "来源：Node.js、Oracle JDK 21、Go、Gunicorn、systemd 与 Kubernetes 官方文档",
+ "columns": ["看门狗", "位置", "看什么", "默认值", "触发后"],
+ "rows": [
+  ["monitorEventLoopDelay", "进程内 Node.js", "事件循环延迟直方图", "采样 10 ms", "由应用决定"],
+  ["findDeadlockedThreads", "进程内 JVM", "监视器与同步器死锁环", "无，按需调用", "由应用决定"],
+  ["SetCrashOutput", "进程内 Go 1.23+", "崩溃输出另存一份", "未设置", "进程照常崩溃"],
+  ["Gunicorn timeout", "主进程看 worker", "心跳文件多久没更新", "30 s", "杀掉并重启 worker"],
+  ["WatchdogSec", "systemd", "WATCHDOG=1 间隔", "0，关闭", "SIGABRT 后按 Restart="],
+  [{"text": "livenessProbe", "bold": true}, "kubelet", "探测端点是否应答", "10 s × 3", "重启容器"]
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "type": "table",
+ "title": "无 GIL 构建已正式支持，但仍是可选项",
+ "subtitle": "CPython 各版本 GIL 相关的官方表述；开销为官方文档给出的单线程代价",
+ "source": "来源：What's New in Python 3.2 / 3.13 / 3.14 / 3.15、Free-threading HOWTO、PEP 703、PEP 779",
+ "columns": [
+  "版本",
+  "GIL 状态",
+  "官方给出的代价或变化"
+ ],
+ "rows": [
+  [
+   "3.2",
+   "重写 GIL",
+   "切换间隔默认 5 ms"
+  ],
+  [
+   "3.13",
+   "新增 free-threaded 构建",
+   "实验性，另用 python3.13t"
+  ],
+  [
+   {
+    "text": "3.14",
+    "bold": true
+   },
+   {
+    "text": "正式支持，仍可选",
+    "tone": "good"
+   },
+   "单线程约慢 5%–10%"
+  ],
+  [
+   "3.15",
+   "free-threaded 稳定 ABI",
+   "abi3t，2026-10-09 发布"
+  ],
+  [
+   "任意 free-threaded",
+   "导入未声明的扩展",
+   {
+    "text": "GIL 会被重新开启",
+    "tone": "risk"
+   }
+  ]
+ ],
+ "highlight_row": 2,
+ "tone": "good"
+}

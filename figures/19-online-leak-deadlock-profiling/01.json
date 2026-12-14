@@ -1,0 +1,16 @@
+{
+ "type": "flow",
+ "title": "先摘流保住现场，再按代价从低到高取证",
+ "subtitle": "越往右，进程停得越久；前四步以毫秒计或摊薄到 1% 以内，最后一步以秒计",
+ "source": "来源：Kubernetes、JDK、Node.js、Go 官方文档与本文实测 python3 calc/19.py",
+ "direction": "right",
+ "numbered": true,
+ "steps": [
+  {"title": "摘流留 Pod", "lines": ["改标签脱离 Service", "副本自动补齐"], "tone": "main", "emph": true},
+  {"title": "读计数", "lines": ["/proc/<pid>/fd", "limits 与 RSS"], "tone": "good"},
+  {"title": "线程转储", "lines": ["jstack -l", "goroutine 全栈"], "tone": "good"},
+  {"title": "采样剖析", "lines": ["JFR、pprof", "py-spy、memray"], "tone": "base"},
+  {"title": "全量转储", "lines": ["GC.heap_dump", "V8 堆快照"], "tone": "risk"}
+ ],
+ "labels": ["隔离", "仍在涨", "看不清", "要对象图"]
+}

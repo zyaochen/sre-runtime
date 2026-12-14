@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一份 10 MiB JSON，堆放大 1.4 到 7.2 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">k = 解码新增的堆 ÷ 输入字节，不含 body 本身；实测，口径见各行注</text>
+<text x="215.8" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">Python 3.9.6 json.loads</text>
+<rect x="229.8" y="157.6" width="930.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="157.6" width="744.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="981.9" y="176.1" font-size="13" fill="#D83931" font-weight="bold">7.2×</text>
+<text x="1023.2" y="176.1" font-size="13" fill="#646A73">· tracemalloc 峰值</text>
+<text x="215.8" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">Go 1.26.1 解码到 any</text>
+<rect x="229.8" y="199.6" width="930.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="199.6" width="506.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="744.2" y="218.1" font-size="13" fill="#D46B08" font-weight="bold">4.9×</text>
+<text x="785.5" y="218.1" font-size="13" fill="#646A73">· GC 后存活</text>
+<text x="215.8" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">Node 26.7.0 JSON.parse</text>
+<rect x="229.8" y="241.6" width="930.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="241.6" width="196.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="434.1" y="260.1" font-size="13" fill="#646A73">1.9×</text>
+<text x="468" y="260.1" font-size="13" fill="#646A73">· heapUsed 增量</text>
+<text x="215.8" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">Go 1.26.1 解码到结构体</text>
+<rect x="229.8" y="283.6" width="930.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="283.6" width="144.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="382.5" y="302.1" font-size="13" fill="#2EA121" font-weight="bold">1.4×</text>
+<text x="423.8" y="302.1" font-size="13" fill="#646A73">· GC 后存活</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 1.2 节实测（Apple M4 Pro），calc/11.py 的 MEASURED_K</text>
+</svg>

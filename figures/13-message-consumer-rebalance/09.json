@@ -1,0 +1,50 @@
+{
+ "type": "milestones",
+ "title": "反复重试被拒日志，积压超过 1800 万条",
+ "subtitle": "Wikimedia 2019-07-15 Logstash 事故，时间为 UTC；没有自动告警，问题报到 IRC 后约 6 小时无人处置",
+ "source": "来源：Wikimedia Incidents/2019-07-15 logstash 复盘",
+ "items": [
+  {
+   "when": "12:27 之前",
+   "title": "故障开始",
+   "lines": [
+    "ES 以 400 拒收两类日志",
+    "Logstash 反复重试"
+   ],
+   "tone": "risk"
+  },
+  {
+   "when": "约 13:00",
+   "title": "看到积压",
+   "lines": [
+    "日志堆在 Kafka",
+    "未被 Logstash 消费"
+   ],
+   "tone": "risk"
+  },
+  {
+   "when": "约 19:20",
+   "title": "决定丢弃",
+   "lines": [
+    "丢掉 cpjobqueue 与",
+    "changeprop 日志"
+   ]
+  },
+  {
+   "when": "19:37",
+   "title": "配置生效",
+   "lines": [
+    "丢弃坏日志的配置上线"
+   ],
+   "tone": "good"
+  },
+  {
+   "when": "7-16 约 00:00",
+   "title": "故障结束",
+   "lines": [
+    "积压消费完毕"
+   ],
+   "tone": "good"
+  }
+ ]
+}

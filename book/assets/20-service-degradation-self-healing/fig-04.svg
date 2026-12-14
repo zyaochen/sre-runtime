@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 714" width="1200" height="714">
+<rect x="0" y="0" width="1200" height="714" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">看门狗先摘流，卡死不退才转储自杀</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两段式：第一段只改就绪状态，第二段留下现场再退出；阈值均为示意</text>
+<line x1="180" y1="186" x2="180" y2="650" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">看门狗线程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">独立于业务线程</text>
+<line x1="460" y1="186" x2="460" y2="650" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">业务线程</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">事件循环 · 线程池</text>
+<line x1="740" y1="186" x2="740" y2="650" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">kubelet</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">探针</text>
+<line x1="1020" y1="186" x2="1020" y2="650" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">转储边车</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">上传对象存储</text>
+<rect x="40" y="204" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="89.2" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">第一段：摘流</text>
+<line x1="146.3" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">每秒采样心跳与延迟</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="450" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">延迟 P99 超 1 s</text>
+<polyline points="460,304 192,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,298 182,304 192,310" fill="#8F959E"/>
+<text x="190" y="336.6" font-size="13" fill="#1F2329">/ready 改为 503</text>
+<polyline points="180,345 206,345 206,363 194,363" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,357 184,363 194,369" fill="#8F959E"/>
+<text x="730" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">连续 3 次失败，摘出端点</text>
+<polyline points="740,412 192,412" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,406 182,412 192,418" fill="#8F959E"/>
+<rect x="40" y="428" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="114.6" y="444.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">第二段：留现场再退出</text>
+<line x1="197.2" y1="440" x2="1160" y2="440" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="478.6" font-size="13" fill="#1F2329">卡死超 30 s 且未过刹车线</text>
+<polyline points="180,487 206,487 206,505 194,505" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,499 184,505 194,511" fill="#8F959E"/>
+<text x="190" y="545.5" font-size="13" fill="#1F2329">写线程栈与堆快照</text>
+<polyline points="180,554 1008,554" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,548 1018,554 1008,560" fill="#8F959E"/>
+<text x="190" y="586.5" font-size="13" fill="#1F2329">以约定退出码退出</text>
+<polyline points="180,595 728,595" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,589 738,595 728,601" fill="#8F959E"/>
+<text x="730" y="627.5" font-size="13" fill="#1F2329" text-anchor="end">按退避重启容器</text>
+<polyline points="740,636 472,636" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,630 462,636 472,642" fill="#8F959E"/>
+<text x="40" y="690" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes 探针文档、Node.js perf_hooks 文档与本文第 2 章</text>
+</svg>

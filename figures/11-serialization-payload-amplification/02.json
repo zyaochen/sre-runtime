@@ -1,0 +1,13 @@
+{
+ "type": "bars",
+ "title": "同一份 10 MiB JSON，堆放大 1.4 到 7.2 倍",
+ "subtitle": "k = 解码新增的堆 ÷ 输入字节，不含 body 本身；实测，口径见各行注",
+ "source": "来源：本文 1.2 节实测（Apple M4 Pro），calc/11.py 的 MEASURED_K",
+ "unit": "×",
+ "rows": [
+  {"label": "Python 3.9.6 json.loads", "value": 7.2, "tone": "risk", "note": "tracemalloc 峰值"},
+  {"label": "Go 1.26.1 解码到 any", "value": 4.9, "tone": "contrast", "note": "GC 后存活"},
+  {"label": "Node 26.7.0 JSON.parse", "value": 1.9, "note": "heapUsed 增量"},
+  {"label": "Go 1.26.1 解码到结构体", "value": 1.4, "tone": "good", "note": "GC 后存活"}
+ ]
+}

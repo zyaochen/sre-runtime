@@ -1,0 +1,47 @@
+{
+ "type": "line",
+ "title": "超载 10%，9.8 秒后排队就超过 1 秒超时",
+ "subtitle": "16 线程、单任务 20 ms（示意），处理率 800 req/s，到达率 880 req/s；流体模型，忽略方差",
+ "source": "来源：本文算例 python3 calc/05.py 的 unbounded_queue()",
+ "x": {
+  "labels": [
+   "0",
+   "10",
+   "20",
+   "30",
+   "40",
+   "50",
+   "60"
+  ],
+  "title": "超载持续时间 (s)"
+ },
+ "y": {
+  "title": "新请求排队等待",
+  "unit": " s",
+  "min": 0
+ },
+ "series": [
+  {
+   "name": "排队等待",
+   "values": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ],
+   "tone": "risk",
+   "area": true,
+   "labels": true
+  }
+ ],
+ "notes": [
+  {
+   "series": 0,
+   "index": 1,
+   "text": "9.8 s 越过 1 s 超时"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三种探针失败后的动作不同，只有 liveness 和 startup 会杀容器</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">默认 periodSeconds 10 s、failureThreshold 3、timeoutSeconds 1 s；判定时间按 10 × 3 估算</text>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="152.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="183.2" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="279.2" width="1118" height="41" rx="11" fill="#FEF1F1"/>
+<rect x="41" y="279.2" width="11" height="11" fill="#FEF1F1"/>
+<rect x="1148" y="279.2" width="11" height="11" fill="#FEF1F1"/>
+<line x1="40" y1="195.2" x2="1160" y2="195.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">探针</text>
+<text x="226.5" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">失败后动作</text>
+<text x="491.7" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">默认判定约</text>
+<text x="692.4" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">适合检查</text>
+<text x="943.6" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">不宜检查</text>
+<text x="58" y="221.1" font-size="14" fill="#1F2329">startup</text>
+<text x="226.5" y="221.1" font-size="14" fill="#1F2329">超限后杀容器</text>
+<text x="491.7" y="221.1" font-size="14" fill="#1F2329">按最坏启动配置</text>
+<text x="692.4" y="221.1" font-size="14" fill="#1F2329">启动是否完成</text>
+<text x="943.6" y="221.1" font-size="14" fill="#1F2329">下游依赖</text>
+<text x="58" y="263.1" font-size="14" fill="#1F2329">readiness</text>
+<text x="226.5" y="263.1" font-size="14" fill="#1F2329">从 EndpointSlice 摘除</text>
+<text x="491.7" y="263.1" font-size="14" fill="#1F2329">30 s</text>
+<text x="692.4" y="263.1" font-size="14" fill="#1F2329">预热完成、排空中置假</text>
+<text x="943.6" y="263.1" font-size="14" fill="#1F2329">所有实例共享的下游</text>
+<text x="58" y="305.1" font-size="14" fill="#D83931" font-weight="bold">liveness</text>
+<text x="226.5" y="305.1" font-size="14" fill="#D83931" font-weight="bold">重启容器</text>
+<text x="491.7" y="305.1" font-size="14" fill="#D83931" font-weight="bold">30 s</text>
+<text x="692.4" y="305.1" font-size="14" fill="#D83931" font-weight="bold">死锁等不可恢复状态</text>
+<text x="943.6" y="305.1" font-size="14" fill="#D83931" font-weight="bold">数据库等外部系统</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Probes 文档、Spring Boot Actuator 文档，本文整理</text>
+</svg>

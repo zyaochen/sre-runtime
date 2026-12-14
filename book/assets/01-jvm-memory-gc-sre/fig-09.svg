@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">GC 只用 0.12 s，写日志让 STW 变成 1.59 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">LinkedIn 2016 年复盘中的实验复现：JVM 在停顿内同步 write() GC 日志，后台 IO 让这次 write() 阻塞 1.47 s</text>
+<line x1="180" y1="186" x2="180" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务线程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Mutator</text>
+<line x1="460" y1="186" x2="460" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">JVM</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">GC 与 VM 线程</text>
+<line x1="740" y1="186" x2="740" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">内核</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">页缓存 · 文件系统日志</text>
+<line x1="1020" y1="186" x2="1020" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">磁盘</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">后台写 150MB/s</text>
+<rect x="40" y="204" width="67.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="73.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">GC 本身</text>
+<line x1="115.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">进入 STW，全部停下</text>
+<polyline points="460,263 192,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,257 182,263 192,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">Young GC 0.12 s</text>
+<polyline points="460,304 486,304 486,322 474,322" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,316 464,322 474,328" fill="#8F959E"/>
+<rect x="40" y="346" width="146.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="113.2" y="362.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">写日志，仍在 STW 内</text>
+<line x1="194.4" y1="358" x2="1160" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="396.6" font-size="13" fill="#1F2329">write() GC 日志</text>
+<polyline points="460,405 728,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,399 738,405 728,411" fill="#8F959E"/>
+<text x="750" y="437.6" font-size="13" fill="#1F2329">等回写与日志提交</text>
+<polyline points="740,446 1008,446" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,440 1018,446 1008,452" fill="#8F959E"/>
+<text x="730" y="478.6" font-size="13" fill="#1F2329" text-anchor="end">1.47 s 后才返回</text>
+<polyline points="740,487 472,487" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,481 462,487 472,493" fill="#8F959E"/>
+<text x="450" y="519.5" font-size="13" fill="#1F2329" text-anchor="end">恢复：STW 共 1.59 s</text>
+<polyline points="460,528 192,528" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,522 182,528 192,534" fill="#8F959E"/>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：LinkedIn Engineering《Eliminating Large JVM GC Pauses Caused by Background IO Traffic》（2016）</text>
+</svg>

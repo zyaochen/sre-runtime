@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">PDB 只拦驱逐，拦不住崩溃、删除和滚动发布</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">副本组里各种让副本下线的路径，与 PodDisruptionBudget 的关系</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">下线路径</text>
+<text x="413" y="155" font-size="14" fill="#1F2329" font-weight="bold">PDB 能否拦住</text>
+<text x="656.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">是否计入预算</text>
+<text x="892.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">防共振靠什么</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">节点排空 · 驱逐 API</text>
+<text x="413" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">能</text>
+<text x="656.5" y="197.9" font-size="14" fill="#1F2329">计入</text>
+<text x="892.1" y="197.9" font-size="14" fill="#1F2329">PDB 本身</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">descheduler 按寿命驱逐</text>
+<text x="413" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">能</text>
+<text x="656.5" y="239.9" font-size="14" fill="#1F2329">计入</text>
+<text x="892.1" y="239.9" font-size="14" fill="#1F2329">PDB 加寿命抖动</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">OOM · 崩溃 · 看门狗自退</text>
+<text x="413" y="281.9" font-size="14" fill="#D83931" font-weight="bold">不能</text>
+<text x="656.5" y="281.9" font-size="14" fill="#1F2329">计入</text>
+<text x="892.1" y="281.9" font-size="14" fill="#1F2329">寿命错开与组级刹车</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">直接删 Pod 或 Deployment</text>
+<text x="413" y="323.9" font-size="14" fill="#D83931" font-weight="bold">不能</text>
+<text x="656.5" y="323.9" font-size="14" fill="#1F2329">绕过检查</text>
+<text x="892.1" y="323.9" font-size="14" fill="#1F2329">重启令牌</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">Deployment 滚动发布</text>
+<text x="413" y="365.9" font-size="14" fill="#D83931" font-weight="bold">不受限</text>
+<text x="656.5" y="365.9" font-size="14" fill="#1F2329">计入</text>
+<text x="892.1" y="365.9" font-size="14" fill="#1F2329">maxUnavailable</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Disruptions 文档、descheduler README；看门狗自退一行为本文推断</text>
+</svg>

@@ -1,0 +1,42 @@
+{
+ "type": "graph",
+ "title": "线程加到一定数量后，吞吐不升反降",
+ "subtitle": "从左到右：共享了什么 → 争用机制 → 先看到的现象 → 共同结果；虚线表示 CPU 看着很忙，没有线程在等锁",
+ "source": "来源：Gunther USL、Go sync 源码、Java 并发包文档、LMAX Disruptor 论文与本文算例",
+ "stages": [
+  {"name": "共享对象", "nodes": [
+    {"id": "mu", "title": "一把互斥锁", "sub": "临界区串行"},
+    {"id": "rw", "title": "一把读写锁", "sub": "读多写少"},
+    {"id": "ctr", "title": "原子计数器", "sub": "全核同写"},
+    {"id": "two", "title": "相邻字段", "sub": "同一 64 B 行"}
+  ]},
+  {"name": "争用机制", "nodes": [
+    {"id": "alpha", "title": "排队 α", "sub": "1/S 天花板", "tone": "main"},
+    {"id": "conv", "title": "护航", "sub": "交接加上下文切换", "tone": "main"},
+    {"id": "starve", "title": "饥饿", "sub": "读优先或写优先", "tone": "main"},
+    {"id": "beta", "title": "一致性 β", "sub": "缓存行来回迁移", "tone": "contrast"}
+  ]},
+  {"name": "先看到", "nodes": [
+    {"id": "wait", "title": "等锁时间", "sub": "off-CPU 上升"},
+    {"id": "stall", "title": "CPI 升高", "sub": "on-CPU 但不干活"}
+  ]},
+  {"name": "结果", "nodes": [
+    {"id": "flat", "title": "吞吐持平", "sub": "加核无效", "tone": "risk"},
+    {"id": "retro", "title": "吞吐倒退", "sub": "P99 一起变差", "tone": "risk"}
+  ]}
+ ],
+ "edges": [
+  {"from": "mu", "to": "alpha"},
+  {"from": "mu", "to": "conv"},
+  {"from": "rw", "to": "starve"},
+  {"from": "ctr", "to": "beta", "dashed": true},
+  {"from": "two", "to": "beta", "dashed": true},
+  {"from": "alpha", "to": "wait"},
+  {"from": "conv", "to": "wait"},
+  {"from": "starve", "to": "wait"},
+  {"from": "beta", "to": "stall", "dashed": true},
+  {"from": "wait", "to": "flat"},
+  {"from": "stall", "to": "retro", "dashed": true},
+  {"from": "conv", "to": "retro"}
+ ]
+}

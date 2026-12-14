@@ -1,0 +1,35 @@
+{
+ "type": "bars",
+ "title": "复盘估算 73300 个 FD，越过 65536 的上限",
+ "subtitle": "Wikimedia Kafka main-eqiad，2018-07-11：复盘按 2086 个新 topic 估算，各项取复盘原数；socket 按比例外推",
+ "source": "来源：Wikimedia Incidents/2018-07-11 kafka-eqiad 复盘与本文复算 kafka_fd_estimate()，python3 calc/19.py",
+ "rows": [
+  {
+   "label": "稳态 FD",
+   "value": 15500,
+   "tone": "base",
+   "note": "约 11000 socket"
+  },
+  {
+   "label": "新增分区文件",
+   "value": 12500,
+   "tone": "contrast",
+   "note": "复盘写约 12500"
+  },
+  {
+   "label": "新增 socket",
+   "value": 45300,
+   "tone": "contrast",
+   "note": "10000 : 460 = x : 2086"
+  },
+  {
+   "label": "合计",
+   "value": 73300,
+   "tone": "risk"
+  }
+ ],
+ "ref": {
+  "value": 65536,
+  "label": "LimitNOFILE 65536"
+ }
+}

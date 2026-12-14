@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">1% 的长任务越长，P99 涨得比均值快</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：单事件循环 500 req/s，99% 请求在循环上跑 1 ms，1% 跑 T ms；均值为 P-K 公式的排队时间，P99 为普通请求响应时间（Lindley 递推模拟，种子 6）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">毫秒（ms）</text>
+<line x1="79.6" y1="452" x2="999.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="999.5" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="302" x2="999.5" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="227" x2="999.5" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<line x1="79.6" y1="152" x2="999.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">800</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">无长任务</text>
+<text x="309.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">T=10 ms</text>
+<text x="539.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">T=20 ms</text>
+<text x="769.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">T=50 ms</text>
+<text x="999.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">T=80 ms</text>
+<text x="539.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">1% 长任务的同步耗时</text>
+<polyline points="79.6,450.4 309.6,447.6 539.5,440.4 769.5,391.8 999.5,202.1" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="450.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="440.4" font-size="12" fill="#D83931" font-weight="bold">4.3ms</text>
+<circle cx="309.6" cy="447.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="309.6" y="435.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">11.8ms</text>
+<circle cx="539.5" cy="440.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="531.5" y="430.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">30.8ms</text>
+<circle cx="769.5" cy="391.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="769.5" y="413.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">160.6ms</text>
+<circle cx="999.5" cy="202.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,451.8 309.6,451.6 539.5,450.8 769.5,442.4 999.5,394" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="309.6" cy="451.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="539.5" cy="450.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="769.5" cy="442.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="761.5" y="432.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">25.5ms</text>
+<circle cx="999.5" cy="394" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1011.5" y="203.1" font-size="13" fill="#D83931" font-weight="bold">普通请求 P99 响应</text>
+<text x="1011.5" y="219.1" font-size="12" fill="#D83931">666.5ms</text>
+<text x="1011.5" y="395" font-size="13" fill="#245BDB" font-weight="bold">平均排队 Wq</text>
+<text x="1011.5" y="411" font-size="12" fill="#245BDB">154.7ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Pollaczek-Khinchine 公式、Lindley 方程；本篇 python3 calc/06.py 的 pk_mixed_blocking() 与 lindley_p99()</text>
+</svg>

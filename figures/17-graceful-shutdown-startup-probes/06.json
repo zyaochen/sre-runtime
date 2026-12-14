@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "慢启动窗口短于预热时长时，仍有 2.2% 的请求超时",
+ "subtitle": "单个新 Pod 前 180 s 的超时失败比例；排队超过 1 s 记为失败（示意参数）",
+ "source": "来源：本文算例 python3 calc/17.py 中的 slow_start_vs_instant()",
+ "unit": "%",
+ "rows": [
+  {"label": "瞬时 100%，预热 60 s", "value": 6.9, "tone": "risk"},
+  {"label": "慢启动 60 s，预热 60 s", "value": 0, "tone": "good"},
+  {"label": "瞬时 100%，预热 120 s", "value": 14.3, "tone": "risk"},
+  {"label": "慢启动 60 s，预热 120 s", "value": 2.2, "tone": "contrast"},
+  {"label": "慢启动 120 s，预热 120 s", "value": 0, "tone": "good"}
+ ]
+}

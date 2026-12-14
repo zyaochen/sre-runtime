@@ -1,0 +1,17 @@
+{
+ "type": "bars",
+ "title": "租约设在 P90，Worker 时间多出 79%",
+ "subtitle": "执行时间为对数正态（中位数 20 s、σ = 1.0，示意），无心跳；每个副本都跑完整任务",
+ "source": "来源：本文算例 python3 calc/14.py 中 redelivery_amplification()",
+ "series": [
+  {"name": "每任务执行次数", "tone": "main"},
+  {"name": "Worker 时间倍数", "tone": "risk"}
+ ],
+ "unit": "×",
+ "rows": [
+  {"label": "租约 = P50（20 s）", "values": [2.17, 4.98]},
+  {"label": "租约 = 30 s（SQS 默认）", "values": [1.65, 3.49]},
+  {"label": "租约 = P90（72.0 s）", "values": [1.14, 1.79]},
+  {"label": "租约 = P99（204.8 s）", "values": [1.01, 1.13]}
+ ]
+}

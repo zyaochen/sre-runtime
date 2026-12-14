@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 741" width="1200" height="741">
+<rect x="0" y="0" width="1200" height="741" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">新 Sidekiq 写、旧 API 读，CI 变量变成了 Hash</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">GitLab.com 2020-07-21：节点组发布偏差 33–46 分钟内，新旧代码经数据库交换构建选项（UTC）</text>
+<line x1="133.3" y1="186" x2="133.3" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="162.7" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="133.3" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">用户</text>
+<line x1="320" y1="186" x2="320" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="238.7" y="128" width="162.7" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="320" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Sidekiq</text>
+<text x="320" y="172" font-size="12" fill="#646A73" text-anchor="middle">新版本</text>
+<line x1="506.7" y1="186" x2="506.7" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="425.3" y="128" width="162.7" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="506.7" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">数据库</text>
+<line x1="693.3" y1="186" x2="693.3" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="612" y="128" width="162.7" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="693.3" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">API</text>
+<text x="693.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">旧版本</text>
+<line x1="880" y1="186" x2="880" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="798.7" y="128" width="162.7" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="880" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Runner</text>
+<line x1="1066.7" y1="186" x2="1066.7" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="985.3" y="128" width="162.7" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1066.7" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">值班</text>
+<rect x="40" y="204" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">新代码写</text>
+<line x1="120.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="143.3" y="254.6" font-size="13" fill="#1F2329">推送提交，创建流水线</text>
+<polyline points="133.3,263 308,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="308,257 318,263 308,269" fill="#8F959E"/>
+<text x="330" y="295.6" font-size="13" fill="#1F2329">options[:parallel] 写成</text>
+<text x="330" y="315.6" font-size="13" fill="#1F2329">Hash</text>
+<polyline points="320,324 494.7,324" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.7,318 504.7,324 494.7,330" fill="#8F959E"/>
+<rect x="40" y="340" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="356.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">旧代码读</text>
+<line x1="120.9" y1="352" x2="1160" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="870" y="390.6" font-size="13" fill="#1F2329" text-anchor="end">请求作业</text>
+<polyline points="880,399 705.3,399" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="705.3,393 695.3,399 705.3,405" fill="#8F959E"/>
+<text x="683.3" y="431.6" font-size="13" fill="#1F2329" text-anchor="end">读构建选项</text>
+<polyline points="693.3,440 518.7,440" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="518.7,434 508.7,440 518.7,446" fill="#8F959E"/>
+<text x="703.3" y="472.6" font-size="13" fill="#1F2329">CI_NODE_TOTAL 返回</text>
+<text x="703.3" y="492.6" font-size="13" fill="#1F2329">Hash 字符串</text>
+<polyline points="693.3,501 868,501" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="868,495 878,501 868,507" fill="#8F959E"/>
+<text x="890" y="533.5" font-size="13" fill="#1F2329">RuntimeError:</text>
+<text x="890" y="553.5" font-size="13" fill="#1F2329">PartialBuild</text>
+<polyline points="880,562 906,562 906,580 894,580" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="894,574 884,580 894,586" fill="#8F959E"/>
+<rect x="40" y="604" width="234.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="157.2" y="620.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">19:14 宣布事故，19:19 定位合并请求</text>
+<line x1="282.4" y1="616" x2="1160" y2="616" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1056.7" y="654.5" font-size="13" fill="#1F2329" text-anchor="end">19:29 关闭特性开关</text>
+<polyline points="1066.7,663 332,663" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="332,657 322,663 332,669" fill="#8F959E"/>
+<text x="40" y="717" font-size="12" fill="#646A73" data-role="source">来源：GitLab production issue #2442 与 GitLab 开发文档 Backwards compatibility across updates</text>
+</svg>

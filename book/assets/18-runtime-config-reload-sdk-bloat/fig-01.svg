@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 457" width="1200" height="457">
+<rect x="0" y="0" width="1200" height="457" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三类自伤都经由进程内共享资源卡住业务线程</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">左侧是触发动作，中间是同一进程里所有请求共用的资源，右侧是越界后的症状</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">触发</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享资源</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">症状</text>
+<polyline points="294,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="714,190.5 896,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,184.5 906,190.5 896,196.5" fill="#8F959E"/>
+<polyline points="714,275.5 896,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,269.5 906,275.5 896,281.5" fill="#8F959E"/>
+<polyline points="714,360.5 896,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,354.5 906,360.5 896,366.5" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">热加载配置</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">文件 · 配置中心推送</text>
+<rect x="70" y="243" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">升级依赖</text>
+<text x="180" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">小版本 · 传递依赖</text>
+<rect x="70" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">旁路调用</text>
+<text x="180" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">日志 · 指标 · 审计</text>
+<rect x="490" y="158" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">配置对象</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">全部线程读同一份</text>
+<rect x="490" y="243" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">库默认值</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">超时 · 上限 · 协议</text>
+<rect x="490" y="328" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">锁与缓冲</text>
+<text x="600" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">appender 锁 · 队列 · 管道</text>
+<rect x="910" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全量崩溃</text>
+<text x="1020" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">panic · fatal error</text>
+<rect x="910" y="243" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">错误率上升</text>
+<text x="1020" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">多服务同时</text>
+<rect x="910" y="328" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">线程卡死</text>
+<text x="1020" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">吞吐降到锁容量</text>
+<text x="40" y="433" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章机制梳理</text>
+</svg>

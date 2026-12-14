@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "64 GiB 满堆转储要停 34.8 s，写出 65.8 GiB",
+ "subtitle": "按 2 GiB 实测速率线性外推（推断）；存活率按 100% 取上界，写盘 250 MiB/s 为示意；文件写进内存盘时整份计入容器内存",
+ "source": "来源：本文算例 dump_budget()，python3 calc/19.py",
+ "columns": ["堆存活", "文件", "STW 不压缩", "STW -gz=1", "写盘", "内存盘额外占用"],
+ "rows": [
+  ["4 GiB", "4.1 GiB", "2.2 s", "13 s", "17 s", "4.1 GiB"],
+  ["16 GiB", "16.5 GiB", "8.7 s", "53 s", "67 s", "16.5 GiB"],
+  ["64 GiB", "65.8 GiB", {"text": "34.8 s", "tone": "risk"}, {"text": "211 s", "tone": "risk"}, "270 s", {"text": "65.8 GiB", "tone": "risk"}]
+ ],
+ "highlight_row": 2,
+ "tone": "risk"
+}

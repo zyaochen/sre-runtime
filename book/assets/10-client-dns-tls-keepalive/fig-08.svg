@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">池空闲比防火墙长时，最多 25% 的复用撞上黑洞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">防火墙空闲 300 s、连接池空闲 600 s；横轴是同一条连接两次使用的平均间隔，间隔服从指数分布（示意）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">复用时连接已死的概率（%）</text>
+<line x1="72.4" y1="452" x2="1002.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="392" x2="1002.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="396" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="332" x2="1002.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="336" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="272" x2="1002.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="276" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="212" x2="1002.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="216" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="152" x2="1002.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">60 s</text>
+<text x="304.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">200 s</text>
+<text x="537.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">432.8 s</text>
+<text x="769.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1000 s</text>
+<text x="1002.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">3600 s</text>
+<text x="537.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">平均复用间隔 g</text>
+<polygon points="72.4,443.6 304.8,244.4 537.3,152 769.7,221.6 1002.2,363.2 1002.2,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,443.6 304.8,244.4 537.3,152 769.7,221.6 1002.2,363.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="443.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="304.8" cy="244.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="312.8" y="264.4" font-size="12" fill="#D83931" font-weight="bold">17.3%</text>
+<circle cx="537.3" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="537.3" y="174" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">25%</text>
+<circle cx="769.7" cy="221.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="777.7" y="211.6" font-size="12" fill="#D83931" font-weight="bold">19.2%</text>
+<circle cx="1002.2" cy="363.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,452 304.8,452 537.3,452 769.7,452 1002.2,452" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="304.8" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="537.3" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="769.7" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="1002.2" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="1014.2" y="364.2" font-size="13" fill="#D83931" font-weight="bold">池空闲 600 s</text>
+<text x="1014.2" y="380.2" font-size="12" fill="#D83931">7.4%</text>
+<text x="1014.2" y="456.5" font-size="13" fill="#2EA121" font-weight="bold">池空闲 240 s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 idle_blackhole() 算例，P = e^(−300/g) − e^(−600/g)</text>
+</svg>

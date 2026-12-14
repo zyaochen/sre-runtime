@@ -1,0 +1,12 @@
+{
+ "type": "compare",
+ "title": "JDK 24 起 synchronized 不再钉住载体",
+ "subtitle": "同一段在 synchronized 里等锁或等 I/O 的代码，在两个版本上的表现",
+ "source": "来源：OpenJDK JEP 444（JDK 21）与 JEP 491（JDK 24）",
+ "cards": [
+  {"title": "JDK 21–23", "subtitle": "JEP 444", "id": "①", "icon": "✗", "tone": "base", "verdict": "synchronized 内阻塞会钉住",
+   "rows": [["synchronized 内阻塞", {"v": "钉住载体", "tone": "risk"}], ["native 帧内阻塞", {"v": "钉住载体", "tone": "risk"}], ["调度器补偿", "不扩并行度"], ["定位", "tracePinnedThreads + JFR"]]},
+  {"title": "JDK 24+", "subtitle": "JEP 491", "id": "②", "icon": "✓", "primary": true, "tone": "main", "verdict": "只剩少数钉住场景",
+   "rows": [["synchronized 内阻塞", {"v": "可卸载", "tone": "good"}], ["native 帧内阻塞", {"v": "仍钉住", "tone": "risk"}], ["类初始化中阻塞", "仍钉住"], ["定位", "JFR VirtualThreadPinned"]]}
+ ]
+}

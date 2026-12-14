@@ -1,0 +1,29 @@
+{
+ "type": "bars",
+ "title": "回滚耗掉的错误预算是发布期的 9.1 倍",
+ "subtitle": "示意：2000 req/s，SLO 99.9%，30 天预算 5,184,000 次；v1 读到 v2 缓存对象 100% 失败",
+ "source": "来源：本文算例 python3 calc/16.py 的 cache_error_budget()；错误预算定义见 Google SRE Workbook",
+ "unit": "%",
+ "rows": [
+  {
+   "label": "A 正常发布 20 min",
+   "value": 7.6,
+   "tone": "main"
+  },
+  {
+   "label": "B 停在 50% 观察 60 min",
+   "value": 34.7,
+   "tone": "contrast"
+  },
+  {
+   "label": "C 全量后回滚，TTL 60 min",
+   "value": 69.4,
+   "tone": "risk"
+  },
+  {
+   "label": "D 解码失败按未命中",
+   "value": 0,
+   "tone": "good"
+  }
+ ]
+}

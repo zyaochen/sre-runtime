@@ -1,0 +1,14 @@
+{
+ "type": "compare",
+ "title": "舱壁把慢依赖的损失关在 10 个线程里",
+ "subtitle": "健康接口 800 req/s、10 ms；慢依赖 200 req/s，从 10 ms 变成 2 s（均为示意）",
+ "source": "来源：本文算例 python3 calc/05.py 的 bulkhead_vs_shared()",
+ "cards": [
+  {"title": "共享池 + 拒绝", "subtitle": "200 线程，有界队列", "id": "①", "icon": "✗", "tone": "base", "verdict": "健康接口 49.0%",
+   "rows": [["线程需求", {"v": "408", "tone": "risk"}], ["健康接口可用", {"v": "49.0%", "tone": "risk"}], ["慢依赖可用", "49.0%"]]},
+  {"title": "共享池 + 无界队列", "subtitle": "200 线程", "id": "②", "icon": "✗", "tone": "base", "verdict": "0.96 s 后全超时",
+   "rows": [["吞吐", "490 req/s"], ["队列增长", {"v": "510 req/s", "tone": "risk"}], ["健康接口可用", {"v": "趋于 0", "tone": "risk"}]]},
+  {"title": "按下游拆舱壁", "subtitle": "慢依赖 10 + 健康 40", "id": "③", "icon": "✓", "primary": true, "tone": "main", "verdict": "健康接口 100%",
+   "rows": [["健康池需求", "8 / 40"], ["健康接口可用", {"v": "100%", "tone": "good"}], ["慢依赖可用", "5 req/s，2.5%"]]}
+ ]
+}

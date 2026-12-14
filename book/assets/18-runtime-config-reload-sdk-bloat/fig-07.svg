@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一缺陷进到 20 个服务，链路错误率到 33.2%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：一次请求串行经过 20 个服务，带缺陷的 SDK 让每个受影响服务多 2% 错误；横轴为已升级的服务数</text>
+<text x="40" y="140" font-size="12" fill="#646A73">链路错误率（%）</text>
+<line x1="72.4" y1="452" x2="1056" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="1056" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="302" x2="1056" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="227" x2="1056" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="152" x2="1056" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="318.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="564.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="810.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<text x="1056" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="564.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">已升级服务数</text>
+<polyline points="72.4,437 318.3,380 564.2,314.8 810.1,256.2 1056,203" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="437" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="318.3" cy="380" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="318.3" y="368" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">9.6%</text>
+<circle cx="564.2" cy="314.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="564.2" y="336.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">18.3%</text>
+<circle cx="810.1" cy="256.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="810.1" y="244.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">26.1%</text>
+<circle cx="1056" cy="203" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1068" y="204" font-size="13" fill="#D83931" font-weight="bold">链路错误率</text>
+<text x="1068" y="220" font-size="12" fill="#D83931">33.2%</text>
+<text x="1048" y="193" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">全量同时升级</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/18.py 的 sdk_blast_radius()</text>
+</svg>

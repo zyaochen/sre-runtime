@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "按六组重排后，语言运行时 55 项、异步工作流 48 项",
+  "subtitle": "249 项正文检查无遗漏分入六组；合并 5 处跨篇重合条目后为 244 项独立检查",
+  "source": "来源：RT-21 第 1 章六组重排统计",
+  "unit": " 项",
+  "rows": [
+    { "label": "语言运行时（JVM/Go/Py/Node）", "value": 55, "tone": "main", "note": "14+20+9+12" },
+    { "label": "异步·工作流（消费/任务/Schema）", "value": 48, "tone": "base", "note": "无跨篇重复" },
+    { "label": "客户端·协议（连接/DNS/编解码/正则）", "value": 43, "tone": "base", "note": "无跨篇重复" },
+    { "label": "韧性·诊断（启停/热配/取证/自保）", "value": 40, "tone": "base", "note": "跨组重合 2 项" },
+    { "label": "并发·过载（线程池/锁/队列背压）", "value": 33, "tone": "base", "note": "跨组重合 1 项" },
+    { "label": "内存·GC（容器限额/分配器/转储）", "value": 30, "tone": "contrast", "note": "跨篇重合 2 项" }
+  ]
+}

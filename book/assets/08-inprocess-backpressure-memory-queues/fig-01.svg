@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 712" width="1200" height="712">
+<rect x="0" y="0" width="1200" height="712" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">进程内三处囤积内存：队列、缓冲与对象池</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下是数据方向；红色是没有上限、会随慢消费者一直长的部分</text>
+<rect x="40" y="128" width="958" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="170.3" font-size="18" fill="#646A73" font-weight="bold">生产方</text>
+<rect x="174.4" y="144" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="169" font-size="14" fill="#1F2329" text-anchor="middle">请求处理线程</text>
+<rect x="447.6" y="144" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="169" font-size="14" fill="#1F2329" text-anchor="middle">日志调用</text>
+<rect x="720.8" y="144" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="169" font-size="14" fill="#1F2329" text-anchor="middle">指标打点</text>
+<polyline points="519,203 519,215" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,215 519,225 525,215" fill="#8F959E"/>
+<rect x="40" y="228" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="278.3" font-size="18" fill="#646A73" font-weight="bold">队列</text>
+<rect x="174.4" y="244" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="267" font-size="14" fill="#1F2329" text-anchor="middle">有界队列</text>
+<text x="305" y="287" font-size="12" fill="#646A73" text-anchor="middle">满时阻塞或丢弃</text>
+<rect x="447.6" y="244" width="261.2" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="578.2" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无界队列</text>
+<text x="578.2" y="287" font-size="12" fill="#646A73" text-anchor="middle">多 5% 就一直长</text>
+<rect x="720.8" y="244" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">channel / 邮箱</text>
+<text x="851.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">容量写在声明里</text>
+<polyline points="519,319 519,331" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,331 519,341 525,331" fill="#8F959E"/>
+<rect x="40" y="344" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="394.3" font-size="18" fill="#646A73" font-weight="bold">缓冲与批</text>
+<rect x="174.4" y="360" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="383" font-size="14" fill="#1F2329" text-anchor="middle">批写缓冲</text>
+<text x="305" y="403" font-size="12" fill="#646A73" text-anchor="middle">凑批再落库</text>
+<rect x="447.6" y="360" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="383" font-size="14" fill="#1F2329" text-anchor="middle">生产者缓冲</text>
+<text x="578.2" y="403" font-size="12" fill="#646A73" text-anchor="middle">Kafka 默认 32 MiB</text>
+<rect x="720.8" y="360" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="383" font-size="14" fill="#1F2329" text-anchor="middle">代理缓冲</text>
+<text x="851.4" y="403" font-size="12" fill="#646A73" text-anchor="middle">Nginx 请求体</text>
+<polyline points="519,435 519,447" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,447 519,457 525,447" fill="#8F959E"/>
+<rect x="40" y="460" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="510.3" font-size="18" fill="#646A73" font-weight="bold">对象池</text>
+<rect x="174.4" y="476" width="397.8" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="373.3" y="499" font-size="14" fill="#1F2329" text-anchor="middle">sync.Pool</text>
+<text x="373.3" y="519" font-size="12" fill="#646A73" text-anchor="middle">大缓冲被钉住</text>
+<rect x="584.2" y="476" width="397.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="783.1" y="499" font-size="14" fill="#1F2329" text-anchor="middle">池化分配器</text>
+<text x="783.1" y="519" font-size="12" fill="#646A73" text-anchor="middle">Netty chunk 常驻</text>
+<polyline points="519,551 519,563" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,563 519,573 525,563" fill="#8F959E"/>
+<rect x="40" y="576" width="958" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="618.3" font-size="18" fill="#646A73" font-weight="bold">消费方</text>
+<rect x="174.4" y="592" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="617" font-size="14" fill="#1F2329" text-anchor="middle">写库</text>
+<rect x="447.6" y="592" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="617" font-size="14" fill="#1F2329" text-anchor="middle">写盘</text>
+<rect x="720.8" y="592" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="617" font-size="14" fill="#1F2329" text-anchor="middle">发网络</text>
+<rect x="1010" y="128" width="150" height="520" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1085" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">背压</text>
+<rect x="1026" y="184" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1085" y="211" font-size="14" fill="#1F2329" text-anchor="middle">满了阻塞上游</text>
+<rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">或丢弃并计数</text>
+<rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">或直接拒绝</text>
+<text x="40" y="688" font-size="12" fill="#646A73" data-role="source">来源：Reactive Streams 规范、Go sync.Pool 源码、Netty 源码与本文整理</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">租约 30 s 略大于中位数 20 s，仍带来 3.49 倍工作量放大</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">python3 tools/arith.py lease 20 1 ＜vt＞（对数正态 σ=1）：租约翻倍到 60 s 仍有 2.02 倍，扩到 120 s 降至 1.35 倍</text>
+<text x="234.7" y="193.3" font-size="14" fill="#1F2329" text-anchor="end">租约 30 s（重投率 34.3%）</text>
+<rect x="248.7" y="174.4" width="911.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="248.7" y="174.4" width="703.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="960.5" y="192.9" font-size="13" fill="#D83931" font-weight="bold">3.49 倍</text>
+<text x="1022.1" y="192.9" font-size="13" fill="#646A73">· 平均 1.654 次执行</text>
+<text x="234.7" y="235.3" font-size="14" fill="#1F2329" text-anchor="end">租约 60 s（重投率 13.6%）</text>
+<rect x="248.7" y="216.4" width="911.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="248.7" y="216.4" width="407.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="664.1" y="234.9" font-size="13" fill="#D46B08" font-weight="bold">2.02 倍</text>
+<text x="725.6" y="234.9" font-size="13" fill="#646A73">· 平均 1.202 次执行</text>
+<text x="234.7" y="277.3" font-size="14" fill="#1F2329" text-anchor="end">租约 120 s（重投率 3.7%）</text>
+<rect x="248.7" y="258.4" width="911.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="248.7" y="258.4" width="272.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="528.9" y="276.9" font-size="13" fill="#2EA121" font-weight="bold">1.35 倍</text>
+<text x="590.5" y="276.9" font-size="13" fill="#646A73">· 平均 1.046 次执行</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py lease 实算输出与 RT-14 第 1 章</text>
+</svg>

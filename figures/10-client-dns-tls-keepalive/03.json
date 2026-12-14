@@ -1,0 +1,47 @@
+{
+ "type": "table",
+ "title": "同一份 resolv.conf，三种解析器行为不同",
+ "subtitle": "Linux 容器里最常见的三种客户端解析器；红色是会放大查询或改变结果的差异",
+ "source": "来源：resolv.conf(5)、Go net 包文档与源码、musl wiki《Functional differences from glibc》",
+ "columns": [
+  "行为",
+  "glibc（含 Go cgo）",
+  "Go 纯解析器",
+  "musl（Alpine）"
+ ],
+ "rows": [
+  [
+   "多个 nameserver",
+   "按顺序，超时再换",
+   "按顺序，可 rotate",
+   {
+    "text": "全部并行，取最快",
+    "tone": "risk"
+   }
+  ],
+  [
+   "A 与 AAAA",
+   "并行，可设 single-request",
+   "并行，可设 single-request",
+   {
+    "text": "并行，不能串行",
+    "tone": "risk"
+   }
+  ],
+  [
+   "点数 ≥ ndots 未命中",
+   "再试搜索域",
+   "再试搜索域",
+   {
+    "text": "不再试搜索域",
+    "tone": "risk"
+   }
+  ],
+  [
+   "search 很长时",
+   "2.25 及以前限 6 个域",
+   "跳过超过 254 字符的候选名",
+   "超过 256 字符整行忽略"
+  ]
+ ]
+}

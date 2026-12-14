@@ -1,0 +1,18 @@
+{
+ "type": "bars",
+ "title": "持锁 2 ms 的临界区，每秒 480 次时 P99 等锁 106.2 ms",
+ "subtitle": "一把锁按 M/D/1 排队，天花板 500 ops/s；最后一行是每秒 300 次、其中 1% 在锁内多做 50 ms I/O（示意）",
+ "source": "来源：本文算例 python3 calc/07.py 的 md1() 与 io_under_lock()，P99 为固定种子模拟",
+ "unit": " ms",
+ "series": [
+  {"name": "平均等锁", "tone": "main"},
+  {"name": "P99 等锁", "tone": "contrast"}
+ ],
+ "rows": [
+  {"label": "300 ops/s，ρ = 0.6", "values": [1.5, 9.1]},
+  {"label": "400 ops/s，ρ = 0.8", "values": [4.0, 20.8]},
+  {"label": "450 ops/s，ρ = 0.9", "values": [9.0, 43.2]},
+  {"label": "480 ops/s，ρ = 0.96", "values": [24.0, 106.2]},
+  {"label": "300 ops/s + 1% 锁内 I/O", "values": [18.6, 132.2]}
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "type": "tree",
+ "title": "堆外多出来的内存分属四个去处",
+ "subtitle": "语言堆监控只有 1 GiB、容器 memory.current 却逼近 4 GiB 时，按这四类逐项归因",
+ "source": "来源：Linux cgroup v2 文档、proc 文档、jemalloc(3) 与本文算例 python3 calc/04.py",
+ "root": {
+  "label": "memory.current 逼近 limit",
+  "sub": "语言堆只有 1 GiB",
+  "tone": "base",
+  "children": [
+   {"label": "语言堆", "sub": "JVM / Go 堆；JFR、pprof 可见", "tone": "base"},
+   {"label": "原生在用", "sub": "RocksDB、JNI、cgo 的活对象", "tone": "base"},
+   {"label": "分配器保留", "sub": "arena 碎片、未归还的空闲页", "tone": "main", "emph": true},
+   {"label": "内核口径", "sub": "LazyFree、tmpfs、page cache", "tone": "contrast"}
+  ]
+ }
+}

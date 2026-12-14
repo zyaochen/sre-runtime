@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">G1 的秒级停顿多由疏散失败滑向 Full GC</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前三步是正常循环；空闲 Region 不够复制存活对象时，回收从增量变成整堆压缩</text>
+<rect x="40" y="162" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="188" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="192.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="202.3" font-size="18" fill="#1F2329" font-weight="bold">Young GC</text>
+<text x="60" y="231.9" font-size="14" fill="#646A73">Eden 满后复制存活对象</text>
+<text x="60" y="253.9" font-size="14" fill="#646A73">停顿目标默认 200 ms</text>
+<rect x="432" y="162" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="188" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="744" y="192.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="202.3" font-size="18" fill="#1F2329" font-weight="bold">并发标记</text>
+<text x="452" y="231.9" font-size="14" fill="#646A73">老年代占用越过 IHOP</text>
+<text x="452" y="253.9" font-size="14" fill="#646A73">与业务线程并发</text>
+<rect x="824" y="162" width="336" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="188" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="192.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="202.3" font-size="18" fill="#1F2329" font-weight="bold">Mixed GC</text>
+<text x="844" y="231.9" font-size="14" fill="#646A73">顺带回收部分老年代</text>
+<text x="844" y="253.9" font-size="14" fill="#646A73">Region</text>
+<rect x="40" y="336" width="336" height="118" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="362" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="352" y="366.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="376.3" font-size="18" fill="#1F2329" font-weight="bold">空闲 Region 不足</text>
+<text x="60" y="405.9" font-size="14" fill="#646A73">Humongous 占连续 Region</text>
+<text x="60" y="427.9" font-size="14" fill="#646A73">保留区默认 10%</text>
+<rect x="432" y="336" width="336" height="118" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="362" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="744" y="366.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="376.3" font-size="18" fill="#1F2329" font-weight="bold">疏散失败</text>
+<text x="452" y="405.9" font-size="14" fill="#646A73">日志标记</text>
+<text x="452" y="427.9" font-size="14" fill="#646A73">Evacuation Failure</text>
+<rect x="824" y="336" width="336" height="118" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="362" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="366.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">6</text>
+<text x="844" y="376.3" font-size="18" fill="#1F2329" font-weight="bold">Full GC</text>
+<text x="844" y="405.9" font-size="14" fill="#646A73">Pause Full</text>
+<text x="844" y="427.9" font-size="14" fill="#646A73">整堆压缩，可能很慢</text>
+<polyline points="382,221 416,221" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,215 426,221 416,227" fill="#8F959E"/>
+<polyline points="774,221 808,221" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,215 818,221 808,227" fill="#8F959E"/>
+<polyline points="992,284 992,308 208,308 208,322" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,322 208,332 214,322" fill="#8F959E"/>
+<polyline points="382,395 416,395" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,389 426,395 416,401" fill="#8F959E"/>
+<polyline points="774,395 808,395" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,389 818,395 808,401" fill="#8F959E"/>
+<polyline points="40,156 40,148 1160,148 1160,156" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="558.8" y="138" width="82.4" height="20" fill="#FAFBFD"/>
+<text x="600" y="152.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">正常循环</text>
+<polyline points="40,330 40,322 1160,322 1160,330" fill="none" stroke="#F98E8B" stroke-width="1.5"/>
+<rect x="558.8" y="312" width="82.4" height="20" fill="#FAFBFD"/>
+<text x="600" y="326.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">滑坡路径</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：Oracle JDK 21 G1 文档与 G1 调优指南、JDK 21 java 命令文档</text>
+</svg>

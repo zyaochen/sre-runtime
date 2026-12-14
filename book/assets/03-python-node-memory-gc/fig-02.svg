@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 530" width="1200" height="530">
+<rect x="0" y="0" width="1200" height="530" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器越大，Node 默认堆上限占比越低</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 位 Linux、未设 --max-old-space-size；Node 把 cgroup 限额当物理内存交给 V8，取一半并夹在 256 MiB 与 2048 MiB 之间，≥15 GiB 时封顶翻倍</text>
+<rect x="40" y="128" width="1120" height="338" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="424" width="1118" height="41" rx="11" fill="#FEF1F1"/>
+<rect x="41" y="424" width="11" height="11" fill="#FEF1F1"/>
+<rect x="1148" y="424" width="11" height="11" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="424" x2="1159" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="424" x2="1159" y2="424" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="338" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">容器 memory.max</text>
+<text x="534.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">默认 Old Space 上限</text>
+<text x="758.7" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">占限额</text>
+<text x="861.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">说明</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">512 MiB</text>
+<text x="534.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">256 MiB</text>
+<text x="758.7" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">50%</text>
+<text x="861.9" y="197.9" font-size="14" fill="#1F2329">下限 256 MiB</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">1024 MiB</text>
+<text x="534.8" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">512 MiB</text>
+<text x="758.7" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">50%</text>
+<text x="861.9" y="239.9" font-size="14" fill="#1F2329">按一半</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">2048 MiB</text>
+<text x="534.8" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">1024 MiB</text>
+<text x="758.7" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">50%</text>
+<text x="861.9" y="281.9" font-size="14" fill="#1F2329">按一半</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">4096 MiB</text>
+<text x="534.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">2048 MiB</text>
+<text x="758.7" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">50%</text>
+<text x="861.9" y="323.9" font-size="14" fill="#1F2329">刚好到封顶</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">8192 MiB</text>
+<text x="534.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">2048 MiB</text>
+<text x="758.7" y="365.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">25%</text>
+<text x="861.9" y="365.9" font-size="14" fill="#1F2329">封顶 2048 MiB</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">16384 MiB</text>
+<text x="534.8" y="407.9" font-size="14" fill="#1F2329" text-anchor="middle">4096 MiB</text>
+<text x="758.7" y="407.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">25%</text>
+<text x="861.9" y="407.9" font-size="14" fill="#1F2329">≥15 GiB 封顶翻倍</text>
+<text x="58" y="449.9" font-size="14" fill="#D83931" font-weight="bold">2048 MiB，读不到 cgroup v2</text>
+<text x="534.8" y="449.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">4096 MiB</text>
+<text x="758.7" y="449.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">200%</text>
+<text x="861.9" y="449.9" font-size="14" fill="#D83931" font-weight="bold">按宿主 64 GiB 算（推断）</text>
+<text x="40" y="506" font-size="12" fill="#646A73" data-role="source">来源：Node.js src/api/environment.cc、Node v26.x 内置 V8 的 heap.cc；本篇 python3 calc/03.py 的 node_default_old_space()</text>
+</svg>

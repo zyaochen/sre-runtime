@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 538" width="1200" height="538">
+<rect x="0" y="0" width="1200" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Time 10 s、服务端静默，第 40 s 断开</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">服务端 MinTime 5 分钟，计数超过 2 次即断开；第一个 ping 只清零</text>
+<line x1="320" y1="186" x2="320" y2="474" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="220" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="320" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="320" y="172" font-size="12" fill="#646A73" text-anchor="middle">Time 10 s</text>
+<line x1="880" y1="186" x2="880" y2="474" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="780" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="880" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">服务端</text>
+<text x="880" y="172" font-size="12" fill="#646A73" text-anchor="middle">MinTime 5 分钟</text>
+<text x="330" y="220.6" font-size="13" fill="#1F2329">10 s PING：清零</text>
+<polyline points="320,229 868,229" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,223 878,229 868,235" fill="#8F959E"/>
+<text x="330" y="261.6" font-size="13" fill="#1F2329">20 s PING：违规 1</text>
+<polyline points="320,270 868,270" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,264 878,270 868,276" fill="#8F959E"/>
+<text x="330" y="302.6" font-size="13" fill="#1F2329">30 s PING：违规 2</text>
+<polyline points="320,311 868,311" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,305 878,311 868,317" fill="#8F959E"/>
+<text x="330" y="343.6" font-size="13" fill="#1F2329">40 s PING：违规 3</text>
+<polyline points="320,352 868,352" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,346 878,352 868,358" fill="#8F959E"/>
+<text x="870" y="384.6" font-size="13" fill="#1F2329" text-anchor="end">GOAWAY too_many_pings</text>
+<polyline points="880,393 332,393" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="332,387 322,393 332,399" fill="#8F959E"/>
+<text x="330" y="425.6" font-size="13" fill="#1F2329">Time 翻倍为 20 s</text>
+<polyline points="320,434 346,434 346,452 334,452" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="334,446 324,452 334,458" fill="#8F959E"/>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：grpc-go http2_server.go handlePing 与 python3 calc/09.py</text>
+</svg>

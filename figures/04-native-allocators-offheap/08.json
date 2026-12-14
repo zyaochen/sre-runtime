@@ -1,0 +1,14 @@
+{
+ "type": "line",
+ "title": "dirty_decay_ms 决定空闲页还能留多久",
+ "subtitle": "jemalloc 按 smootherstep 曲线清除 dirty 页；纵轴是释放后仍驻留的比例",
+ "source": "来源：jemalloc(3)、jemalloc smoothstep.h 与本文算例 python3 calc/04.py 的 decay_curve()",
+ "x": {"labels": ["0 s", "5 s", "10 s", "15 s", "20 s", "25 s", "30 s"], "title": "释放后经过的时间"},
+ "y": {"title": "仍驻留的 dirty 页", "min": 0, "max": 100, "unit": "%"},
+ "series": [
+  {"name": "1000 ms", "values": [100, 0, 0, 0, 0, 0, 0], "tone": "base"},
+  {"name": "10000 ms（默认）", "values": [100, 50, 0, 0, 0, 0, 0], "tone": "main"},
+  {"name": "30000 ms", "values": [100, 96.5, 79, 50, 21, 3.5, 0], "tone": "contrast"}
+ ],
+ "notes": [{"series": 2, "index": 2, "text": "79%"}]
+}

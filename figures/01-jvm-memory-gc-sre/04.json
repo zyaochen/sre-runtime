@@ -1,0 +1,19 @@
+{
+ "type": "flow",
+ "title": "G1 的秒级停顿多由疏散失败滑向 Full GC",
+ "subtitle": "前三步是正常循环；空闲 Region 不够复制存活对象时，回收从增量变成整堆压缩",
+ "source": "来源：Oracle JDK 21 G1 文档与 G1 调优指南、JDK 21 java 命令文档",
+ "numbered": true,
+ "steps": [
+  {"title": "Young GC", "lines": ["Eden 满后复制存活对象", "停顿目标默认 200 ms"], "tone": "base"},
+  {"title": "并发标记", "lines": ["老年代占用越过 IHOP", "与业务线程并发"], "tone": "base"},
+  {"title": "Mixed GC", "lines": ["顺带回收部分老年代", "Region"], "tone": "base"},
+  {"title": "空闲 Region 不足", "lines": ["Humongous 占连续 Region", "保留区默认 10%"], "tone": "contrast"},
+  {"title": "疏散失败", "lines": ["日志标记", "Evacuation Failure"], "tone": "risk"},
+  {"title": "Full GC", "lines": ["Pause Full", "整堆压缩，可能很慢"], "tone": "risk", "emph": true}
+ ],
+ "groups": [
+  {"from": 0, "to": 2, "label": "正常循环"},
+  {"from": 3, "to": 5, "label": "滑坡路径", "tone": "risk"}
+ ]
+}

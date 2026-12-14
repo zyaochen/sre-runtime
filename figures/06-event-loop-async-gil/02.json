@@ -1,0 +1,12 @@
+{
+ "type": "line",
+ "title": "1% 的长任务越长，P99 涨得比均值快",
+ "subtitle": "示意：单事件循环 500 req/s，99% 请求在循环上跑 1 ms，1% 跑 T ms；均值为 P-K 公式的排队时间，P99 为普通请求响应时间（Lindley 递推模拟，种子 6）",
+ "source": "来源：Pollaczek-Khinchine 公式、Lindley 方程；本篇 python3 calc/06.py 的 pk_mixed_blocking() 与 lindley_p99()",
+ "x": {"labels": ["无长任务", "T=10 ms", "T=20 ms", "T=50 ms", "T=80 ms"], "title": "1% 长任务的同步耗时"},
+ "y": {"title": "毫秒", "unit": " ms", "min": 0, "max": 700},
+ "series": [
+  {"name": "普通请求 P99 响应", "values": [4.3, 11.8, 30.8, 160.6, 666.5], "tone": "risk", "labels": true},
+  {"name": "平均排队 Wq", "values": [0.5, 1.1, 3.1, 25.5, 154.7], "tone": "main", "labels": true}
+ ]
+}

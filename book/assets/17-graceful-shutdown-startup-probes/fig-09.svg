@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 535" width="1200" height="535">
+<rect x="0" y="0" width="1200" height="535" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">发版期 502 先按出现时刻分到启动侧或停机侧，再查五类原因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">把错误时间戳与 Pod 事件（Killing、Started、Readiness 变化）对齐后沿树往下走</text>
+<rect x="100" y="286.2" width="240" height="62" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220" y="311.1" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">发版或缩容时出现 502 /</text>
+<text x="220" y="333.1" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">503</text>
+<polyline points="340,317.2 420,317.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,228.5 420,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,228.5 500,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="208.5" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="233.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">旧 Pod 终止期</text>
+<polyline points="700,228.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">SIGTERM 后立即关监听</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">connection refused</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">进程收不到 SIGTERM</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">shell 形式启动，等满 30 s 被 SIGKILL</text>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">keep-alive 连接复用</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">同一客户端持续命中旧 Pod</text>
+<polyline points="420,406 500,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="386" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="410.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">新 Pod 就绪后</text>
+<polyline points="700,406 780,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,370.5 780,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">冷启动吞吐不足</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">超时集中在就绪后的预热期</text>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">探针误判重启</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">RESTARTS 计数上升</text>
+<text x="40" y="511" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod termination 文档、GitLab 与 NRE Labs 公开复盘，本文整理</text>
+</svg>

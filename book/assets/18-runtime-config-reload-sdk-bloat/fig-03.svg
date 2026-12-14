@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次 50 ms 刷盘停顿，150 个请求超出 20 ms 预算</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：5,000 req/s，200 个工作线程，每个请求写一行日志；横轴为停顿开始后的毫秒数</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">阻塞</text>
+<rect x="121.6" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="143.6" y="141" font-size="13" fill="#646A73">越界</text>
+<line x1="773.7" y1="186" x2="773.7" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="773.7" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">线程池耗尽</text>
+<line x1="931.5" y1="186" x2="931.5" y2="366" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="931.5" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">停顿结束</text>
+<text x="128.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">持锁线程</text>
+<rect x="143.2" y="192" width="787.3" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="536.9" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">write() 卡 50 ms</text>
+<text x="128.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">工作线程</text>
+<rect x="143.2" y="236" width="629.5" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="457.9" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">逐个阻塞在锁上</text>
+<rect x="774.7" y="236" width="155.9" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="852.6" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">200 个耗尽</text>
+<text x="128.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">超预算到达</text>
+<rect x="143.2" y="280" width="471.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="379" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">150 个，等待超 20 ms</text>
+<text x="128.2" y="346" font-size="14" fill="#1F2329" text-anchor="end">预算内到达</text>
+<rect x="616.8" y="324" width="313.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="773.7" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">100 个</text>
+<polyline points="142.2,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="142.2" y1="372" x2="142.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="142.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="457.9" y1="372" x2="457.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="457.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="615.8" y1="372" x2="615.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="615.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="773.7" y1="372" x2="773.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="773.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="931.5" y1="372" x2="931.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="931.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/18.py 的 stall_window()</text>
+</svg>

@@ -1,0 +1,12 @@
+{
+ "type": "line",
+ "title": "存活堆过九成，GC 需求越过 50% 限流线",
+ "subtitle": "示意：GOMEMLIMIT 4096 MiB、非堆 128 MiB、GOGC=100、GOMAXPROCS=4；横轴是存活堆占软上限的比例",
+ "source": "来源：mgcpacer.go memoryLimitHeapGoal 与本篇 calc/02.py 算例 2",
+ "x": {"labels": ["40%", "50%", "70%", "80%", "90%", "92%", "93%"], "title": "存活堆 / GOMEMLIMIT"},
+ "y": {"title": "GC CPU", "unit": " 核", "min": 0},
+ "series": [
+  {"name": "GC 需求", "values": [0.12, 0.15, 0.37, 0.73, 2.88, 5.94, 12.2], "tone": "risk", "labels": true},
+  {"name": "限流上限", "values": [2, 2, 2, 2, 2, 2, 2], "tone": "base"}
+ ]
+}

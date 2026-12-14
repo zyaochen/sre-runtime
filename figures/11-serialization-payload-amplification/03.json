@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "50 个 10 MiB JSON 并发，4 GiB 容器超出 516 MiB",
+ "subtitle": "M_peak = g × (M_base + N × S × (1 + k))；S = 10 MiB，N = 50，M_base = 512 MiB（示意）",
+ "source": "来源：calc/11.py 的 json_heap_budget()，k 为实测",
+ "columns": ["运行时与目标类型", "每请求 F", "g", "合计需要", "并发上限 N_max"],
+ "rows": [
+  ["Python json.loads", "82 MiB", "1", {"text": "4612 MiB", "tone": "risk", "bold": true}, "43"],
+  ["Go 解码到 any", "59 MiB", "2", {"text": "6924 MiB", "tone": "risk"}, "26"],
+  ["Go 解码到结构体", "24 MiB", "2", "3424 MiB", "64"],
+  ["Node JSON.parse", "29 MiB", "1", "1962 MiB", "123"]
+ ],
+ "highlight_row": 0,
+ "tone": "risk"
+}

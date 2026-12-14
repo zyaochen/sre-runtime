@@ -1,0 +1,12 @@
+{
+ "type": "layers",
+ "title": "解压炸弹要在四层分别设上限",
+ "subtitle": "自上而下是字节进入进程的顺序；每层只挡得住自己看得见的那种放大",
+ "source": "来源：Go net/http、urllib3 GHSA-gm62-xv2j-4w53、grpc-go / grpc-java 源码、Node zlib、body-parser、jackson-core 2.19 源码",
+ "layers": [
+  {"name": "线上字节", "note": "压缩态", "tone": "base", "items": [{"label": "MaxBytesReader", "sub": "Go net/http"}, {"label": "Content-Length 预检", "sub": "网关 / 代理"}]},
+  {"name": "编码链", "note": "层数", "items": [{"label": "最多 5 层", "sub": "urllib3 2.6.0 起"}, {"label": "只认白名单编码", "sub": "gzip、zstd、br"}]},
+  {"name": "解压后字节", "note": "关键一层", "items": [{"label": "4 MiB 解压后上限", "sub": "gRPC 默认", "emph": true, "tone": "risk"}, {"label": "maxOutputLength", "sub": "Node zlib"}, {"label": "limit 100kb", "sub": "body-parser，解压后计"}]},
+  {"name": "解析约束", "note": "结构", "tone": "base", "items": [{"label": "嵌套 1000 层", "sub": "Jackson 默认"}, {"label": "单个字符串 2000 万", "sub": "Jackson 默认"}, {"label": "流式消费", "sub": "不建整棵树"}]}
+ ]
+}

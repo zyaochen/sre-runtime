@@ -1,0 +1,42 @@
+{
+ "type": "table",
+ "title": "常用客户端的每主机默认上限只有 2 到 5",
+ "subtitle": "默认值取自各项目文档与源码；OkHttp 的请求上限只管异步调用",
+ "source": "来源：Go net/http 文档、OkHttp Dispatcher.kt / ConnectionPool.kt、HttpClient 5 源码",
+ "columns": [
+  "客户端",
+  "每主机上限",
+  "全局上限",
+  "空闲回收"
+ ],
+ "rows": [
+  [
+   "Go net/http",
+   {
+    "text": "空闲 2 条，总数不限",
+    "tone": "risk",
+    "bold": true
+   },
+   "空闲 100 条",
+   "90 s"
+  ],
+  [
+   "OkHttp",
+   {
+    "text": "异步请求 5 个",
+    "tone": "contrast"
+   },
+   "异步请求 64 个",
+   "5 条空闲，5 分钟"
+  ],
+  [
+   "Apache HttpClient 5",
+   {
+    "text": "5 条连接",
+    "tone": "contrast"
+   },
+   "25 条连接",
+   "—"
+  ]
+ ]
+}

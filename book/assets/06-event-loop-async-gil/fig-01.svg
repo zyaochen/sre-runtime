@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一段同步代码卡住同一执行者上的全部请求</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从左到右：阻塞从哪来 → 被占住的执行者 → 先看到的指标 → 共同结果；虚线表示泄漏不卡延迟，先吃内存</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">阻塞来源</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">执行者</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">先看到</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">结果</text>
+<polyline points="252,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
+<polyline points="252,275.5 330,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,269.5 340,275.5 330,281.5" fill="#8F959E"/>
+<polyline points="252,360.5 330,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,354.5 340,360.5 330,366.5" fill="#8F959E"/>
+<polyline points="252,445.5 330,445.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,439.5 340,445.5 330,451.5" fill="#8F959E"/>
+<polyline points="556,190.5 634,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,184.5 644,190.5 634,196.5" fill="#8F959E"/>
+<polyline points="556,275.5 634,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,269.5 644,275.5 634,281.5" fill="#8F959E"/>
+<polyline points="556,360.5 634,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,354.5 644,360.5 634,366.5" fill="#8F959E"/>
+<polyline points="556,445.5 634,445.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="634,439.5 644,445.5 634,451.5" fill="#8F959E"/>
+<polyline points="860,190.5 901,190.5 901,275.5 938,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,269.5 948,275.5 938,281.5" fill="#8F959E"/>
+<polyline points="860,275.5 938,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,269.5 948,275.5 938,281.5" fill="#8F959E"/>
+<polyline points="860,360.5 901,360.5 901,275.5 938,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,269.5 948,275.5 938,281.5" fill="#8F959E"/>
+<polyline points="860,445.5 938,445.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="938,439.5 948,445.5 938,451.5" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">同步 CPU</text>
+<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">大 JSON、加密、正则</text>
+<rect x="40" y="243" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">fs 与 lookup</text>
+<text x="144" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">看似异步的调用</text>
+<rect x="40" y="328" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU 线程</text>
+<text x="144" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">持有 GIL 不放</text>
+<rect x="40" y="413" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无人接收</text>
+<text x="144" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">channel 与 ctx</text>
+<rect x="344" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">事件循环</text>
+<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">单线程</text>
+<rect x="344" y="243" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">libuv 线程池</text>
+<text x="448" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">默认 4 线程</text>
+<rect x="344" y="328" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GIL</text>
+<text x="448" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">5 ms 切换间隔</text>
+<rect x="344" y="413" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">goroutine</text>
+<text x="448" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">永久阻塞</text>
+<rect x="648" y="158" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Loop Lag</text>
+<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">回调迟到</text>
+<rect x="648" y="243" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">池内排队</text>
+<text x="752" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">无现成指标</text>
+<rect x="648" y="328" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">I/O 变慢</text>
+<text x="752" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">等回 GIL</text>
+<rect x="648" y="413" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">协程数只涨</text>
+<text x="752" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">RSS 跟着涨</text>
+<rect x="952" y="243" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全接口 P99</text>
+<text x="1056" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">一起变差</text>
+<rect x="952" y="413" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OOMKilled</text>
+<text x="1056" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">或调度变慢</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Node.js《Don't Block the Event Loop》、libuv 线程池文档、CPython ceval_gil.c、Go 博客 Pipelines and cancellation</text>
+</svg>

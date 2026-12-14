@@ -1,0 +1,22 @@
+{
+ "type": "tree",
+ "title": "转储写进内存盘，18 GiB 的容器冲到 34.5 GiB",
+ "subtitle": "示意：limit 20 GiB，转储目录是 medium: Memory 的 emptyDir；kubelet 把 tmpfs 卷计入容器内存",
+ "source": "来源：Kubernetes Ephemeral Storage 文档与本文算例 tmpfs_oom()，python3 calc/19.py",
+ "root": {
+  "label": "转储峰值 34.5 GiB",
+  "sub": "超出 limit 20 GiB 共 14.5 GiB",
+  "tone": "risk",
+  "children": [
+   {
+    "label": "转储前 18 GiB",
+    "tone": "base",
+    "children": [
+     {"label": "Java 堆", "sub": "16 GiB"},
+     {"label": "非堆", "sub": "2 GiB（示意）"}
+    ]
+   },
+   {"label": "hprof 文件 16.5 GiB", "sub": "写在 tmpfs 上", "tone": "risk", "emph": true}
+  ]
+ }
+}

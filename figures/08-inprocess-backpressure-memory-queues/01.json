@@ -1,0 +1,83 @@
+{
+ "type": "layers",
+ "title": "进程内三处囤积内存：队列、缓冲与对象池",
+ "subtitle": "自上而下是数据方向；红色是没有上限、会随慢消费者一直长的部分",
+ "source": "来源：Reactive Streams 规范、Go sync.Pool 源码、Netty 源码与本文整理",
+ "arrows": true,
+ "layers": [
+  {
+   "name": "生产方",
+   "items": [
+    "请求处理线程",
+    "日志调用",
+    "指标打点"
+   ]
+  },
+  {
+   "name": "队列",
+   "items": [
+    {
+     "label": "有界队列",
+     "sub": "满时阻塞或丢弃"
+    },
+    {
+     "label": "无界队列",
+     "sub": "多 5% 就一直长",
+     "tone": "risk",
+     "emph": true
+    },
+    {
+     "label": "channel / 邮箱",
+     "sub": "容量写在声明里"
+    }
+   ]
+  },
+  {
+   "name": "缓冲与批",
+   "items": [
+    {
+     "label": "批写缓冲",
+     "sub": "凑批再落库"
+    },
+    {
+     "label": "生产者缓冲",
+     "sub": "Kafka 默认 32 MiB"
+    },
+    {
+     "label": "代理缓冲",
+     "sub": "Nginx 请求体"
+    }
+   ]
+  },
+  {
+   "name": "对象池",
+   "items": [
+    {
+     "label": "sync.Pool",
+     "sub": "大缓冲被钉住",
+     "tone": "risk"
+    },
+    {
+     "label": "池化分配器",
+     "sub": "Netty chunk 常驻"
+    }
+   ]
+  },
+  {
+   "name": "消费方",
+   "items": [
+    "写库",
+    "写盘",
+    "发网络"
+   ]
+  }
+ ],
+ "side": {
+  "title": "背压",
+  "items": [
+   "满了阻塞上游",
+   "或丢弃并计数",
+   "或直接拒绝"
+  ]
+ }
+}

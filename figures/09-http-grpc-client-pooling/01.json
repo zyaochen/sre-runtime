@@ -1,0 +1,76 @@
+{
+ "type": "tree",
+ "title": "长尾与失衡多出在连接层，不在请求本身",
+ "subtitle": "客户端到下游之间的四类连接层问题，每类下方标注对应章节",
+ "source": "来源：本文第 1–4 章机制梳理",
+ "root": {
+  "label": "客户端连接层",
+  "tone": "base",
+  "children": [
+   {
+    "label": "连接池大小",
+    "sub": "第 1 章",
+    "tone": "main",
+    "children": [
+     {
+      "label": "池太小排队",
+      "sub": "调用方超时"
+     },
+     {
+      "label": "空闲上限小",
+      "sub": "TIME_WAIT 堆积"
+     },
+     {
+      "label": "池不封顶",
+      "sub": "服务端 fd 翻倍"
+     }
+    ]
+   },
+   {
+    "label": "长连接失衡",
+    "sub": "第 2 章",
+    "tone": "contrast",
+    "children": [
+     {
+      "label": "L4 只分连接",
+      "sub": "新实例无请求"
+     },
+     {
+      "label": "连接数太少",
+      "sub": "随机偏差"
+     }
+    ]
+   },
+   {
+    "label": "单连接上限",
+    "sub": "第 3 章",
+    "tone": "extra",
+    "children": [
+     {
+      "label": "流控窗口",
+      "sub": "窗口 / RTT"
+     },
+     {
+      "label": "TCP 队头阻塞",
+      "sub": "丢包挡住全部流"
+     }
+    ]
+   },
+   {
+    "label": "保活执法",
+    "sub": "第 4 章",
+    "tone": "risk",
+    "children": [
+     {
+      "label": "ping 过密",
+      "sub": "GOAWAY 断流"
+     },
+     {
+      "label": "代理空闲断开",
+      "sub": "间隔要更短"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "PDB 只拦驱逐，拦不住崩溃、删除和滚动发布",
+ "subtitle": "副本组里各种让副本下线的路径，与 PodDisruptionBudget 的关系",
+ "source": "来源：Kubernetes Disruptions 文档、descheduler README；看门狗自退一行为本文推断",
+ "columns": ["下线路径", "PDB 能否拦住", "是否计入预算", "防共振靠什么"],
+ "rows": [
+  ["节点排空 · 驱逐 API", {"text": "能", "tone": "good"}, "计入", "PDB 本身"],
+  ["descheduler 按寿命驱逐", {"text": "能", "tone": "good"}, "计入", "PDB 加寿命抖动"],
+  ["OOM · 崩溃 · 看门狗自退", {"text": "不能", "tone": "risk"}, "计入", "寿命错开与组级刹车"],
+  ["直接删 Pod 或 Deployment", {"text": "不能", "tone": "risk"}, "绕过检查", "重启令牌"],
+  ["Deployment 滚动发布", {"text": "不受限", "tone": "risk"}, "计入", "maxUnavailable"]
+ ]
+}

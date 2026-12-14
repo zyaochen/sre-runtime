@@ -1,0 +1,45 @@
+{
+ "type": "table",
+ "title": "同一个改动在四种解码器上结果不同",
+ "subtitle": "默认配置下，老代码读新数据（新增）或新代码读老数据（删除）时的行为",
+ "source": "来源：Protocol Buffers 语言指南与 Enum Behavior、jackson-databind 2.19 源码与 Wiki、Go encoding/json、Avro 1.12.0 规范；Jackson 删除字段一格为推断",
+ "columns": [
+  "改动",
+  "Protobuf 二进制",
+  "Jackson 2.x 默认",
+  "Go encoding/json 默认",
+  "Avro（读方带默认值）"
+ ],
+ "rows": [
+  [
+   "新增字段",
+   "老代码忽略，proto3 保留未知字段",
+   {
+    "text": "老代码抛异常",
+    "tone": "risk"
+   },
+   "忽略未知键",
+   "读方忽略多出的字段"
+  ],
+  [
+   "删除字段",
+   "安全，字段号放进 reserved",
+   {
+    "text": "新代码读老数据抛异常（推断）",
+    "tone": "risk"
+   },
+   "忽略未知键",
+   "缺的字段补默认值"
+  ],
+  [
+   "新增枚举值",
+   "开放枚举存整数，封闭枚举返回默认值",
+   {
+    "text": "抛异常",
+    "tone": "risk"
+   },
+   "无内置枚举，由业务代码校验",
+   "用读方枚举默认值"
+  ]
+ ]
+}

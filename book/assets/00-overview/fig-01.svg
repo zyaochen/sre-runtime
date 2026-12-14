@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 780" width="1200" height="780">
+<rect x="0" y="0" width="1200" height="780" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">设施与库都健康时，故障常藏在应用进程内部</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上是全书六个阶段，覆盖内存回收、进程内并发、客户端协议、异步工作流与启停诊断；右侧为四条主线维度</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">索引</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">21–22 · 2 篇</text>
+<rect x="217.6" y="144" width="360.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="397.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">清单与案例库</text>
+<text x="397.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">273 项 / 59 个公开案例</text>
+<rect x="590" y="144" width="360.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="770.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">运行时算术速查</text>
+<text x="770.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">39 子命令 / arith.py</text>
+<rect x="40" y="228" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">韧性与诊断</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">17–20 · 4 篇</text>
+<rect x="217.6" y="244" width="177.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="306.3" y="267" font-size="14" fill="#1F2329" text-anchor="middle">优雅启停与探针</text>
+<text x="306.3" y="287" font-size="12" fill="#646A73" text-anchor="middle">预热 / PID 1 / 排空窗</text>
+<rect x="407.1" y="244" width="170.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="492.1" y="267" font-size="14" fill="#1F2329" text-anchor="middle">热配置与依赖</text>
+<text x="492.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">原子切换 / 日志阻塞</text>
+<rect x="589.2" y="244" width="191.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="685.1" y="267" font-size="14" fill="#1F2329" text-anchor="middle">活体取证诊断</text>
+<text x="685.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">JFR / pprof / 转储预算</text>
+<rect x="793.1" y="244" width="157.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="871.7" y="267" font-size="14" fill="#1F2329" text-anchor="middle">自保与防共振</text>
+<text x="871.7" y="287" font-size="12" fill="#646A73" text-anchor="middle">看门狗 / 随机寿命</text>
+<rect x="40" y="328" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">异步与工作流</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">13–16 · 4 篇</text>
+<rect x="217.6" y="344" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="304.7" y="367" font-size="14" fill="#1F2329" text-anchor="middle">消费端反压</text>
+<text x="304.7" y="387" font-size="12" fill="#646A73" text-anchor="middle">再均衡 / 毒丸 / DLQ</text>
+<rect x="403.8" y="344" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="490.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">任务队列幂等</text>
+<text x="490.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">租约续期 / 惊群散列</text>
+<rect x="590" y="344" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="677.1" y="367" font-size="14" fill="#1F2329" text-anchor="middle">Durable 工作流</text>
+<text x="677.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">确定性重放 / 续新</text>
+<rect x="776.2" y="344" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="863.3" y="367" font-size="14" fill="#1F2329" text-anchor="middle">Schema 演进</text>
+<text x="863.3" y="387" font-size="12" fill="#646A73" text-anchor="middle">前后向兼容 / 混跑</text>
+<rect x="40" y="428" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">客户端与协议</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">09–12 · 4 篇</text>
+<rect x="217.6" y="444" width="169.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="302.2" y="467" font-size="14" fill="#1F2329" text-anchor="middle">HTTP/2 与 gRPC</text>
+<text x="302.2" y="487" font-size="12" fill="#646A73" text-anchor="middle">长连接粘滞 / 窗口</text>
+<rect x="398.8" y="444" width="192.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="495.1" y="467" font-size="14" fill="#1F2329" text-anchor="middle">DNS / TLS / 保活</text>
+<text x="495.1" y="487" font-size="12" fill="#646A73" text-anchor="middle">TTL / ndots / 半开连接</text>
+<rect x="603.4" y="444" width="177.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="692" y="467" font-size="14" fill="#1F2329" text-anchor="middle">序列化与压缩</text>
+<text x="692" y="487" font-size="12" fill="#646A73" text-anchor="middle">DOM 放大 / 解压炸弹</text>
+<rect x="792.6" y="444" width="157.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="871.5" y="467" font-size="14" fill="#1F2329" text-anchor="middle">正则与解析器</text>
+<text x="871.5" y="487" font-size="12" fill="#646A73" text-anchor="middle">ReDoS / 深度护栏</text>
+<rect x="40" y="528" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="568.8" font-size="18" fill="#646A73" font-weight="bold">并发与过载</text>
+<text x="60" y="590.2" font-size="12" fill="#646A73">05–08 · 4 篇</text>
+<rect x="217.6" y="544" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="304.7" y="567" font-size="14" fill="#1F2329" text-anchor="middle">线程池与舱壁</text>
+<text x="304.7" y="587" font-size="12" fill="#646A73" text-anchor="middle">无界队列 / 饥饿死锁</text>
+<rect x="403.8" y="544" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="490.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">事件循环与 GIL</text>
+<text x="490.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">Loop Lag / 协程泄漏</text>
+<rect x="590" y="544" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="677.1" y="567" font-size="14" fill="#1F2329" text-anchor="middle">锁争用与死锁</text>
+<text x="677.1" y="587" font-size="12" fill="#646A73" text-anchor="middle">USL 拐点 / 伪共享</text>
+<rect x="776.2" y="544" width="174.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="863.3" y="567" font-size="14" fill="#1F2329" text-anchor="middle">进程内队列背压</text>
+<text x="863.3" y="587" font-size="12" fill="#646A73" text-anchor="middle">有界队列 / 对象池</text>
+<rect x="40" y="628" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="668.8" font-size="18" fill="#245BDB" font-weight="bold">内存与回收</text>
+<text x="60" y="690.2" font-size="12" fill="#646A73">01–04 · 4 篇</text>
+<rect x="217.6" y="644" width="157.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="296.3" y="667" font-size="14" fill="#1F2329" text-anchor="middle">JVM 内存与 GC</text>
+<text x="296.3" y="687" font-size="12" fill="#646A73" text-anchor="middle">G1 / ZGC / 非堆对齐</text>
+<rect x="387" y="644" width="211.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="492.8" y="667" font-size="14" fill="#1F2329" text-anchor="middle">Go 运行时</text>
+<text x="492.8" y="687" font-size="12" fill="#646A73" text-anchor="middle">GOGC / GOMEMLIMIT / GMP</text>
+<rect x="610.6" y="644" width="158.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="689.9" y="667" font-size="14" fill="#1F2329" text-anchor="middle">Python 与 V8</text>
+<text x="689.9" y="687" font-size="12" fill="#646A73" text-anchor="middle">COW / 分代堆 / 堆外</text>
+<rect x="781.1" y="644" width="169.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="865.8" y="667" font-size="14" fill="#1F2329" text-anchor="middle">原生分配器</text>
+<text x="865.8" y="687" font-size="12" fill="#646A73" text-anchor="middle">glibc / jemalloc / RSS</text>
+<rect x="978.4" y="128" width="181.6" height="588" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">内存与回收</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">并发与调度</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">连接与协议</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">执行与幂等</text>
+<text x="40" y="756" font-size="12" fill="#646A73" data-role="source">来源：SRE-Runtime 全书 22 篇结构整理</text>
+</svg>

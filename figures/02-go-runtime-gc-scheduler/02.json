@@ -1,0 +1,14 @@
+{
+ "type": "flow",
+ "title": "一轮 GC 只有两段短 STW，代价主要落在并发标记",
+ "subtitle": "gctrace 的 clock 三段依次对应前三步；橙色是写屏障打开、请求与回收抢 CPU 的阶段",
+ "source": "来源：runtime 包文档 gctrace 说明、Go GC 指南 Latency 一节、Getting to Go",
+ "numbered": true,
+ "steps": [
+  {"title": "清扫终止", "lines": ["停住所有 goroutine", "打开写屏障"], "metric": "STW", "tone": "base"},
+  {"title": "并发标记", "lines": ["后台标记占 25% CPU", "分配快者被拉去 Assist"], "metric": "并发", "tone": "contrast", "emph": true},
+  {"title": "标记终止", "lines": ["收尾并关闭写屏障", "算出下一轮目标堆"], "metric": "STW", "tone": "base"},
+  {"title": "并发清扫", "lines": ["分配时顺带回收", "后台归还物理页"], "metric": "并发", "tone": "good"}
+ ],
+ "labels": ["", "标记完成", ""]
+}

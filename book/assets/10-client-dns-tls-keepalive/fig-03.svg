@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一份 resolv.conf，三种解析器行为不同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 容器里最常见的三种客户端解析器；红色是会放大查询或改变结果的差异</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">行为</text>
+<text x="303.7" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">glibc（含 Go cgo）</text>
+<text x="609.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">Go 纯解析器</text>
+<text x="916" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">musl（Alpine）</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">多个 nameserver</text>
+<text x="303.7" y="204.3" font-size="14" fill="#1F2329">按顺序，超时再换</text>
+<text x="609.9" y="204.3" font-size="14" fill="#1F2329">按顺序，可 rotate</text>
+<text x="916" y="204.3" font-size="14" fill="#D83931" font-weight="bold">全部并行，取最快</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">A 与 AAAA</text>
+<text x="303.7" y="246.3" font-size="14" fill="#1F2329">并行，可设 single-request</text>
+<text x="609.9" y="246.3" font-size="14" fill="#1F2329">并行，可设 single-request</text>
+<text x="916" y="246.3" font-size="14" fill="#D83931" font-weight="bold">并行，不能串行</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">点数 ≥ ndots 未命中</text>
+<text x="303.7" y="288.3" font-size="14" fill="#1F2329">再试搜索域</text>
+<text x="609.9" y="288.3" font-size="14" fill="#1F2329">再试搜索域</text>
+<text x="916" y="288.3" font-size="14" fill="#D83931" font-weight="bold">不再试搜索域</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">search 很长时</text>
+<text x="303.7" y="330.3" font-size="14" fill="#1F2329">2.25 及以前限 6 个域</text>
+<text x="609.9" y="330.3" font-size="14" fill="#1F2329">跳过超过 254 字符的候选名</text>
+<text x="916" y="330.3" font-size="14" fill="#1F2329">超过 256 字符整行忽略</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：resolv.conf(5)、Go net 包文档与源码、musl wiki《Functional differences from glibc》</text>
+</svg>

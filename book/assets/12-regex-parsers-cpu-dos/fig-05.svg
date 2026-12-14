@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每秒 0.5 个慢请求，28 秒后正常流量开始排队</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16 个 worker；正常流量 100 req/s × 20 ms 需要 2 个；坏请求每个占 1 个 worker 30 s（示意）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">worker 数</text>
+<line x1="72.4" y1="452" x2="1020.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="1020.6" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="302" x2="1020.6" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="227" x2="1020.6" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="152" x2="1020.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="167.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="262" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="356.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="451.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="546.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="641.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="736.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">28</text>
+<text x="831" y="474" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="925.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">36</text>
+<text x="1020.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<text x="546.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 (s)</text>
+<polygon points="72.4,437 167.2,407 262,377 356.9,347 451.7,317 546.5,287 641.3,257 736.1,227 831,227 925.8,227 1020.6,227 1020.6,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,437 167.2,407 262,377 356.9,347 451.7,317 546.5,287 641.3,257 736.1,227 831,227 925.8,227 1020.6,227" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="437" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="167.2" cy="407" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="262" cy="377" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="356.9" cy="347" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="451.7" cy="317" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="546.5" cy="287" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="641.3" cy="257" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="736.1" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="831" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="925.8" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="1020.6" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,227 167.2,257 262,287 356.9,317 451.7,347 546.5,377 641.3,407 736.1,437 831,437 925.8,437 1020.6,437" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="167.2" cy="257" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="262" cy="287" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="356.9" cy="317" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="451.7" cy="347" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="546.5" cy="377" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="641.3" cy="407" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="736.1" cy="437" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="831" cy="437" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="925.8" cy="437" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="1020.6" cy="437" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,422 167.2,422 262,422 356.9,422 451.7,422 546.5,422 641.3,422 736.1,422 831,422 925.8,422 1020.6,422" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="167.2" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="262" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="356.9" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="451.7" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="546.5" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="641.3" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="736.1" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="831" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="925.8" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="1020.6" cy="422" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1032.6" y="231.5" font-size="13" fill="#D83931" font-weight="bold">坏请求占用</text>
+<text x="1032.6" y="426.5" font-size="13" fill="#646A73" font-weight="bold">正常流量需要</text>
+<text x="1032.6" y="446.5" font-size="13" fill="#245BDB" font-weight="bold">剩给正常流量</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/12.py 的 worker_pool_pinning()，Little 定律 L = λW</text>
+</svg>

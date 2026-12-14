@@ -1,0 +1,48 @@
+{
+ "type": "layers",
+ "title": "一次调用要过解析、握手、复用、回收四关",
+ "subtitle": "自上而下是一条客户端连接的生命周期；红色是本篇四类故障的落点",
+ "source": "来源：JDK、Go、Kubernetes 官方文档与源码，本文整理",
+ "arrows": true,
+ "layers": [
+  {
+   "name": "解析",
+   "items": [
+    {"label": "进程内缓存", "sub": "JVM 默认 30 s"},
+    {"label": "搜索域放大", "sub": "ndots:5 下 4 倍", "tone": "risk", "emph": true},
+    {"label": "集群 DNS", "sub": "CoreDNS cache 30"}
+   ]
+  },
+  {
+   "name": "建连握手",
+   "items": [
+    {"label": "TCP", "sub": "1 RTT"},
+    {"label": "TLS 1.3 完整握手", "sub": "再 1 RTT + 签名"},
+    {"label": "关 Keep-Alive", "sub": "每个请求都握手", "tone": "risk"}
+   ]
+  },
+  {
+   "name": "复用",
+   "items": [
+    {"label": "连接池", "sub": "忙连接不会空闲过期", "tone": "risk"},
+    {"label": "会话恢复", "sub": "省签名，不省 RTT"}
+   ]
+  },
+  {
+   "name": "回收",
+   "items": [
+    {"label": "池空闲回收", "sub": "要短于中间设备"},
+    {"label": "NAT 静默丢状态", "sub": "半开连接", "tone": "risk"},
+    {"label": "读超时", "sub": "缺了就挂到内核放弃"}
+   ]
+  }
+ ],
+ "side": {
+  "title": "两条式子",
+  "items": [
+   "跟随窗口 = DNS 缓存 + 连接寿命",
+   "池空闲 < 中间设备空闲",
+   "池空闲 < 服务端保活"
+  ]
+ }
+}

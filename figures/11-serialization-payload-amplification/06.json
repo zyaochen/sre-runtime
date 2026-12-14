@@ -1,0 +1,13 @@
+{
+ "type": "line",
+ "title": "实测：1 Gbps 上 JSON 过了 1 到 2 KiB 压缩才划算",
+ "subtitle": "少传的字节在链路上省下的时间，减去 gzip level 1 压缩加解压的耗时；正数为划算，单位 µs",
+ "source": "来源：本文 3.2 节实测（Apple M4 Pro，Python 3.9.6 zlib 1.2.12），calc/11.py 的 small_payload_threshold()",
+ "x": {"labels": ["107 B", "348 B", "574 B", "1048 B", "2107 B", "4109 B", "16420 B"], "title": "压缩前载荷"},
+ "y": {"title": "净节省", "unit": " µs"},
+ "series": [
+  {"name": "1 Gbps", "values": [-5.0, -4.4, -3.6, -0.9, 5.4, 17.6, 91.5], "tone": "main", "labels": true},
+  {"name": "10 Gbps", "values": [-5.0, -5.8, -6.3, -6.5, -6.9, -7.5, -11.6], "tone": "risk", "labels": true}
+ ],
+ "notes": [{"series": 0, "index": 4, "text": "过零点"}]
+}

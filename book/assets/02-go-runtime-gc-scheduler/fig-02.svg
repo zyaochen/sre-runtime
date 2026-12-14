@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一轮 GC 只有两段短 STW，代价主要落在并发标记</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">gctrace 的 clock 三段依次对应前三步；橙色是写屏障打开、请求与回收抢 CPU 的阶段</text>
+<rect x="40" y="156" width="223.8" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="239.8" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="239.8" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">清扫终止</text>
+<text x="60" y="233.1" font-size="26" fill="#646A73" font-weight="bold">STW</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">停住所有 goroutine</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">打开写屏障</text>
+<rect x="338.7" y="156" width="223.8" height="158" rx="12" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="step"/>
+<circle cx="538.6" cy="182" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="538.6" y="186.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="358.7" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">并发标记</text>
+<text x="358.7" y="233.1" font-size="26" fill="#D46B08" font-weight="bold">并发</text>
+<text x="358.7" y="265.9" font-size="14" fill="#646A73">后台标记占 25% CPU</text>
+<text x="358.7" y="287.9" font-size="14" fill="#646A73">分配快者被拉去 Assist</text>
+<rect x="637.4" y="156" width="223.8" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="837.3" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="837.3" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="657.4" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">标记终止</text>
+<text x="657.4" y="233.1" font-size="26" fill="#646A73" font-weight="bold">STW</text>
+<text x="657.4" y="265.9" font-size="14" fill="#646A73">收尾并关闭写屏障</text>
+<text x="657.4" y="287.9" font-size="14" fill="#646A73">算出下一轮目标堆</text>
+<rect x="936.2" y="156" width="223.8" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="182" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="186.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="956.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">并发清扫</text>
+<text x="956.2" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">并发</text>
+<text x="956.2" y="265.9" font-size="14" fill="#646A73">分配时顺带回收</text>
+<text x="956.2" y="287.9" font-size="14" fill="#646A73">后台归还物理页</text>
+<polyline points="269.8,235 322.7,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="322.7,229 332.7,235 322.7,241" fill="#8F959E"/>
+<polyline points="568.6,235 621.4,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="621.4,229 631.4,235 621.4,241" fill="#8F959E"/>
+<text x="600" y="226" font-size="12" fill="#646A73" text-anchor="middle">标记完成</text>
+<polyline points="867.3,235 920.2,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="920.2,229 930.2,235 920.2,241" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：runtime 包文档 gctrace 说明、Go GC 指南 Latency 一节、Getting to Go</text>
+</svg>

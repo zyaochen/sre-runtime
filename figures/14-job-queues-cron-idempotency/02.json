@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "四种队列的租约默认值从 30 s 到 1 h 不等",
+ "subtitle": "租约：任务被领走后、确认前对其他 Worker 不可见的时长；开源版 Sidekiq 没有这一层",
+ "source": "来源：AWS SQS Developer Guide 与 API Reference、Celery Redis 文档、BullMQ WorkerOptions、Sidekiq Reliability Wiki",
+ "columns": ["队列", "租约参数", "默认值", "续期方式", "租约到期或进程崩溃后"],
+ "rows": [
+  ["Amazon SQS", "可见性超时", "30 s，最长 12 h", "ChangeMessageVisibility 心跳", "消息重新可见，再次投递"],
+  ["Celery + Redis", "visibility_timeout", "1 h", "文档建议按最长任务调大", "重新投递；ETA 超过它会循环"],
+  ["BullMQ", "lockDuration", "30 s", "lockRenewTime 默认 15 s", "判为 stalled，移回等待"],
+  ["Sidekiq 开源版", "无", "—", "—", "BRPOP 取走，崩溃即丢失"]
+ ],
+ "highlight_row": 3,
+ "tone": "risk"
+}

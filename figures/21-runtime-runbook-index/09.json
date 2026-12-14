@@ -1,0 +1,30 @@
+{
+  "type": "cycle",
+  "title": "从公开事故到进程级演练的四步闭环",
+  "subtitle": "把第 3–4 章的 59 个公开案例转成团队可执行的容量基线与混沌演练",
+  "source": "来源：RT-21 第 6 章 Runbook 演练闭环",
+  "center": "进程韧性基线",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "挑案例定边界",
+      "sub": "选同语言与同架构案例",
+      "tone": "main"
+    },
+    {
+      "title": "算术定预期",
+      "sub": "arith.py 算出阈值与耗时",
+      "tone": "base"
+    },
+    {
+      "title": "单副本注入",
+      "sub": "在灰度环境复现症状",
+      "tone": "contrast"
+    },
+    {
+      "title": "回填清单门禁",
+      "sub": "写入告警卡片与 CI 检查",
+      "tone": "good"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">子任务慢到 200 ms，池被父任务占满的概率达 84%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16 线程池、父任务 100 req/s（示意）；并发父任务按泊松近似，柱高为任一时刻并发父任务 ≥ 16 的概率</text>
+<rect x="40" y="129.6" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="129.6" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="157.5" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="157.5" font-size="14" fill="#1F2329">一旦占满就不会自己恢复，概率再小也会撞上</text>
+<text x="149.8" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">子任务 50 ms</text>
+<rect x="163.8" y="199.6" width="996.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="163.8" y="199.6" width="4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="175.8" y="218.1" font-size="13" fill="#2EA121" font-weight="bold">0.0069%</text>
+<text x="253" y="218.1" font-size="13" fill="#646A73">· 平均 5 个父任务</text>
+<text x="149.8" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">子任务 100 ms</text>
+<rect x="163.8" y="241.6" width="996.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="163.8" y="241.6" width="45.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="217.3" y="260.1" font-size="13" fill="#646A73">4.87%</text>
+<text x="263.7" y="260.1" font-size="13" fill="#646A73">· 平均 10 个</text>
+<text x="149.8" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">子任务 150 ms</text>
+<rect x="163.8" y="283.6" width="996.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="163.8" y="283.6" width="402.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="574.7" y="302.1" font-size="13" fill="#D46B08" font-weight="bold">43.19%</text>
+<text x="642" y="302.1" font-size="13" fill="#646A73">· 平均 15 个</text>
+<text x="149.8" y="344.5" font-size="14" fill="#1F2329" text-anchor="end">子任务 200 ms</text>
+<rect x="163.8" y="325.6" width="996.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="163.8" y="325.6" width="786.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="958.7" y="344.1" font-size="13" fill="#D83931" font-weight="bold">84.35%</text>
+<text x="1026" y="344.1" font-size="13" fill="#646A73">· 平均 20 个</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/05.py 的 starvation_threshold()</text>
+</svg>

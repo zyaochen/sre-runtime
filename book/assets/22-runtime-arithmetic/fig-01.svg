@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">39 个子命令覆盖全书五个阶段，韧性与诊断占 12 个</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">全部封装在 tools/arith.py 中，仅依赖 Python 标准库，可直接纳入评审脚本</text>
+<text x="238.7" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">内存与回收（RT-01–04）</text>
+<rect x="252.7" y="140.8" width="907.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="252.7" y="140.8" width="399.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="660.4" y="159.3" font-size="13" fill="#245BDB" font-weight="bold">7 个</text>
+<text x="696.9" y="159.3" font-size="13" fill="#646A73">· jvmheap..decay</text>
+<text x="238.7" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">并发与过载（RT-05–08）</text>
+<rect x="252.7" y="182.8" width="907.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="252.7" y="182.8" width="342.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="603.3" y="201.3" font-size="13" fill="#646A73">6 个</text>
+<text x="634.8" y="201.3" font-size="13" fill="#646A73">· little..burst</text>
+<text x="238.7" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">客户端与协议（RT-09–12）</text>
+<rect x="252.7" y="224.8" width="907.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="252.7" y="224.8" width="285.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="546.2" y="243.3" font-size="13" fill="#646A73">5 个</text>
+<text x="577.7" y="243.3" font-size="13" fill="#646A73">· bdp..backtrack</text>
+<text x="238.7" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">异步与工作流（RT-13–16）</text>
+<rect x="252.7" y="266.8" width="907.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="252.7" y="266.8" width="513.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="774.6" y="285.3" font-size="13" fill="#646A73">9 个</text>
+<text x="806.1" y="285.3" font-size="13" fill="#646A73">· poll..skewbudget</text>
+<text x="238.7" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">韧性与诊断（RT-17–20）</text>
+<rect x="252.7" y="308.8" width="907.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="252.7" y="308.8" width="685.2" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="945.9" y="327.3" font-size="13" fill="#245BDB" font-weight="bold">12 个</text>
+<text x="992.3" y="327.3" font-size="13" fill="#646A73">· shutdown..crashdelay</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SRE-Runtime tools/arith.py 全量统计</text>
+</svg>

@@ -1,0 +1,16 @@
+{
+ "type": "flow",
+ "title": "OOM 转储先于退出，上传交给容器外的边车",
+ "subtitle": "HotSpot 在第一次 OOM 时按 1→4 的固定顺序执行；第 5 步在主容器退出后由边车完成",
+ "source": "来源：OpenJDK jdk21u debug.cpp、heapDumper.cpp 与 Kubernetes 卷文档",
+ "numbered": true,
+ "per_row": 3,
+ "steps": [
+  {"title": "首次 OOM", "lines": ["只处理一次", "后续 OOM 不再转储"]},
+  {"title": "写 .hprof", "lines": ["默认 java_pid<pid>", "同名已存在则失败"], "tone": "contrast"},
+  {"title": "OnOutOfMemoryError", "lines": ["执行自定义命令", "如记录或通知"]},
+  {"title": "退出码 3", "lines": ["ExitOnOutOfMemoryError", "不跑关闭钩子"], "tone": "risk"},
+  {"title": "边车上传", "lines": ["emptyDir 挺过容器崩溃", "传完再删本地文件"], "tone": "good"},
+  {"title": "容器重启", "lines": ["不等上传", "按退避节奏"]}
+ ]
+}

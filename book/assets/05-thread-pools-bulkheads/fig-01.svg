@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">进程内过载沿提交、排队、执行三层传开</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下是一个请求在进程内经过的层；右侧是每层出事时对应的章节</text>
+<rect x="40" y="128" width="916.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">提交方</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">谁往池里放任务</text>
+<rect x="206.3" y="144" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="324.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">请求线程</text>
+<text x="324.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">Tomcat / Netty</text>
+<rect x="455" y="144" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="573.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">父任务</text>
+<text x="573.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">提交子任务再 get()</text>
+<rect x="703.6" y="144" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="821.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">异步回调</text>
+<text x="821.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">CompletableFuture</text>
+<polyline points="498.1,219 498.1,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.1,231 498.1,241 504.1,231" fill="#8F959E"/>
+<rect x="40" y="244" width="916.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">队列</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">满了怎么办</text>
+<rect x="206.3" y="260" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="324.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">无界队列</text>
+<text x="324.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">容量 Integer.MAX_VALUE</text>
+<rect x="455" y="260" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="573.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">有界队列</text>
+<text x="573.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">满了触发拒绝策略</text>
+<rect x="703.6" y="260" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="821.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">直接交接</text>
+<text x="821.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">SynchronousQueue</text>
+<polyline points="498.1,335 498.1,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.1,347 498.1,357 504.1,347" fill="#8F959E"/>
+<rect x="40" y="360" width="916.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">执行线程</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">谁在干活</text>
+<rect x="206.3" y="376" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="324.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">共享池</text>
+<text x="324.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">commonPool / 阻塞池</text>
+<rect x="455" y="376" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="573.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">舱壁池</text>
+<text x="573.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">按下游或关键度拆分</text>
+<rect x="703.6" y="376" width="236.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="821.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">虚拟线程载体</text>
+<text x="821.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">默认等于 CPU 数</text>
+<polyline points="498.1,451 498.1,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.1,463 498.1,473 504.1,463" fill="#8F959E"/>
+<rect x="40" y="476" width="916.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">CPU 与下游</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">最终瓶颈</text>
+<rect x="206.3" y="492" width="361" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="386.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">上下文切换</text>
+<text x="386.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">线程越多越贵</text>
+<rect x="579.3" y="492" width="361" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="759.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">慢下游</text>
+<text x="759.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">10 ms → 2 s</text>
+<rect x="968.3" y="128" width="191.7" height="436" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1064.1" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">对应章节</text>
+<rect x="984.3" y="184" width="159.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">第 1 章 池大小与队列</text>
+<rect x="984.3" y="238" width="159.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">第 2 章 父子任务死锁</text>
+<rect x="984.3" y="292" width="159.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">第 3 章 舱壁隔离</text>
+<rect x="984.3" y="346" width="159.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">第 4 章 虚拟线程钉住</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章机制梳理</text>
+</svg>

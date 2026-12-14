@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 540" width="1200" height="540">
+<rect x="0" y="0" width="1200" height="540" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一个 JVM 同时撞三条边界：内存、CPU 与停顿</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">左侧是业务输入，中间是 JVM 内部，右侧是容器与下游给的边界和越界后的症状</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">输入</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">JVM 内部</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">边界</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">越界症状</text>
+<polyline points="252,252 293,252 293,304 330,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,298 340,304 330,310" fill="#8F959E"/>
+<polyline points="252,356 293,356 293,304 330,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,298 340,304 330,310" fill="#8F959E"/>
+<polyline points="556,200 601.5,200 601.5,226 634,226" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,220 644,226 634,232" fill="#8F959E"/>
+<polyline points="556,304 592.5,304 592.5,226 634,226" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,220 644,226 634,232" fill="#8F959E"/>
+<polyline points="556,304 592.5,304 592.5,330 634,330" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,324 644,330 634,336" fill="#8F959E"/>
+<polyline points="556,434 634,434" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,428 644,434 634,440" fill="#8F959E"/>
+<polyline points="860,226 938,226" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,220 948,226 938,232" fill="#8F959E"/>
+<polyline points="860,330 938,330" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,324 948,330 938,336" fill="#8F959E"/>
+<polyline points="860,434 938,434" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,428 948,434 938,440" fill="#8F959E"/>
+<rect x="40" y="210" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="247.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分配速率</text>
+<text x="144" y="267.2" font-size="12" fill="#646A73" text-anchor="middle">GiB/s</text>
+<rect x="40" y="314" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="351.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">存活集</text>
+<text x="144" y="371.2" font-size="12" fill="#646A73" text-anchor="middle">Live Set</text>
+<rect x="344" y="158" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">非堆内存</text>
+<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">线程栈 · 直接内存 ·</text>
+<text x="448" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">Metaspace</text>
+<rect x="344" y="262" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="299.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Java 堆</text>
+<text x="448" y="319.2" font-size="12" fill="#646A73" text-anchor="middle">G1 / ZGC 管理</text>
+<rect x="344" y="392" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="429.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">安全点</text>
+<text x="448" y="449.2" font-size="12" fill="#646A73" text-anchor="middle">TTSP + STW</text>
+<rect x="648" y="184" width="208" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="221.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器 limit</text>
+<text x="752" y="241.2" font-size="12" fill="#646A73" text-anchor="middle">memory.max</text>
+<rect x="648" y="288" width="208" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="325.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU 配额</text>
+<text x="752" y="345.2" font-size="12" fill="#646A73" text-anchor="middle">并发 GC 线程</text>
+<rect x="648" y="392" width="208" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="429.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">下游 P99</text>
+<text x="752" y="449.2" font-size="12" fill="#646A73" text-anchor="middle">如 50 ms</text>
+<rect x="952" y="184" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="221.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OOMKilled</text>
+<text x="1056" y="241.2" font-size="12" fill="#646A73" text-anchor="middle">无堆转储</text>
+<rect x="952" y="288" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="325.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分配停顿</text>
+<text x="1056" y="345.2" font-size="12" fill="#646A73" text-anchor="middle">Stall / Full GC</text>
+<rect x="952" y="392" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="429.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">尾延迟超标</text>
+<text x="1056" y="449.2" font-size="12" fill="#646A73" text-anchor="middle">扇出放大</text>
+<text x="40" y="516" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章机制梳理</text>
+</svg>

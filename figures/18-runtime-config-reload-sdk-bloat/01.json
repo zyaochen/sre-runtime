@@ -1,0 +1,31 @@
+{
+ "type": "graph",
+ "title": "三类自伤都经由进程内共享资源卡住业务线程",
+ "subtitle": "左侧是触发动作，中间是同一进程里所有请求共用的资源，右侧是越界后的症状",
+ "source": "来源：本文第 1–4 章机制梳理",
+ "stages": [
+  {"name": "触发", "nodes": [
+   {"id": "reload", "title": "热加载配置", "sub": "文件 · 配置中心推送"},
+   {"id": "sdk", "title": "升级依赖", "sub": "小版本 · 传递依赖"},
+   {"id": "side", "title": "旁路调用", "sub": "日志 · 指标 · 审计"}
+  ]},
+  {"name": "共享资源", "nodes": [
+   {"id": "ref", "title": "配置对象", "sub": "全部线程读同一份", "tone": "contrast"},
+   {"id": "dflt", "title": "库默认值", "sub": "超时 · 上限 · 协议", "tone": "contrast"},
+   {"id": "lock", "title": "锁与缓冲", "sub": "appender 锁 · 队列 · 管道", "tone": "contrast"}
+  ]},
+  {"name": "症状", "nodes": [
+   {"id": "crash", "title": "全量崩溃", "sub": "panic · fatal error", "tone": "risk"},
+   {"id": "err", "title": "错误率上升", "sub": "多服务同时", "tone": "risk"},
+   {"id": "stall", "title": "线程卡死", "sub": "吞吐降到锁容量", "tone": "risk"}
+  ]}
+ ],
+ "edges": [
+  {"from": "reload", "to": "ref"},
+  {"from": "sdk", "to": "dflt"},
+  {"from": "side", "to": "lock"},
+  {"from": "ref", "to": "crash"},
+  {"from": "dflt", "to": "err"},
+  {"from": "lock", "to": "stall"}
+ ]
+}

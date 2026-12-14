@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">并行线程越多，2 核配额越早用完、停得越久</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：配额 200 ms / 周期 100 ms，宿主机核数充足、线程全部就绪；绿色在跑，红色被节流</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">运行</text>
+<rect x="121.6" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="143.6" y="141" font-size="13" fill="#646A73">被节流</text>
+<line x1="604" y1="186" x2="604" y2="322" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="604" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">配额补满</text>
+<text x="104.7" y="214" font-size="14" fill="#1F2329" text-anchor="end">2 线程</text>
+<rect x="119.7" y="192" width="483.4" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="361.4" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">运行</text>
+<rect x="605" y="192" width="483.4" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="846.7" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">运行</text>
+<text x="104.7" y="258" font-size="14" fill="#1F2329" text-anchor="end">8 线程</text>
+<rect x="119.7" y="236" width="119.3" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="179.3" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">运行</text>
+<rect x="241" y="236" width="362" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="422" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">节流 75 ms</text>
+<rect x="605" y="236" width="119.3" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="664.7" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">运行</text>
+<rect x="726.4" y="236" width="362" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="907.4" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">节流 75 ms</text>
+<text x="104.7" y="302" font-size="14" fill="#1F2329" text-anchor="end">64 线程</text>
+<rect x="119.7" y="280" width="13.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<rect x="134.8" y="280" width="468.2" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="368.9" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">节流 96.875 ms</text>
+<rect x="605" y="280" width="13.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<rect x="620.2" y="280" width="468.2" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="854.3" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">节流 96.875 ms</text>
+<polyline points="118.7,332 1107.4,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,326 1117.4,332 1107.4,338" fill="#8F959E"/>
+<line x1="118.7" y1="328" x2="118.7" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="118.7" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="604" y1="328" x2="604" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="604" y="352" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<line x1="1089.4" y1="328" x2="1089.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<text x="1125.4" y="336.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：内核 CFS Bandwidth Control 文档与本篇 calc/02.py 算例 3</text>
+</svg>

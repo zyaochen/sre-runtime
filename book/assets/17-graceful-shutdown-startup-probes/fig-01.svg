@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">零中断发布要让进程依次走完五步，每步都有时间上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前两步决定新 Pod 能否接住流量，后三步决定旧 Pod 退场时丢不丢请求；后三步共用同一个 grace 预算</text>
+<rect x="40" y="183.6" width="179.2" height="140" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="209.6" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="195.2" y="214.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="223.9" font-size="18" fill="#1F2329" font-weight="bold">启动</text>
+<text x="60" y="253.5" font-size="14" fill="#646A73">startupProbe 兜底</text>
+<text x="60" y="275.5" font-size="14" fill="#646A73">期间不跑 liveness</text>
+<rect x="275.2" y="183.6" width="179.2" height="140" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="209.6" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="430.4" y="214.1" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="223.9" font-size="18" fill="#1F2329" font-weight="bold">预热</text>
+<text x="295.2" y="253.5" font-size="14" fill="#646A73">readiness 等预热</text>
+<text x="295.2" y="275.5" font-size="14" fill="#646A73">权重从 10% 爬坡</text>
+<rect x="510.4" y="183.6" width="179.2" height="140" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="209.6" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="665.6" y="214.1" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="223.9" font-size="18" fill="#1F2329" font-weight="bold">摘流</text>
+<text x="530.4" y="253.5" font-size="14" fill="#646A73">preStop 等端点收敛</text>
+<text x="530.4" y="275.5" font-size="14" fill="#646A73">进程照常接新请求</text>
+<rect x="745.6" y="183.6" width="179.2" height="140" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="209.6" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="900.8" y="214.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="223.9" font-size="18" fill="#1F2329" font-weight="bold">排空</text>
+<text x="765.6" y="253.5" font-size="14" fill="#646A73">Connection: close</text>
+<text x="765.6" y="275.5" font-size="14" fill="#646A73">或 GOAWAY</text>
+<text x="765.6" y="297.5" font-size="14" fill="#646A73">等在途请求完成</text>
+<rect x="980.8" y="183.6" width="179.2" height="140" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="209.6" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="214.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="223.9" font-size="18" fill="#1F2329" font-weight="bold">退出</text>
+<text x="1000.8" y="253.5" font-size="14" fill="#646A73">刷出遥测</text>
+<text x="1000.8" y="275.5" font-size="14" fill="#646A73">关闭连接池</text>
+<text x="1000.8" y="297.5" font-size="14" fill="#646A73">赶在 SIGKILL 前</text>
+<polyline points="225.2,253.6 259.2,253.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,247.6 269.2,253.6 259.2,259.6" fill="#8F959E"/>
+<polyline points="460.4,253.6 494.4,253.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,247.6 504.4,253.6 494.4,259.6" fill="#8F959E"/>
+<polyline points="695.6,253.6 729.6,253.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,247.6 739.6,253.6 729.6,259.6" fill="#8F959E"/>
+<polyline points="930.8,253.6 964.8,253.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,247.6 974.8,253.6 964.8,259.6" fill="#8F959E"/>
+<polyline points="40,177.6 40,169.6 454.4,169.6 454.4,177.6" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="143.6" y="159.6" width="207.2" height="20" fill="#FAFBFD"/>
+<text x="247.2" y="174.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">启动侧：就绪不等于跑得动</text>
+<polyline points="510.4,177.6 510.4,169.6 1160,169.6 1160,177.6" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="733" y="159.6" width="204.3" height="20" fill="#FAFBFD"/>
+<text x="835.2" y="174.1" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">停机侧：默认 30 s 内完成</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod termination 与 Probes 文档、Envoy slow start 文档，本文整理</text>
+</svg>

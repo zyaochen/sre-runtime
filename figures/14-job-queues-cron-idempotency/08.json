@@ -1,0 +1,37 @@
+{
+ "type": "graph",
+ "title": "幂等键四个状态，结果未知的一支交给对账",
+ "subtitle": "插入幂等行成功的那个副本才执行副作用；其余副本按已有状态返回",
+ "source": "来源：IETF Idempotency-Key 草案 -09、Stripe API 文档、PostgreSQL INSERT 文档，本文整理",
+ "stages": [
+  {"name": "入口", "nodes": [
+   {"id": "req", "title": "请求 / 任务", "sub": "幂等键 + 参数指纹"}
+  ]},
+  {"name": "抢占", "nodes": [
+   {"id": "claim", "title": "插入幂等行", "sub": "唯一约束，冲突则不插", "tone": "main"}
+  ]},
+  {"name": "分支", "nodes": [
+   {"id": "exec", "title": "处理中", "sub": "持租约执行副作用", "tone": "main"},
+   {"id": "busy", "title": "他人处理中", "sub": "返回 409，稍后重试"},
+   {"id": "diff", "title": "指纹不同", "sub": "返回 422", "tone": "contrast"},
+   {"id": "done", "title": "已完成", "sub": "返回存档结果", "tone": "good"}
+  ]},
+  {"name": "结果", "nodes": [
+   {"id": "ok", "title": "成功", "sub": "写结果，标记完成", "tone": "good"},
+   {"id": "unk", "title": "结果未知", "sub": "超时、连接中断", "tone": "risk"}
+  ]},
+  {"name": "收敛", "nodes": [
+   {"id": "recon", "title": "对账", "sub": "按键查下游再定状态", "tone": "extra"}
+  ]}
+ ],
+ "edges": [
+  {"from": "req", "to": "claim"},
+  {"from": "claim", "to": "exec", "label": "插入成功"},
+  {"from": "claim", "to": "busy"},
+  {"from": "claim", "to": "diff"},
+  {"from": "claim", "to": "done"},
+  {"from": "exec", "to": "ok"},
+  {"from": "exec", "to": "unk"},
+  {"from": "unk", "to": "recon"}
+ ]
+}

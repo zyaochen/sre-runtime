@@ -1,0 +1,14 @@
+{
+ "type": "flow",
+ "title": "摘掉旧 IP 后，流量最多还要 360 s 才离开",
+ "subtitle": "从端点摘除算起；跟随窗口 = 集群 DNS 缓存 + 进程内缓存 + 连接寿命，连接寿命 300 s 为示意值",
+ "source": "来源：Kubernetes 默认 Corefile、JDK 21 InetAddressCachePolicy 源码，本文 follow_window() 算例",
+ "numbered": true,
+ "steps": [
+  {"title": "集群缓存", "lines": ["CoreDNS cache 30"], "metric": "≤30 s"},
+  {"title": "进程缓存", "lines": ["JVM 无安全管理器默认"], "metric": "30 s"},
+  {"title": "连接寿命", "lines": ["max-age 示意值"], "metric": "300 s", "tone": "risk", "emph": true},
+  {"title": "流量离开", "lines": ["不设 max-age 则无上限"], "metric": "360 s", "tone": "good"}
+ ],
+ "labels": ["", "解析已是新 IP", ""]
+}

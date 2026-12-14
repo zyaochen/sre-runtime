@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">USL 拐点在 30.8 核，64 核吞吐反跌回 7.82 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">python3 tools/arith.py usl ＜N＞ 0.05 0.001：串行度 α=0.05、一致性开销 β=0.001，峰值 C(N*)=9.04</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对吞吐 C(N)（×）</text>
+<line x1="72.4" y1="452" x2="1062.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="392" x2="1062.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="396" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="72.4" y1="332" x2="1062.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="336" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<line x1="72.4" y1="272" x2="1062.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="276" font-size="12" fill="#646A73" text-anchor="end">6</text>
+<line x1="72.4" y1="212" x2="1062.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="216" font-size="12" fill="#646A73" text-anchor="end">8</text>
+<line x1="72.4" y1="152" x2="1062.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 核</text>
+<text x="270.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 核</text>
+<text x="468.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">16 核</text>
+<text x="666.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">31 核</text>
+<text x="864.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">64 核</text>
+<text x="1062.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">128 核</text>
+<text x="567.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">并发核数 N</text>
+<polyline points="72.4,422 270.4,281.3 468.4,210.8 666.4,180.8 864.4,217.4 1062.3,289.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="422" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="442" font-size="12" fill="#245BDB" font-weight="bold">1×</text>
+<circle cx="270.4" cy="281.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="278.4" y="301.3" font-size="12" fill="#245BDB" font-weight="bold">5.69×</text>
+<circle cx="468.4" cy="210.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="468.4" y="198.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">8.04×</text>
+<circle cx="666.4" cy="180.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="666.4" y="168.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">9.04×</text>
+<circle cx="864.4" cy="217.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="864.4" y="205.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">7.82×</text>
+<circle cx="1062.3" cy="289.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1074.3" y="290.4" font-size="13" fill="#245BDB" font-weight="bold">USL C(N)</text>
+<text x="1074.3" y="306.4" font-size="12" fill="#245BDB">5.42×</text>
+<text x="1054.3" y="309.4" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">128 核跌回 5.42×</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py usl 实算输出与 RT-07 第 1 章</text>
+</svg>

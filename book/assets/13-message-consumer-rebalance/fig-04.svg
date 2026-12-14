@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">分配协议决定再均衡时停多少分区</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一次成员进出，四种协议下停摆的范围不同</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="304.4" width="1118" height="41" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="304.4" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="304.4" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">协议</text>
+<text x="359" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">可用版本</text>
+<text x="523.7" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">再均衡时停哪些分区</text>
+<text x="822.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">怎样启用</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">Eager（RangeAssignor 等）</text>
+<text x="359" y="204.3" font-size="14" fill="#1F2329">经典协议</text>
+<text x="523.7" y="204.3" font-size="14" fill="#1F2329">全组吊销全部分区</text>
+<text x="822.8" y="204.3" font-size="14" fill="#1F2329">默认分配器列表的首选</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">Cooperative（KIP-429）</text>
+<text x="359" y="246.3" font-size="14" fill="#1F2329">2.4.0</text>
+<text x="523.7" y="246.3" font-size="14" fill="#1F2329">只停要迁走的分区</text>
+<text x="822.8" y="246.3" font-size="14" fill="#1F2329">去掉 RangeAssignor 后一次滚动重启</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">静态成员（KIP-345）</text>
+<text x="359" y="288.3" font-size="14" fill="#1F2329">与上两者叠加</text>
+<text x="523.7" y="288.3" font-size="14" fill="#1F2329">重启不触发，超过会话超时才迁</text>
+<text x="822.8" y="288.3" font-size="14" fill="#1F2329">group.instance.id + 较大会话超时</text>
+<text x="58" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">Consumer 协议（KIP-848）</text>
+<text x="359" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">4.0 GA</text>
+<text x="523.7" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">协调器增量下发，无全组屏障</text>
+<text x="822.8" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">group.protocol=consumer</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：KIP-429、KIP-345、KIP-848，Apache Kafka 4.4 Consumer Configs 与升级说明</text>
+</svg>

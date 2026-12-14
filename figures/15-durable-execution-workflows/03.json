@@ -1,0 +1,60 @@
+{
+ "type": "sequence",
+ "title": "map 遍历换序，200 次重放失败 176 次",
+ "subtitle": "实测：工作流用 for range 遍历 5 个键的 map 调度活动；按键排序后 200 次全部通过",
+ "source": "来源：本篇实测与算例 python3 calc/15.py（--measure 复测）；报错文本取自 Go SDK v1.53.0",
+ "actors": [
+  {
+   "name": "事件历史",
+   "sub": "首次执行时记下的顺序 d e a b c"
+  },
+  {
+   "name": "SDK 重放器",
+   "sub": "Worker 内",
+   "tone": "main"
+  },
+  {
+   "name": "工作流代码",
+   "sub": "for k := range m",
+   "tone": "risk"
+  }
+ ],
+ "messages": [
+  {
+   "from": "事件历史",
+   "to": "SDK 重放器",
+   "text": "事件 5：调度活动 d"
+  },
+  {
+   "from": "工作流代码",
+   "to": "SDK 重放器",
+   "text": "这次先产出命令：调度活动 e"
+  },
+  {
+   "from": "SDK 重放器",
+   "to": "SDK 重放器",
+   "text": "类型不一致"
+  },
+  {
+   "from": "SDK 重放器",
+   "to": "事件历史",
+   "text": "[TMPRL1100] 工作流任务失败",
+   "reply": true
+  },
+  {
+   "from": "事件历史",
+   "to": "SDK 重放器",
+   "text": "按 BlockWorkflow 重试，直到修复或超时"
+  }
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "重放"
+  },
+  {
+   "at": 3,
+   "label": "卡住"
+  }
+ ]
+}

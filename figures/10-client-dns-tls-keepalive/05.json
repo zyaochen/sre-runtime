@@ -1,0 +1,15 @@
+{
+ "type": "bars",
+ "title": "默认 ndots:5 让外部域名解析放大 4 倍",
+ "subtitle": "每次解析发出的 DNS 查询数 ÷ 末尾加点时的查询数；A 与 AAAA 各算 1 个",
+ "source": "来源：Kubernetes DNS 文档、resolv.conf(5)、Go nameList 源码，本文 ndots_amplification() 算例",
+ "unit": "×",
+ "rows": [
+  {"label": "名字末尾加点", "value": 1, "tone": "good"},
+  {"label": "dnsConfig ndots:2", "value": 1, "tone": "good"},
+  {"label": "默认 3 个搜索域", "value": 4, "tone": "risk", "note": "8 个查询"},
+  {"label": "再多 1 个搜索域", "value": 5, "tone": "base", "note": "10 个查询"},
+  {"label": "云厂商示例 5 个搜索域", "value": 6, "tone": "base", "note": "12 个查询"},
+  {"label": "集群内全名不加点", "value": 4, "tone": "base", "note": "4 个点仍 < 5"}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "type": "tree",
+ "title": "先认清谁杀的进程，再找哪一块在涨",
+ "subtitle": "内核杀进程看 RSS 与 PSS，运行时报错看自己的堆；两条路的取证工具不同",
+ "source": "来源：Node.js CLI 与 process 文档、CPython gc 与 tracemalloc 文档、V8 heap.cc",
+ "root": {
+  "label": "内存告警或重启",
+  "tone": "base",
+  "children": [
+   {"label": "退出码 137", "sub": "内核 OOMKilled", "tone": "risk", "children": [
+     {"label": "heapUsed 在涨", "sub": "JS 对象泄漏"},
+     {"label": "external 在涨", "sub": "Buffer 或扩展"},
+     {"label": "只有 RSS 涨", "sub": "原生碎片", "emph": true},
+     {"label": "ΣPSS 在涨", "sub": "fork 后 COW"}
+   ]},
+   {"label": "JS heap OOM", "sub": "V8 自己退出", "tone": "contrast", "children": [
+     {"label": "上限太小", "sub": "核对默认值"},
+     {"label": "存活在涨", "sub": "近上限快照"}
+   ]},
+   {"label": "MemoryError", "sub": "Python 分配失败", "tone": "main", "children": [
+     {"label": "tracemalloc 在涨", "sub": "Python 对象"},
+     {"label": "RSS 不回落", "sub": "arena 被钉住"}
+   ]}
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "type": "tree",
+ "title": "默认上限多半限深度和单值，很少限总量",
+ "subtitle": "红色为默认不限或接近不限的项；数值取自各项目源码与官方文档",
+ "source": "来源：grpc-go / grpc-java 源码、protobuf.dev、jackson-core 2.19 源码、orjson README、body-parser README",
+ "root": {
+  "label": "解码路径上的默认上限",
+  "children": [
+   {"label": "gRPC", "children": [
+     {"label": "接收 4 MiB", "sub": "grpc-go 与 grpc-java", "tone": "good"},
+     {"label": "发送 MaxInt32", "sub": "grpc-go 默认", "tone": "risk"}
+   ]},
+   {"label": "Protobuf", "children": [
+     {"label": "序列化后 < 2 GiB", "sub": "所有实现的上限", "tone": "risk"},
+     {"label": "嵌套 100 层", "sub": "Java、C++；Go 为 10000", "tone": "good"}
+   ]},
+   {"label": "Jackson 2.19", "children": [
+     {"label": "文档长度不限", "sub": "默认 -1", "tone": "risk"},
+     {"label": "单个字符串 2000 万", "sub": "嵌套 1000 层", "tone": "good"}
+   ]},
+   {"label": "Node body-parser", "children": [
+     {"label": "limit 100kb", "sub": "作用在解压后", "tone": "good"},
+     {"label": "inflate 默认开", "sub": "gzip 请求体自动解压"}
+   ]}
+  ]
+ }
+}

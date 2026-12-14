@@ -1,0 +1,27 @@
+{
+ "type": "sequence",
+ "title": "查一个外部域名，前 6 个查询都是 NXDOMAIN",
+ "subtitle": "Pod 默认 ndots:5、3 个搜索域，解析 api.example.com（2 个点）；每行同时发 A 与 AAAA",
+ "source": "来源：Kubernetes《DNS for Services and Pods》、resolv.conf(5)，本文 ndots_amplification() 算例",
+ "actors": [
+  {"name": "应用 Pod", "sub": "ndots:5"},
+  {"name": "CoreDNS", "sub": "cache 30"},
+  {"name": "上游解析器", "sub": "VPC / 公网"}
+ ],
+ "messages": [
+  {"from": "应用 Pod", "to": "CoreDNS", "text": "api.example.com.<ns>.svc.cluster.local"},
+  {"from": "CoreDNS", "to": "应用 Pod", "text": "NXDOMAIN ×2", "reply": true},
+  {"from": "应用 Pod", "to": "CoreDNS", "text": "api.example.com.svc.cluster.local"},
+  {"from": "CoreDNS", "to": "应用 Pod", "text": "NXDOMAIN ×2", "reply": true},
+  {"from": "应用 Pod", "to": "CoreDNS", "text": "api.example.com.cluster.local"},
+  {"from": "CoreDNS", "to": "应用 Pod", "text": "NXDOMAIN ×2", "reply": true},
+  {"from": "应用 Pod", "to": "CoreDNS", "text": "api.example.com"},
+  {"from": "CoreDNS", "to": "上游解析器", "text": "缓存未命中时转发"},
+  {"from": "上游解析器", "to": "CoreDNS", "text": "A / AAAA", "reply": true},
+  {"from": "CoreDNS", "to": "应用 Pod", "text": "第 7、8 个查询才有结果", "reply": true}
+ ],
+ "sections": [
+  {"at": 0, "label": "搜索域：6 个查询"},
+  {"at": 6, "label": "原名：2 个查询"}
+ ]
+}

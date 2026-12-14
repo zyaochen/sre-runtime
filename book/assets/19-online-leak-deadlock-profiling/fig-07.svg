@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两把锁顺序相反，jstack 直接画出等待环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">实测：OpenJDK 26.0.2 上 jstack -l 的输出整理；一把是 synchronized 监视器，一把是 ReentrantLock</text>
+<polyline points="536,167.6 654,167.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="654,161.6 664,167.6 654,173.6" fill="#8F959E"/>
+<polyline points="664,315.6 546,315.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="546,309.6 536,315.6 546,321.6" fill="#8F959E"/>
+<polyline points="790,211.6 790,261.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="784,261.6 790,271.6 796,261.6" fill="#8F959E"/>
+<polyline points="410,271.6 410,221.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="404,221.6 410,211.6 416,221.6" fill="#8F959E"/>
+<rect x="290" y="129.6" width="240" height="76" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<text x="306" y="161.5" font-size="14" fill="#1F2329" font-weight="bold">refresh-1</text>
+<text x="306" y="184.2" font-size="13" fill="#646A73">持有 cacheLock 监视器</text>
+<rect x="670" y="129.6" width="240" height="76" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<text x="686" y="161.5" font-size="14" fill="#D83931" font-weight="bold">等 poolLock</text>
+<text x="686" y="184.2" font-size="13" fill="#646A73">ReentrantLock 同步器</text>
+<rect x="670" y="277.6" width="240" height="76" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<text x="686" y="309.5" font-size="14" fill="#1F2329" font-weight="bold">request-7</text>
+<text x="686" y="332.2" font-size="13" fill="#646A73">持有 poolLock</text>
+<rect x="290" y="277.6" width="240" height="76" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<text x="306" y="309.5" font-size="14" fill="#D83931" font-weight="bold">等 cacheLock</text>
+<text x="306" y="332.2" font-size="13" fill="#646A73">waiting to lock monitor</text>
+<text x="600" y="247.9" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">Found 1 deadlock</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文实测（Dl.java）与 JDK 21 诊断工具文档（jstack 做死锁检测）</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 688" width="1200" height="688">
+<rect x="0" y="0" width="1200" height="688" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次无界 request，背压在第一跳就失效</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Reactive Streams 用 request(n) 传需求；请求 Long.MAX_VALUE 等于告诉上游尽快推</text>
+<line x1="226.7" y1="186" x2="226.7" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Publisher</text>
+<line x1="600" y1="186" x2="600" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">异步边界</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">算子缓冲</text>
+<line x1="973.3" y1="186" x2="973.3" y2="624" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Subscriber</text>
+<rect x="40" y="204" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">按需拉取</text>
+<line x1="120.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="963.3" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">request(128)</text>
+<polyline points="973.3,263 612,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,257 602,263 612,269" fill="#8F959E"/>
+<text x="590" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">request(128)</text>
+<polyline points="600,304 238.7,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="238.7,298 228.7,304 238.7,310" fill="#8F959E"/>
+<text x="236.7" y="336.6" font-size="13" fill="#1F2329">onNext 至多 128 个</text>
+<polyline points="226.7,345 961.3,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="961.3,339 971.3,345 961.3,351" fill="#8F959E"/>
+<text x="963.3" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">处理完再 request(n)</text>
+<polyline points="973.3,386 612,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,380 602,386 612,392" fill="#8F959E"/>
+<rect x="40" y="402" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">无界请求</text>
+<line x1="120.9" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="963.3" y="452.6" font-size="13" fill="#1F2329" text-anchor="end">request(Long.MAX_VALUE)</text>
+<polyline points="973.3,461 612,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,455 602,461 612,467" fill="#8F959E"/>
+<text x="590" y="493.6" font-size="13" fill="#1F2329" text-anchor="end">无界需求</text>
+<polyline points="600,502 238.7,502" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="238.7,496 228.7,502 238.7,508" fill="#8F959E"/>
+<text x="236.7" y="534.5" font-size="13" fill="#1F2329">尽快推送</text>
+<polyline points="226.7,543 588,543" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="588,537 598,543 588,549" fill="#8F959E"/>
+<text x="610" y="575.5" font-size="13" fill="#1F2329">缓冲累积或报溢出</text>
+<polyline points="600,584 626,584 626,602 614,602" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,596 604,602 614,608" fill="#8F959E"/>
+<text x="40" y="664" font-size="12" fill="#646A73" data-role="source">来源：Reactive Streams 规范、Reactor 参考文档、RxJava Backpressure wiki</text>
+</svg>

@@ -1,0 +1,13 @@
+{
+ "type": "flow",
+ "title": "783 字节的 DTD 让旧版 Expat 算了 111.6 秒",
+ "subtitle": "Billion Laughs：每层实体引用上一层 10 次，共 9 层；同一载荷在实测环境的两个 Expat 版本上的结果",
+ "source": "来源：Python XML 文档、libexpat API 文档；实测 Apple M4 Pro，calc/12.py 的 billion_laughs()",
+ "steps": [
+  {"title": "请求体", "lines": ["DTD 定义 lol 到 lol9", "正文只引用 &lol9;"], "metric": "783 B"},
+  {"title": "逐层展开", "lines": ["每层 × 10，共 9 层", "3 × 10^9 字节"], "metric": "2.79 GiB", "tone": "contrast"},
+  {"title": "Expat 2.2.8", "lines": ["CPython 3.9.6 自带", "流式回调，RSS 8.5 MiB"], "metric": "111.6 s CPU", "tone": "risk", "emph": true},
+  {"title": "Expat 2.7.1", "lines": ["CPython 3.14.7 自带", "放大系数超 100 报错"], "metric": "140.2 ms 中止", "tone": "good"}
+ ],
+ "labels": ["", "旧版", "2.4.0 起"]
+}

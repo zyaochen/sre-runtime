@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 468" width="1200" height="468">
+<rect x="0" y="0" width="1200" height="468" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">V8 堆快照把 RSS 推到 heapUsed 的 11.7–16.3 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">实测：Node.js v26.7.0，v8.writeHeapSnapshot()，堆由大量小对象构成；RSS 每 20 ms 采样一次取峰值</text>
+<rect x="140" y="130" width="12" height="12" rx="3" fill="#BBBFC4"/>
+<text x="158" y="141" font-size="13" fill="#646A73">heapUsed</text>
+<rect x="247.8" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="265.8" y="141" font-size="13" fill="#646A73">快照前 RSS</text>
+<rect x="367.6" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="385.6" y="141" font-size="13" fill="#646A73">快照峰值 RSS</text>
+<text x="126" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">小堆</text>
+<rect x="140" y="160" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="160" width="17.8" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="165.8" y="174.5" font-size="13" fill="#646A73">170 MiB</text>
+<rect x="140" y="184" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="184" width="26.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="174.2" y="198.5" font-size="13" fill="#646A73">250 MiB</text>
+<rect x="140" y="208" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="208" width="290.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="438.3" y="222.5" font-size="13" fill="#646A73">2,766 MiB</text>
+<text x="126" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">中堆</text>
+<rect x="140" y="248" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="248" width="38" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="186" y="262.5" font-size="13" fill="#646A73">362 MiB</text>
+<rect x="140" y="272" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="272" width="50.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="198.9" y="286.5" font-size="13" fill="#646A73">485 MiB</text>
+<rect x="140" y="296" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="296" width="505.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="653.9" y="310.5" font-size="13" fill="#646A73">4,820 MiB</text>
+<text x="126" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">大堆</text>
+<rect x="140" y="336" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="336" width="78.5" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="226.5" y="350.5" font-size="13" fill="#646A73">748 MiB</text>
+<rect x="140" y="360" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="360" width="89.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="237.3" y="374.5" font-size="13" fill="#646A73">851 MiB</text>
+<rect x="140" y="384" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="384" width="917.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1065.3" y="398.5" font-size="13" fill="#646A73">8,740 MiB</text>
+<text x="40" y="444" font-size="12" fill="#646A73" data-role="source">来源：本文实测 python3 calc/19.py --measure；Node.js v8 文档称约需 2 倍堆大小</text>
+</svg>

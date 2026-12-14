@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
+<rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先分清是内核杀进程、JVM 抛错还是停顿</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三类症状对应三套证据；红色分支没有堆转储，只能靠 NMT 与 cgroup 指标还原</text>
+<rect x="112.6" y="421.5" width="200.9" height="40" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="213" y="446.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">Java 容器重启或卡顿</text>
+<polyline points="313.5,441.5 393.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="393.5,228.5 393.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="393.5,228.5 473.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="473.5" y="208.5" width="217" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="582" y="233.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">OOMKilled · 137</text>
+<polyline points="690.5,228.5 770.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,157.5 770.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,157.5 850.5,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="128" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">NMT 非堆增长</text>
+<text x="968.9" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">Thread · Other · Class</text>
+<polyline points="770.5,228.5 850.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="199" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">直接内存</text>
+<text x="968.9" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">上限默认等于最大堆</text>
+<polyline points="770.5,299.5 850.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="270" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">第三方 Native</text>
+<text x="968.9" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">NMT 不跟踪</text>
+<polyline points="393.5,441.5 473.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="473.5" y="421.5" width="217" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="582" y="446.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OutOfMemoryError</text>
+<polyline points="690.5,441.5 770.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,370.5 770.5,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,370.5 850.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="341" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Java heap space</text>
+<text x="968.9" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">看堆转储</text>
+<polyline points="770.5,441.5 850.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="412" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">Metaspace</text>
+<text x="968.9" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">类加载泄漏</text>
+<polyline points="770.5,512.5 850.5,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="483" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="968.9" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">direct buffer memory</text>
+<text x="968.9" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">重试约 0.5 s 后抛出</text>
+<polyline points="393.5,654.5 473.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="473.5" y="634.5" width="217" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="582" y="659.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">不重启但卡顿</text>
+<polyline points="690.5,654.5 770.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,583.5 770.5,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.5,583.5 850.5,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="554" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="968.9" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">Pause Full</text>
+<text x="968.9" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">前面有疏散失败</text>
+<polyline points="770.5,654.5 850.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="625" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="968.9" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Reaching safepoint</text>
+<text x="968.9" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">TTSP 过长</text>
+<polyline points="770.5,725.5 850.5,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.5" y="696" width="236.9" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="968.9" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">real 远大于 user+sys</text>
+<text x="968.9" y="740.7" font-size="12" fill="#646A73" text-anchor="middle">停顿里在等 I/O</text>
+<text x="40" y="795" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes 内存限额文档、Oracle NMT 文档、JDK 21 java 命令文档与 G1 调优指南</text>
+</svg>

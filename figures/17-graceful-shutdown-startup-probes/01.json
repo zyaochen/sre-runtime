@@ -1,0 +1,60 @@
+{
+ "type": "flow",
+ "title": "零中断发布要让进程依次走完五步，每步都有时间上限",
+ "subtitle": "前两步决定新 Pod 能否接住流量，后三步决定旧 Pod 退场时丢不丢请求；后三步共用同一个 grace 预算",
+ "source": "来源：Kubernetes Pod termination 与 Probes 文档、Envoy slow start 文档，本文整理",
+ "numbered": true,
+ "steps": [
+  {
+   "title": "启动",
+   "lines": [
+    "startupProbe 兜底",
+    "期间不跑 liveness"
+   ]
+  },
+  {
+   "title": "预热",
+   "lines": [
+    "readiness 等预热",
+    "权重从 10% 爬坡"
+   ],
+   "tone": "main"
+  },
+  {
+   "title": "摘流",
+   "lines": [
+    "preStop 等端点收敛",
+    "进程照常接新请求"
+   ],
+   "tone": "main"
+  },
+  {
+   "title": "排空",
+   "lines": [
+    "Connection: close",
+    "或 GOAWAY",
+    "等在途请求完成"
+   ]
+  },
+  {
+   "title": "退出",
+   "lines": [
+    "刷出遥测",
+    "关闭连接池",
+    "赶在 SIGKILL 前"
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "from": 0,
+   "to": 1,
+   "label": "启动侧：就绪不等于跑得动"
+  },
+  {
+   "from": 2,
+   "to": 4,
+   "label": "停机侧：默认 30 s 内完成"
+  }
+ ]
+}

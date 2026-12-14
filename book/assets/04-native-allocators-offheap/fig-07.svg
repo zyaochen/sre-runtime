@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 429" width="1200" height="429">
+<rect x="0" y="0" width="1200" height="429" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三种分配器用不同办法归还空闲页</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">默认值取自各自官方文档；数字是默认配置，不是推荐值</text>
+<rect x="40" y="128" width="357.3" height="237" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">glibc ptmalloc2</text>
+<rect x="90" y="181" width="105.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="142.8" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">靠堆顶与 trim</text>
+<line x1="60" y1="225" x2="377.3" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="259" font-size="14" fill="#646A73">多线程</text>
+<text x="377.3" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">arena，上限 8 × 核数</text>
+<line x1="60" y1="273" x2="377.3" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="297" font-size="14" fill="#646A73">归还</text>
+<text x="377.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">堆顶收缩、malloc_trim</text>
+<line x1="60" y1="311" x2="377.3" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="335" font-size="14" fill="#646A73">关键旋钮</text>
+<text x="377.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">MALLOC_ARENA_MAX</text>
+<rect x="421.3" y="128" width="357.3" height="237" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">jemalloc</text>
+<rect x="471.3" y="181" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="514.1" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">按时间衰减</text>
+<line x1="441.3" y1="225" x2="758.7" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="259" font-size="14" fill="#646A73">多线程</text>
+<text x="758.7" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">arena，默认 4 × CPU 数</text>
+<line x1="441.3" y1="273" x2="758.7" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="297" font-size="14" fill="#646A73">归还</text>
+<text x="758.7" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">dirty_decay_ms 10 s</text>
+<line x1="441.3" y1="311" x2="758.7" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="335" font-size="14" fill="#646A73">关键旋钮</text>
+<text x="758.7" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">decay、background_thread</text>
+<rect x="802.7" y="128" width="357.3" height="237" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">TCMalloc</text>
+<rect x="852.7" y="181" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="908.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">后台按速率释放</text>
+<line x1="822.7" y1="225" x2="1140" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="259" font-size="14" fill="#646A73">多线程</text>
+<text x="1140" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">per-CPU 缓存</text>
+<line x1="822.7" y1="273" x2="1140" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="297" font-size="14" fill="#646A73">归还</text>
+<text x="1140" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">后台线程释放 PageHeap</text>
+<line x1="822.7" y1="311" x2="1140" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="335" font-size="14" fill="#646A73">关键旋钮</text>
+<text x="1140" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">释放速率、缓存上限</text>
+<text x="40" y="405" font-size="12" fill="#646A73" data-role="source">来源：mallopt(3)、jemalloc 5.4.0 手册、TCMalloc 设计与调优文档</text>
+</svg>

@@ -1,0 +1,32 @@
+{
+ "type": "cycle",
+ "title": "超时请求留在队列里，重试把会话邮箱撑到 OOM",
+ "subtitle": "Discord 2017：约 500 万会话进程涌向 10 个注册进程",
+ "source": "来源：Discord Blog, How Discord Scaled Elixir to 5,000,000 Concurrent Users (2017)",
+ "center": "无界邮箱",
+ "steps": [
+  {
+   "title": "调用超时",
+   "sub": "请求仍在注册进程队列"
+  },
+  {
+   "title": "退避后重试",
+   "sub": "请求继续堆积"
+  },
+  {
+   "title": "会话阻塞",
+   "sub": "等调用直到超时"
+  },
+  {
+   "title": "邮箱膨胀",
+   "sub": "其他服务消息照常进来",
+   "tone": "risk"
+  },
+  {
+   "title": "VM OOM",
+   "sub": "级联故障",
+   "tone": "risk",
+   "emph": true
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "type": "bars",
+ "title": "V8 堆快照把 RSS 推到 heapUsed 的 11.7–16.3 倍",
+ "subtitle": "实测：Node.js v26.7.0，v8.writeHeapSnapshot()，堆由大量小对象构成；RSS 每 20 ms 采样一次取峰值",
+ "source": "来源：本文实测 python3 calc/19.py --measure；Node.js v8 文档称约需 2 倍堆大小",
+ "unit": " MiB",
+ "series": [{"name": "heapUsed", "tone": "base"}, {"name": "快照前 RSS", "tone": "main"}, {"name": "快照峰值 RSS", "tone": "risk"}],
+ "rows": [
+  {"label": "小堆", "values": [170, 250, 2766]},
+  {"label": "中堆", "values": [362, 485, 4820]},
+  {"label": "大堆", "values": [748, 851, 8740]}
+ ]
+}

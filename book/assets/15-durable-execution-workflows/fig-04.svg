@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">5 分钟轮询 16.2 天后被终止</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：每 5 分钟一次活动 + 定时器，每步 11 条事件（实测）；不做 Continue-As-New 时单个执行的事件数</text>
+<text x="40" y="140" font-size="12" fill="#646A73">事件数</text>
+<line x1="105" y1="452" x2="947.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="95" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="105" y1="392" x2="947.1" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="95" y="396" font-size="12" fill="#646A73" text-anchor="end">20,000</text>
+<line x1="105" y1="332" x2="947.1" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="95" y="336" font-size="12" fill="#646A73" text-anchor="end">40,000</text>
+<line x1="105" y1="272" x2="947.1" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="95" y="276" font-size="12" fill="#646A73" text-anchor="end">60,000</text>
+<line x1="105" y1="212" x2="947.1" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="95" y="216" font-size="12" fill="#646A73" text-anchor="end">80,000</text>
+<line x1="105" y1="152" x2="947.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="95" y="156" font-size="12" fill="#646A73" text-anchor="end">100,000</text>
+<text x="105" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 0 天</text>
+<text x="245.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 5 天</text>
+<text x="385.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 10 天</text>
+<text x="526.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 15 天</text>
+<text x="666.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 20 天</text>
+<text x="806.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 25 天</text>
+<text x="947.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">第 30 天</text>
+<text x="526.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">运行天数</text>
+<polyline points="105,452 245.4,404.5 385.7,356.9 526.1,309.4 666.4,261.9 806.8,214.4 947.1,166.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="105" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="245.4" cy="404.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="385.7" cy="356.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="526.1" cy="309.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="666.4" cy="261.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="806.8" cy="214.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="947.1" cy="166.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="105,298.4 245.4,298.4 385.7,298.4 526.1,298.4 666.4,298.4 806.8,298.4 947.1,298.4" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="105" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="245.4" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="385.7" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="526.1" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="666.4" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="806.8" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="947.1" cy="298.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="105,421.3 245.4,421.3 385.7,421.3 526.1,421.3 666.4,421.3 806.8,421.3 947.1,421.3" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="105" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="245.4" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="385.7" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="526.1" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="666.4" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="806.8" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="947.1" cy="421.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="105,442.1 245.4,442.1 385.7,442.1 526.1,442.1 666.4,442.1 806.8,442.1 947.1,442.1" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="105" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="245.4" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="385.7" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="526.1" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="666.4" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="806.8" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="947.1" cy="442.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="959.1" y="171.4" font-size="13" fill="#D83931" font-weight="bold">不续新</text>
+<text x="959.1" y="302.9" font-size="13" fill="#646A73" font-weight="bold">终止上限 51,200</text>
+<text x="959.1" y="425.8" font-size="13" fill="#D46B08" font-weight="bold">告警线 10,240</text>
+<text x="959.1" y="446.6" font-size="13" fill="#2EA121" font-weight="bold">每 300 步续新</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本篇实测与算例 python3 calc/15.py（--measure 复测）</text>
+</svg>

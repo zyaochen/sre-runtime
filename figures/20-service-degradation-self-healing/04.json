@@ -1,0 +1,26 @@
+{
+ "type": "sequence",
+ "title": "看门狗先摘流，卡死不退才转储自杀",
+ "subtitle": "两段式：第一段只改就绪状态，第二段留下现场再退出；阈值均为示意",
+ "source": "来源：Kubernetes 探针文档、Node.js perf_hooks 文档与本文第 2 章",
+ "actors": [
+  {"name": "看门狗线程", "sub": "独立于业务线程"},
+  {"name": "业务线程", "sub": "事件循环 · 线程池", "tone": "risk"},
+  {"name": "kubelet", "sub": "探针"},
+  {"name": "转储边车", "sub": "上传对象存储"}
+ ],
+ "sections": [
+  {"at": 0, "label": "第一段：摘流"},
+  {"at": 4, "label": "第二段：留现场再退出"}
+ ],
+ "messages": [
+  {"from": "看门狗线程", "to": "业务线程", "text": "每秒采样心跳与延迟"},
+  {"from": "业务线程", "to": "看门狗线程", "text": "延迟 P99 超 1 s", "reply": true},
+  {"from": "看门狗线程", "to": "看门狗线程", "text": "/ready 改为 503"},
+  {"from": "kubelet", "to": "看门狗线程", "text": "连续 3 次失败，摘出端点"},
+  {"from": "看门狗线程", "to": "看门狗线程", "text": "卡死超 30 s 且未过刹车线"},
+  {"from": "看门狗线程", "to": "转储边车", "text": "写线程栈与堆快照"},
+  {"from": "看门狗线程", "to": "kubelet", "text": "以约定退出码退出"},
+  {"from": "kubelet", "to": "业务线程", "text": "按退避重启容器"}
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "type": "bars",
+ "title": "堆顶一个小对象让 1024 MiB 空洞留在 RSS",
+ "subtitle": "示意：16384 对 64 KiB 临时缓冲与 512 B 常驻对象交替分配，释放全部缓冲后",
+ "source": "来源：mallopt(3)、malloc_trim(3)、glibc malloc.c 与本文算例 python3 calc/04.py 的 top_lock_model()",
+ "unit": " MiB",
+ "rows": [
+  {"label": "仍在用", "value": 8, "tone": "good"},
+  {"label": "brk 堆驻留", "value": 1032.5, "tone": "risk"},
+  {"label": "malloc_trim 后", "value": 72.5, "tone": "main"}
+ ]
+}

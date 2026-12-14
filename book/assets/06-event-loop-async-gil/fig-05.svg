@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DNS 超时占住线程，池子每秒只完成 40 个</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：fs 1000 次/s 每次 2 ms，dns.lookup 20 次/s；正常时每次 20 ms，上游不应答时每次占线程 5 s；先进先出，按平均服务时间算长期吞吐</text>
+<text x="178" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">正常，4 线程</text>
+<rect x="192" y="146.4" width="968" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="192" y="146.4" width="863.1" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1063.1" y="164.9" font-size="13" fill="#2EA121" font-weight="bold">1,700 个/s</text>
+<text x="178" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">DNS 卡住，4 线程</text>
+<rect x="192" y="188.4" width="968" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="192" y="188.4" width="20.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="220.3" y="206.9" font-size="13" fill="#D83931" font-weight="bold">40 个/s</text>
+<text x="178" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">DNS 卡住，16 线程</text>
+<rect x="192" y="230.4" width="968" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="192" y="230.4" width="81.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="281.2" y="248.9" font-size="13" fill="#D83931" font-weight="bold">160 个/s</text>
+<text x="178" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">DNS 卡住，64 线程</text>
+<rect x="192" y="272.4" width="968" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="192" y="272.4" width="324.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="524.9" y="290.9" font-size="13" fill="#D46B08" font-weight="bold">640 个/s</text>
+<line x1="709.8" y1="140.4" x2="709.8" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="709.8" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">到达 1020 个/s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：libuv 线程池文档、Node.js dns 文档、resolv.conf(5)；本篇 python3 calc/06.py 的 uv_pool_mmc() 与 uv_pool_saturation()</text>
+</svg>

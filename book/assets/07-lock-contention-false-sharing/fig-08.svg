@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">去掉伪共享只到约 150 RPS，再去掉真共享才到约 350 RPS</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Netflix GS2 服务在 m5.12xl（48 vCPU）上、CPU 目标 55% 时的单节点吞吐；约 100 RPS 由原文 350 RPS 与 3.5 倍反推</text>
+<text x="183.6" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">迁移后初始（反推）</text>
+<rect x="197.6" y="163.2" width="962.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.6" y="163.2" width="249.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="455.3" y="181.7" font-size="13" fill="#D83931" font-weight="bold">100 RPS</text>
+<text x="183.6" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">填充 JDK 字段后</text>
+<rect x="197.6" y="205.2" width="962.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.6" y="205.2" width="374.6" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="580.2" y="223.7" font-size="13" fill="#D46B08" font-weight="bold">150 RPS</text>
+<text x="183.6" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">关闭超类缓存写入后</text>
+<rect x="197.6" y="247.2" width="962.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.6" y="247.2" width="874.1" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1079.6" y="265.7" font-size="13" fill="#2EA121" font-weight="bold">350 RPS</text>
+<line x1="821.9" y1="157.2" x2="821.9" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="821.9" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">目标约 250 RPS</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Netflix Technology Blog《Seeing through hardware counters》（2022）；python3 calc/07.py 的 netflix_rps()</text>
+</svg>

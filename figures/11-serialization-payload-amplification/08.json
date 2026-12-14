@@ -1,0 +1,10 @@
+{
+ "type": "compare",
+ "title": "解压后不设上限，4 个请求就填满 4 GiB 容器",
+ "subtitle": "示意：1 MiB 线上载荷、1000:1 压缩比、容器 4096 MiB、基线 512 MiB",
+ "source": "来源：calc/11.py 的 bomb_budget()",
+ "cards": [
+  {"title": "只限线上字节", "subtitle": "解压后不计数", "id": "①", "icon": "✗", "verdict": "4 个请求打满", "rows": [["线上字节", "1 MiB"], ["解压后", {"v": "1000 MiB", "tone": "risk"}], ["填满 3584 MiB 余量", {"v": "4 个请求", "tone": "risk"}]]},
+  {"title": "解压后上限 4 MiB", "subtitle": "超限即中止解压", "id": "②", "icon": "✓", "primary": true, "tone": "main", "verdict": "推荐", "rows": [["线上字节", "1 MiB"], ["解压后", "最多 4 MiB 即拒绝"], ["填满 3584 MiB 余量", "896 个请求"]]}
+ ]
+}

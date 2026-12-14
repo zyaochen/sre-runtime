@@ -1,0 +1,35 @@
+{
+ "type": "bars",
+ "title": "窗口不变，RTT 越长单流越慢",
+ "subtitle": "窗口 65,535 字节，单流上限 = 窗口 / RTT；对数坐标",
+ "source": "来源：本文第 1–4 章与 python3 calc/09.py",
+ "unit": " Mbit/s",
+ "log": true,
+ "rows": [
+  {
+   "label": "RTT 1 ms",
+   "value": 524.3,
+   "tone": "good"
+  },
+  {
+   "label": "RTT 10 ms",
+   "value": 52.4,
+   "tone": "base"
+  },
+  {
+   "label": "RTT 40 ms",
+   "value": 13.1,
+   "tone": "base"
+  },
+  {
+   "label": "RTT 100 ms",
+   "value": 5.2,
+   "tone": "contrast"
+  },
+  {
+   "label": "RTT 200 ms",
+   "value": 2.6,
+   "tone": "risk"
+  }
+ ]
+}

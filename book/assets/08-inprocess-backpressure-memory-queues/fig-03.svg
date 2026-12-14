@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一次突发，四种处理把代价推给不同的一方</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">多 5% 持续 60 s，每条 32 KiB，有界容量 1024（示意）</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="178.4" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="178.4" x2="1159" y2="178.4" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">满时处理</text>
+<text x="356.5" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">峰值内存</text>
+<text x="559.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">最长排队</text>
+<text x="674.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">丢弃</text>
+<text x="924.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">代价落在</text>
+<text x="58" y="204.3" font-size="14" fill="#D83931" font-weight="bold">无界队列</text>
+<text x="356.5" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">187.5 MiB</text>
+<text x="559.9" y="204.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">3.0 s</text>
+<text x="674.2" y="204.3" font-size="14" fill="#D83931" font-weight="bold">0</text>
+<text x="924.9" y="204.3" font-size="14" fill="#D83931" font-weight="bold">内存和延迟</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">阻塞生产者</text>
+<text x="356.5" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">32 MiB</text>
+<text x="559.9" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">0.512 s</text>
+<text x="674.2" y="246.3" font-size="14" fill="#1F2329">0</text>
+<text x="924.9" y="246.3" font-size="14" fill="#1F2329">生产方慢 4.76%</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">丢弃新项</text>
+<text x="356.5" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">32 MiB</text>
+<text x="559.9" y="288.3" font-size="14" fill="#1F2329" text-anchor="middle">0.512 s</text>
+<text x="674.2" y="288.3" font-size="14" fill="#1F2329">4976 条 3.95%</text>
+<text x="924.9" y="288.3" font-size="14" fill="#1F2329">最新的数据</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">丢弃最老项</text>
+<text x="356.5" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">32 MiB</text>
+<text x="559.9" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">0.512 s</text>
+<text x="674.2" y="330.3" font-size="14" fill="#1F2329">4976 条 3.95%</text>
+<text x="924.9" y="330.3" font-size="14" fill="#1F2329">最老的数据</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/08.py 的 burst_queue()</text>
+</svg>

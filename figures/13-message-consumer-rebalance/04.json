@@ -1,0 +1,40 @@
+{
+ "type": "table",
+ "title": "分配协议决定再均衡时停多少分区",
+ "subtitle": "同一次成员进出，四种协议下停摆的范围不同",
+ "source": "来源：KIP-429、KIP-345、KIP-848，Apache Kafka 4.4 Consumer Configs 与升级说明",
+ "columns": [
+  "协议",
+  "可用版本",
+  "再均衡时停哪些分区",
+  "怎样启用"
+ ],
+ "rows": [
+  [
+   "Eager（RangeAssignor 等）",
+   "经典协议",
+   "全组吊销全部分区",
+   "默认分配器列表的首选"
+  ],
+  [
+   "Cooperative（KIP-429）",
+   "2.4.0",
+   "只停要迁走的分区",
+   "去掉 RangeAssignor 后一次滚动重启"
+  ],
+  [
+   "静态成员（KIP-345）",
+   "与上两者叠加",
+   "重启不触发，超过会话超时才迁",
+   "group.instance.id + 较大会话超时"
+  ],
+  [
+   "Consumer 协议（KIP-848）",
+   "4.0 GA",
+   "协调器增量下发，无全组屏障",
+   "group.protocol=consumer"
+  ]
+ ],
+ "highlight_row": 3,
+ "tone": "good"
+}

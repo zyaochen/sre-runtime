@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "无界队列让 maximumPoolSize 失效",
+ "subtitle": "ThreadPoolExecutor 三种排队策略在到达率持续高于处理率时的表现",
+ "source": "来源：JDK 21 ThreadPoolExecutor / Executors / LinkedBlockingQueue javadoc",
+ "columns": ["排队策略", "线程数上限", "超载时", "主要风险"],
+ "rows": [
+  ["直接交接 SynchronousQueue", "maximumPoolSize", "建线程直到上限，再拒绝", "线程数膨胀"],
+  ["无界 LinkedBlockingQueue", "只到 corePoolSize", {"text": "队列无限增长", "tone": "risk"}, {"text": "延迟与内存无上限", "tone": "risk"}],
+  ["有界 ArrayBlockingQueue", "maximumPoolSize", {"text": "队满后拒绝", "tone": "good"}, "队太小吞吐偏低"]
+ ],
+ "highlight_row": 1,
+ "tone": "risk",
+ "footline": "newFixedThreadPool 用的就是无界 LinkedBlockingQueue"
+}

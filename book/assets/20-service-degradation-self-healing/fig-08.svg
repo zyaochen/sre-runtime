@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 472" width="1200" height="472">
+<rect x="0" y="0" width="1200" height="472" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每次活不过 10 分钟，退避把可用度压到六成以下</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：单副本每运行 U 分钟崩溃一次，启动到就绪 60 s；U ＜ 10 min 时稳态延迟封顶 300 s</text>
+<text x="128.3" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">U = 2 min</text>
+<rect x="142.3" y="128" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="128" width="122.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="273" y="146.5" font-size="13" fill="#D83931" font-weight="bold">14.3%</text>
+<text x="128.3" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">U = 5 min</text>
+<rect x="142.3" y="170" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="170" width="343.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="493.6" y="188.5" font-size="13" fill="#D83931" font-weight="bold">40%</text>
+<text x="128.3" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">U = 8 min</text>
+<rect x="142.3" y="212" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="212" width="461.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="612.1" y="230.5" font-size="13" fill="#D83931" font-weight="bold">53.8%</text>
+<text x="128.3" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">U = 9.9 min</text>
+<rect x="142.3" y="254" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="254" width="512.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="662.8" y="272.5" font-size="13" fill="#D83931" font-weight="bold">59.7%</text>
+<text x="128.3" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">U = 10 min</text>
+<rect x="142.3" y="296" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="296" width="772.6" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="922.9" y="314.5" font-size="13" fill="#2EA121" font-weight="bold">90%</text>
+<text x="965" y="314.5" font-size="13" fill="#646A73">· 退避每次清零</text>
+<text x="128.3" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">U = 20 min</text>
+<rect x="142.3" y="338" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="338" width="815.5" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="965.8" y="356.5" font-size="13" fill="#2EA121" font-weight="bold">95%</text>
+<text x="128.3" y="398.9" font-size="14" fill="#1F2329" text-anchor="end">U = 60 min</text>
+<rect x="142.3" y="380" width="1017.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="142.3" y="380" width="843.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="994.1" y="398.5" font-size="13" fill="#2EA121" font-weight="bold">98.3%</text>
+<text x="40" y="448" font-size="12" fill="#646A73" data-role="source">来源：本文算例 python3 calc/20.py 的 crashloop_availability()；退避规则引自 Kubernetes Pod Lifecycle 文档</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">补丁分支要等旧执行离开保留期才能删</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Go SDK GetVersion 的生命周期；旧执行走 DefaultVersion = -1 分支</text>
+<rect x="40" y="147.2" width="179.2" height="180" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="173.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="195.2" y="177.7" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">加补丁</text>
+<text x="60" y="224.3" font-size="26" fill="#245BDB" font-weight="bold">-1 / 1</text>
+<text x="60" y="257.1" font-size="14" fill="#646A73">GetVersion 返回</text>
+<text x="60" y="279.1" font-size="14" fill="#646A73">旧执行 -1，新执</text>
+<text x="60" y="301.1" font-size="14" fill="#646A73">行 1</text>
+<rect x="275.2" y="147.2" width="179.2" height="180" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="173.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="430.4" y="177.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">新旧并存</text>
+<text x="295.2" y="217.1" font-size="14" fill="#646A73">旧执行重放走 -1</text>
+<text x="295.2" y="239.1" font-size="14" fill="#646A73">新执行写入版本标记</text>
+<rect x="510.4" y="147.2" width="179.2" height="180" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="173.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="665.6" y="177.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">旧执行</text>
+<text x="530.4" y="215.5" font-size="18" fill="#1F2329" font-weight="bold">结束</text>
+<text x="530.4" y="245.1" font-size="14" fill="#646A73">可见性查询确认</text>
+<text x="530.4" y="267.1" font-size="14" fill="#646A73">没有 Running 的旧</text>
+<text x="530.4" y="289.1" font-size="14" fill="#646A73">执行</text>
+<rect x="745.6" y="147.2" width="179.2" height="180" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="173.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="900.8" y="177.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">离开保</text>
+<text x="765.6" y="215.5" font-size="18" fill="#1F2329" font-weight="bold">留期</text>
+<text x="765.6" y="245.1" font-size="14" fill="#646A73">已关闭的执行也可能</text>
+<text x="765.6" y="267.1" font-size="14" fill="#646A73">被重放查询</text>
+<rect x="980.8" y="147.2" width="179.2" height="180" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="173.2" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="177.7" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">删旧分支</text>
+<text x="1000.8" y="217.1" font-size="14" fill="#646A73">GetVersion 最小版</text>
+<text x="1000.8" y="239.1" font-size="14" fill="#646A73">本改成 1</text>
+<polyline points="225.2,237.2 259.2,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,231.2 269.2,237.2 259.2,243.2" fill="#8F959E"/>
+<polyline points="460.4,237.2 494.4,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,231.2 504.4,237.2 494.4,243.2" fill="#8F959E"/>
+<polyline points="695.6,237.2 729.6,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,231.2 739.6,237.2 729.6,243.2" fill="#8F959E"/>
+<polyline points="930.8,237.2 964.8,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,231.2 974.8,237.2 964.8,243.2" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Temporal 文档 Versioning - Go SDK、sdk-go internal/workflow.go</text>
+</svg>

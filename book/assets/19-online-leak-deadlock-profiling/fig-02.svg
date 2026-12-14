@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 460" width="1200" height="460">
+<rect x="0" y="0" width="1200" height="460" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">加 -gz=1 后 2 GiB 堆转储停顿从 1086 ms 拉到 6584 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">实测：OpenJDK 26.0.2、G1，存活随机字节数组；jcmd GC.heap_dump 的 VM 停顿，3 次取中位数</text>
+<rect x="188" y="130" width="12" height="12" rx="3" fill="#BBBFC4"/>
+<text x="206" y="141" font-size="13" fill="#646A73">存活 1 GiB</text>
+<rect x="301" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="319" y="141" font-size="13" fill="#646A73">存活 2 GiB</text>
+<text x="174" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">不压缩</text>
+<rect x="188" y="160" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="160" width="54.4" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="250.5" y="174.5" font-size="13" fill="#646A73">520 ms</text>
+<rect x="188" y="184" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="184" width="113.7" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="309.8" y="198.5" font-size="13" fill="#646A73">1,086 ms</text>
+<text x="174" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">-parallel=4</text>
+<rect x="188" y="224" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="224" width="26.1" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="222.1" y="238.5" font-size="13" fill="#646A73">249 ms</text>
+<rect x="188" y="248" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="248" width="103.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="299.9" y="262.5" font-size="13" fill="#646A73">992 ms</text>
+<text x="174" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">-gz=1</text>
+<rect x="188" y="288" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="288" width="335.9" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="531.9" y="302.5" font-size="13" fill="#646A73">3,208 ms</text>
+<rect x="188" y="312" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="312" width="689.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="885.4" y="326.5" font-size="13" fill="#646A73">6,584 ms</text>
+<text x="174" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">-gz=1 -parallel=4</text>
+<rect x="188" y="352" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="352" width="420.2" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="616.2" y="366.5" font-size="13" fill="#646A73">4,013 ms</text>
+<rect x="188" y="376" width="972" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="188" y="376" width="876.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1072.5" y="390.5" font-size="13" fill="#646A73">8,371 ms</text>
+<text x="40" y="436" font-size="12" fill="#646A73" data-role="source">来源：本文实测 python3 calc/19.py --measure</text>
+</svg>

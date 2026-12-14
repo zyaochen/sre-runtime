@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">liveness 查数据库，把 45 s 的数据库中断拉长到 89.3 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">20 个 Pod × 100 req/s，需求 1400 req/s；数据库在 0–45 s 不可用，liveness 30 s 判死、重启 25 s、冷容量 30% 起预热 60 s（示意参数）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">可用容量 req/s</text>
+<line x1="90.6" y1="452" x2="945.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="945.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="332" x2="945.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="272" x2="945.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">1,500</text>
+<line x1="90.6" y1="212" x2="945.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="152" x2="945.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">2,500</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="197.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<text x="304.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="411.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<text x="518.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">55</text>
+<text x="625.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">70</text>
+<text x="732" y="474" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<text x="838.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">105</text>
+<text x="945.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<text x="518.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">数据库开始中断后的秒数</text>
+<polyline points="90.6,212 197.5,212 304.4,212 411.3,212 518.2,212 625.1,212 732,212 838.9,212 945.8,212" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="197.5" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="304.4" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="411.3" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="518.2" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="625.1" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="732" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="838.9" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="945.8" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,212 197.5,212 304.4,452 411.3,452 518.2,380 625.1,338 732,282 838.9,240 945.8,212" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="197.5" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="304.4" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="411.3" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="518.2" cy="380" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="625.1" cy="338" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="732" cy="282" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="838.9" cy="240" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="945.8" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,284 197.5,284 304.4,284 411.3,284 518.2,284 625.1,284 732,284 838.9,284 945.8,284" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="90.6" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="197.5" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="304.4" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="411.3" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="518.2" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="625.1" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="732" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="838.9" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="945.8" cy="284" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="957.8" y="216.5" font-size="13" fill="#2EA121" font-weight="bold">liveness 只查自身</text>
+<text x="957.8" y="236.5" font-size="13" fill="#D83931" font-weight="bold">liveness 查数据库</text>
+<text x="957.8" y="288.5" font-size="13" fill="#646A73" font-weight="bold">需求</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Probes 文档默认值，本文算例 python3 calc/17.py 中的 liveness_storm()</text>
+</svg>

@@ -1,0 +1,92 @@
+{
+ "type": "compare",
+ "title": "四条路径都让 CPU 随输入超线性增长",
+ "subtitle": "n = 输入长度或嵌套层数；每张卡给出增长阶、触发输入、后果和进程内护栏",
+ "source": "来源：OWASP ReDoS、Stack Overflow 2016 复盘、Python XML 文档、Jinja 沙箱文档、各库源码；数字见 calc/12.py",
+ "cards": [
+  {
+   "title": "回溯正则",
+   "subtitle": "PCRE · Java · JS · re",
+   "id": "①",
+   "verdict": "2^n 或 n²",
+   "rows": [
+    [
+     "输入",
+     "30 个 a"
+    ],
+    [
+     "后果",
+     "CPython 25.8 s"
+    ],
+    [
+     "护栏",
+     "线性引擎"
+    ]
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "实体展开",
+   "subtitle": "XML DTD",
+   "id": "②",
+   "verdict": "10^层数",
+   "rows": [
+    [
+     "输入",
+     "783 B"
+    ],
+    [
+     "后果",
+     "展开 2.79 GiB"
+    ],
+    [
+     "护栏",
+     "放大系数 100"
+    ]
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "深嵌套",
+   "subtitle": "JSON · XML · YAML",
+   "id": "③",
+   "verdict": "栈随层数长",
+   "rows": [
+    [
+     "输入",
+     "每层 2 B"
+    ],
+    [
+     "后果",
+     "栈溢出崩溃"
+    ],
+    [
+     "护栏",
+     "深度上限"
+    ]
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "模板与查询",
+   "subtitle": "Jinja · GraphQL",
+   "id": "④",
+   "verdict": "k^d",
+   "rows": [
+    [
+     "输入",
+     "三层各取 100"
+    ],
+    [
+     "后果",
+     "1,010,100 节点"
+    ],
+    [
+     "护栏",
+     "节点数上限"
+    ]
+   ],
+   "tone": "base"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "type": "milestones",
+ "title": "一次回填在 15,000 张处被终止",
+ "subtitle": "fishsense-services 的 issue #169 与 PR #205；时间取自原文与 GitHub 记录",
+ "source": "来源：UCSD-E4E/fishsense-services issue #169、PR #205",
+ "items": [
+  {
+   "when": "2026-10-20 10:48 PDT",
+   "title": "执行被终止",
+   "lines": [
+    "Workflow history size exceeds limit.",
+    "约 15,000 张、约 50 分钟"
+   ],
+   "tone": "risk"
+  },
+  {
+   "when": "2026-10-20",
+   "title": "手动续跑",
+   "lines": [
+    "每次重启再做约 15,000 张"
+   ],
+   "tone": "contrast"
+  },
+  {
+   "when": "2026-10-21 06:08 UTC",
+   "title": "PR #205 合入",
+   "lines": [
+    "每 10 页 continue_as_new",
+    "patched() 保护在途执行"
+   ],
+   "tone": "good",
+   "now": true
+  }
+ ]
+}

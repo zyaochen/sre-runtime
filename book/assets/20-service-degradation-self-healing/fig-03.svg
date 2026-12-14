@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">进程内看门狗看得见卡死，外部看门狗只看得见沉默</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一类信号放在进程内外，能判断的东西不同；默认值引自各自官方文档</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">看门狗</text>
+<text x="330.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">位置</text>
+<text x="529.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">看什么</text>
+<text x="755.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">默认值</text>
+<text x="914.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">触发后</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">monitorEventLoopDelay</text>
+<text x="330.9" y="197.9" font-size="14" fill="#1F2329">进程内 Node.js</text>
+<text x="529.1" y="197.9" font-size="14" fill="#1F2329">事件循环延迟直方图</text>
+<text x="755.3" y="197.9" font-size="14" fill="#1F2329">采样 10 ms</text>
+<text x="914.4" y="197.9" font-size="14" fill="#1F2329">由应用决定</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">findDeadlockedThreads</text>
+<text x="330.9" y="239.9" font-size="14" fill="#1F2329">进程内 JVM</text>
+<text x="529.1" y="239.9" font-size="14" fill="#1F2329">监视器与同步器死锁环</text>
+<text x="755.3" y="239.9" font-size="14" fill="#1F2329">无，按需调用</text>
+<text x="914.4" y="239.9" font-size="14" fill="#1F2329">由应用决定</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">SetCrashOutput</text>
+<text x="330.9" y="281.9" font-size="14" fill="#1F2329">进程内 Go 1.23+</text>
+<text x="529.1" y="281.9" font-size="14" fill="#1F2329">崩溃输出另存一份</text>
+<text x="755.3" y="281.9" font-size="14" fill="#1F2329">未设置</text>
+<text x="914.4" y="281.9" font-size="14" fill="#1F2329">进程照常崩溃</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">Gunicorn timeout</text>
+<text x="330.9" y="323.9" font-size="14" fill="#1F2329">主进程看 worker</text>
+<text x="529.1" y="323.9" font-size="14" fill="#1F2329">心跳文件多久没更新</text>
+<text x="755.3" y="323.9" font-size="14" fill="#1F2329">30 s</text>
+<text x="914.4" y="323.9" font-size="14" fill="#1F2329">杀掉并重启 worker</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">WatchdogSec</text>
+<text x="330.9" y="365.9" font-size="14" fill="#1F2329">systemd</text>
+<text x="529.1" y="365.9" font-size="14" fill="#1F2329">WATCHDOG=1 间隔</text>
+<text x="755.3" y="365.9" font-size="14" fill="#1F2329">0，关闭</text>
+<text x="914.4" y="365.9" font-size="14" fill="#1F2329">SIGABRT 后按 Restart=</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329" font-weight="bold">livenessProbe</text>
+<text x="330.9" y="407.9" font-size="14" fill="#1F2329">kubelet</text>
+<text x="529.1" y="407.9" font-size="14" fill="#1F2329">探测端点是否应答</text>
+<text x="755.3" y="407.9" font-size="14" fill="#1F2329">10 s × 3</text>
+<text x="914.4" y="407.9" font-size="14" fill="#1F2329">重启容器</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Node.js、Oracle JDK 21、Go、Gunicorn、systemd 与 Kubernetes 官方文档</text>
+</svg>

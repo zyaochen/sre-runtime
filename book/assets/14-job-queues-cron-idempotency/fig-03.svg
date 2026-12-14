@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 655" width="1200" height="655">
+<rect x="0" y="0" width="1200" height="655" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">租约到期后两个 Worker 同时执行同一任务</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">SQS 标准队列，未做心跳续期；每次接收拿到不同的接收句柄</text>
+<line x1="180" y1="186" x2="180" y2="591" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Worker A</text>
+<line x1="460" y1="186" x2="460" y2="591" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="162" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">SQS</text>
+<line x1="740" y1="186" x2="740" y2="591" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Worker B</text>
+<line x1="1020" y1="186" x2="1020" y2="591" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">下游</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">短信 / 扣款</text>
+<rect x="40" y="204" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="82.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">第一次接收</text>
+<line x1="133.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">投递，句柄 h1</text>
+<polyline points="460,263 192,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,257 182,263 192,269" fill="#8F959E"/>
+<text x="190" y="295.6" font-size="13" fill="#1F2329">执行，耗时超过租约</text>
+<polyline points="180,304 1008,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,298 1018,304 1008,310" fill="#8F959E"/>
+<rect x="40" y="320" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="95.5" y="336.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">可见性超时到期</text>
+<line x1="159" y1="332" x2="1160" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="370.6" font-size="13" fill="#1F2329">再次投递，句柄 h2</text>
+<polyline points="460,379 728,379" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,373 738,379 728,385" fill="#8F959E"/>
+<text x="750" y="411.6" font-size="13" fill="#1F2329">同一任务第二次执行</text>
+<polyline points="740,420 1008,420" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,414 1018,420 1008,426" fill="#8F959E"/>
+<rect x="40" y="436" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="101.9" y="452.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">两个副本先后完成</text>
+<line x1="171.8" y1="448" x2="1160" y2="448" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="486.6" font-size="13" fill="#1F2329">DeleteMessage(h1)</text>
+<polyline points="180,495 448,495" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,489 458,495 448,501" fill="#8F959E"/>
+<text x="450" y="527.5" font-size="13" fill="#1F2329" text-anchor="end">成功，但消息可能未删</text>
+<polyline points="460,536 192,536" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,530 182,536 192,542" fill="#8F959E"/>
+<text x="730" y="568.5" font-size="13" fill="#1F2329" text-anchor="end">DeleteMessage(h2)</text>
+<polyline points="740,577 472,577" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,571 462,577 472,583" fill="#8F959E"/>
+<text x="40" y="631" font-size="12" fill="#646A73" data-role="source">来源：AWS SQS 可见性超时指南与 DeleteMessage API 文档</text>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 503" width="1200" height="503">
+<rect x="0" y="0" width="1200" height="503" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四门主流运行时的头号线上盲区各不相同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每门语言先核对最易与容器限额或调度机制错位的一项，再深入细分条目</text>
+<rect x="40" y="128" width="262" height="311" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">JVM</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">14 项专属检查</text>
+<line x1="60" y1="213" x2="282" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="64" cy="240" r="3" fill="#646A73"/>
+<text x="84" y="244.9" font-size="14" fill="#1F2329" data-role="card-body">盲区：堆外与直接内存</text>
+<text x="84" y="266.9" font-size="14" fill="#1F2329" data-role="card-body">超限</text>
+<circle cx="64" cy="290" r="3" fill="#646A73"/>
+<text x="84" y="294.9" font-size="14" fill="#1F2329" data-role="card-body">停顿：TTSP 与 GC 日</text>
+<text x="84" y="316.9" font-size="14" fill="#1F2329" data-role="card-body">志写盘</text>
+<circle cx="64" cy="340" r="3" fill="#646A73"/>
+<text x="84" y="344.9" font-size="14" fill="#1F2329" data-role="card-body">并发：虚拟线程锁钉住</text>
+<text x="84" y="366.9" font-size="14" fill="#1F2329" data-role="card-body">载体</text>
+<circle cx="64" cy="390" r="3" fill="#646A73"/>
+<text x="84" y="394.9" font-size="14" fill="#1F2329" data-role="card-body">工具：jcmd / NMT</text>
+<text x="84" y="416.9" font-size="14" fill="#1F2329" data-role="card-body">/ JFR</text>
+<rect x="326" y="128" width="262" height="311" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Go</text>
+<text x="376" y="191.6" font-size="13" fill="#646A73">20 项专属检查</text>
+<line x1="346" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="350" cy="240" r="3" fill="#646A73"/>
+<text x="370" y="244.9" font-size="14" fill="#1F2329" data-role="card-body">盲区：GOMEMLIMIT</text>
+<text x="370" y="266.9" font-size="14" fill="#1F2329" data-role="card-body">死亡螺旋</text>
+<circle cx="350" cy="290" r="3" fill="#646A73"/>
+<text x="370" y="294.9" font-size="14" fill="#1F2329" data-role="card-body">停顿：Mark Assist 与</text>
+<text x="370" y="316.9" font-size="14" fill="#1F2329" data-role="card-body">2 min 尖峰</text>
+<circle cx="350" cy="340" r="3" fill="#646A73"/>
+<text x="370" y="344.9" font-size="14" fill="#1F2329" data-role="card-body">并发：channel 泄漏与</text>
+<text x="370" y="366.9" font-size="14" fill="#1F2329" data-role="card-body">CFS 节流</text>
+<circle cx="350" cy="390" r="3" fill="#646A73"/>
+<text x="370" y="394.9" font-size="14" fill="#1F2329" data-role="card-body">工具：gctrace / pprof</text>
+<rect x="612" y="128" width="262" height="311" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Python</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">9 项专属检查</text>
+<line x1="632" y1="213" x2="854" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="636" cy="240" r="3" fill="#646A73"/>
+<text x="656" y="244.9" font-size="14" fill="#1F2329" data-role="card-body">盲区：fork 引用计数破</text>
+<text x="656" y="266.9" font-size="14" fill="#1F2329" data-role="card-body">COW</text>
+<circle cx="636" cy="290" r="3" fill="#646A73"/>
+<text x="656" y="294.9" font-size="14" fill="#1F2329" data-role="card-body">停顿：GIL 5 ms 拖慢</text>
+<text x="656" y="316.9" font-size="14" fill="#1F2329" data-role="card-body">I/O 线程</text>
+<circle cx="636" cy="340" r="3" fill="#646A73"/>
+<text x="656" y="344.9" font-size="14" fill="#1F2329" data-role="card-body">内存：pymalloc 释放不</text>
+<text x="656" y="366.9" font-size="14" fill="#1F2329" data-role="card-body">降 RSS</text>
+<circle cx="636" cy="390" r="3" fill="#646A73"/>
+<text x="656" y="394.9" font-size="14" fill="#1F2329" data-role="card-body">工具：smaps_rollup /</text>
+<text x="656" y="416.9" font-size="14" fill="#1F2329" data-role="card-body">py-spy</text>
+<rect x="898" y="128" width="262" height="311" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Node.js / V8</text>
+<text x="948" y="191.6" font-size="13" fill="#646A73">12 项专属检查</text>
+<line x1="918" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="922" cy="240" r="3" fill="#646A73"/>
+<text x="942" y="244.9" font-size="14" fill="#1F2329" data-role="card-body">盲区：Old Space 默认</text>
+<text x="942" y="266.9" font-size="14" fill="#1F2329" data-role="card-body">值脱节</text>
+<circle cx="922" cy="290" r="3" fill="#646A73"/>
+<text x="942" y="294.9" font-size="14" fill="#1F2329" data-role="card-body">停顿：同步回调拉高</text>
+<text x="942" y="316.9" font-size="14" fill="#1F2329" data-role="card-body">Loop Lag</text>
+<circle cx="922" cy="340" r="3" fill="#646A73"/>
+<text x="942" y="344.9" font-size="14" fill="#1F2329" data-role="card-body">内存：Buffer 绕过 V8</text>
+<text x="942" y="366.9" font-size="14" fill="#1F2329" data-role="card-body">堆统计</text>
+<circle cx="922" cy="390" r="3" fill="#646A73"/>
+<text x="942" y="394.9" font-size="14" fill="#1F2329" data-role="card-body">工具：LoopDelay /</text>
+<text x="942" y="416.9" font-size="14" fill="#1F2329" data-role="card-body">trace-gc</text>
+<text x="40" y="479" font-size="12" fill="#646A73" data-role="source">来源：SRE-Runtime RT-01、RT-02、RT-03、RT-05、RT-06</text>
+</svg>

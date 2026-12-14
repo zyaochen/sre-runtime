@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">β 为 0.001 时，64 线程的吞吐比 31 线程低 13.5%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">USL 相对吞吐 C(N)，α = 0.05（示意）；β = 0 时退化为 Amdahl，上限 20</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对吞吐 C(N)</text>
+<line x1="72.4" y1="452" x2="1049.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="1049.8" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="302" x2="1049.8" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="227" x2="1049.8" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="152" x2="1049.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="267.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="463.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="658.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="854.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">48</text>
+<text x="1049.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="561.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">线程数 N</text>
+<polyline points="72.4,437 267.9,363.1 463.4,314.9 658.8,263.8 854.3,237.1 1049.8,220.7" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="437" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="267.9" cy="363.1" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="267.9" y="351.1" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">5.93</text>
+<circle cx="463.4" cy="314.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="463.4" y="302.9" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">9.14</text>
+<circle cx="658.8" cy="263.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="658.8" y="251.8" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">12.55</text>
+<circle cx="854.3" cy="237.1" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="854.3" y="225.1" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">14.33</text>
+<circle cx="1049.8" cy="220.7" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,437 267.9,363.8 463.4,318.5 658.8,277.4 854.3,262.5 1049.8,258.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="437" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="267.9" cy="363.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="275.9" y="383.8" font-size="12" fill="#245BDB" font-weight="bold">5.88</text>
+<circle cx="463.4" cy="318.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="658.8" cy="277.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="658.8" y="299.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">11.64</text>
+<circle cx="854.3" cy="262.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="854.3" y="284.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">12.63</text>
+<circle cx="1049.8" cy="258.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,437 267.9,366.6 463.4,331.4 658.8,316.6 854.3,323.6 1049.8,334.7" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="437" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="267.9" cy="366.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="463.4" cy="331.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="463.4" y="353.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.04</text>
+<circle cx="658.8" cy="316.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="658.8" y="338.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">9.03</text>
+<circle cx="854.3" cy="323.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="854.3" y="311.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.56</text>
+<circle cx="1049.8" cy="334.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1061.8" y="221.7" font-size="13" fill="#646A73" font-weight="bold">β = 0</text>
+<text x="1061.8" y="237.7" font-size="12" fill="#646A73">15.42</text>
+<text x="1061.8" y="259.4" font-size="13" fill="#245BDB" font-weight="bold">β = 0.0002</text>
+<text x="1061.8" y="275.4" font-size="12" fill="#245BDB">12.91</text>
+<text x="1061.8" y="335.7" font-size="13" fill="#D83931" font-weight="bold">β = 0.001</text>
+<text x="1061.8" y="351.7" font-size="12" fill="#D83931">7.82</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Gunther USL 公式，本文算例 python3 calc/07.py 的 usl_table()</text>
+</svg>

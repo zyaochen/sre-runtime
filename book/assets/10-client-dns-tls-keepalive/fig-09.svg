@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">网卡 21 s 就恢复，kubelet 却坏到人工重启</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">kubernetes#87615（1.17.2）：bond 故障后 kubelet 一直复用已失效的 HTTP/2 连接；横轴为当日钟点</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">网络已恢复</text>
+<rect x="162.9" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="184.9" y="141" font-size="13" fill="#646A73">请求持续失败</text>
+<rect x="299.6" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="321.6" y="141" font-size="13" fill="#646A73">人工处置</text>
+<line x1="988.4" y1="186" x2="988.4" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="988.4" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">约 9 点人工重启</text>
+<text x="119.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">网卡 bond</text>
+<rect x="189.8" y="192" width="38.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="235.4" y="213.5" font-size="12" fill="#646A73">01:31 断开后恢复</text>
+<text x="119.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">kubelet</text>
+<rect x="190.9" y="236" width="796.5" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="589.1" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">use of closed network connection，每小时约 2 万条</text>
+<text x="119.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">修复</text>
+<rect x="989.4" y="280" width="104.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="1041.8" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">手动重启</text>
+<polyline points="133.2,332 1113.3,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1113.3,326 1123.3,332 1113.3,338" fill="#8F959E"/>
+<line x1="133.2" y1="328" x2="133.2" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="133.2" y="352" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<line x1="240.1" y1="328" x2="240.1" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="240.1" y="352" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<line x1="347" y1="328" x2="347" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="347" y="352" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<line x1="453.9" y1="328" x2="453.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="453.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<line x1="560.8" y1="328" x2="560.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="560.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="667.7" y1="328" x2="667.7" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="667.7" y="352" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<line x1="774.6" y1="328" x2="774.6" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="774.6" y="352" font-size="12" fill="#646A73" text-anchor="middle">7</text>
+<line x1="881.5" y1="328" x2="881.5" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="881.5" y="352" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<line x1="988.4" y1="328" x2="988.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="988.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">9</text>
+<line x1="1095.3" y1="328" x2="1095.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1095.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="1131.3" y="336.5" font-size="12" fill="#646A73">时</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：kubernetes/kubernetes#87615 原帖日志与 journal 统计、PR #95981</text>
+</svg>

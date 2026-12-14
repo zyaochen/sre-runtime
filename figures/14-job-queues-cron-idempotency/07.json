@@ -1,0 +1,17 @@
+{
+ "type": "table",
+ "title": "确定性散列让同一任务每天落在同一秒",
+ "subtitle": "各工具给定时任务加偏移的方式；偏移随名字或主机固定，重启后不变",
+ "source": "来源：Jenkins Pipeline Syntax、systemd.timer、Amazon Builders' Library、EventBridge Scheduler、Kubernetes CronJob 文档",
+ "columns": ["工具", "写法", "偏移依据", "备注"],
+ "rows": [
+  ["Jenkins", "H H * * *", "任务名哈希", "可限范围 H(0-7)"],
+  ["systemd timer", "FixedRandomDelay=", "machine ID、用户、unit 名", "247 版起"],
+  ["Amazon 内部实践", "按主机固定抖动", "同一主机得同一值", "便于识别模式"],
+  ["EventBridge Scheduler", "FLEXIBLE 时间窗", "服务端在窗口内分散", "例：每小时任务 15 min"],
+  ["Kubernetes CronJob", "无内置抖动", "—", "任务要求幂等"],
+  ["本文算例", "SHA-256 mod 300", "租户 ID 哈希", "300 s 窗口"]
+ ],
+ "highlight_row": 5,
+ "tone": "good"
+}

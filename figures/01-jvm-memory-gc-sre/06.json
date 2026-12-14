@@ -1,0 +1,34 @@
+{
+ "type": "timeline",
+ "title": "一个线程迟到 30 ms，全部线程一起停 50 ms",
+ "subtitle": "示意：0 ms 时 VM 线程发起安全点；线程 C 在没有轮询点的循环里，30 ms 后才到达，随后 GC 再停 20 ms",
+ "source": "来源：Nitsan Wakart 安全点剖析、HotSpot safepoint.cpp 日志字段与本文算例 python3 calc/01.py",
+ "axis": {"min": 0, "max": 60, "ticks": [0, 10, 20, 30, 40, 50, 60], "unit": "ms"},
+ "lanes": [
+  {"label": "VM 线程", "spans": [
+   {"start": 0, "end": 30, "text": "等全部到达（TTSP）", "tone": "contrast"},
+   {"start": 30, "end": 50, "text": "GC 20 ms", "tone": "risk", "emph": true}
+  ]},
+  {"label": "线程 A", "spans": [
+   {"start": 0, "end": 0.5, "tone": "good"},
+   {"start": 0.5, "end": 50, "text": "已停，陪等", "dashed": true}
+  ]},
+  {"label": "线程 B", "spans": [
+   {"start": 0, "end": 0.5, "tone": "good"},
+   {"start": 0.5, "end": 50, "text": "已停，陪等", "dashed": true}
+  ]},
+  {"label": "线程 C", "spans": [
+   {"start": 0, "end": 30, "text": "长循环，无轮询点", "tone": "good"},
+   {"start": 30, "end": 50, "text": "已停", "dashed": true}
+  ]}
+ ],
+ "markers": [
+  {"at": 50, "label": "全部恢复", "tone": "risk"}
+ ],
+ "legend": [
+  {"label": "业务代码在跑", "tone": "good"},
+  {"label": "已到达安全点、停着", "tone": "base", "style": "dashed"},
+  {"label": "等待到达", "tone": "contrast"},
+  {"label": "GC 停顿", "tone": "risk"}
+ ]
+}

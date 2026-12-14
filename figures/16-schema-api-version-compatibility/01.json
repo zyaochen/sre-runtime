@@ -1,0 +1,116 @@
+{
+ "type": "graph",
+ "title": "v1 与 v2 在发布窗口里经四种介质互相读写",
+ "subtitle": "老代码读新数据要求前向兼容，新代码读老数据要求后向兼容；介质的驻留时间决定兼容要维持多久",
+ "source": "来源：GitLab 多版本兼容文档、Apache Kafka 4.4 Broker Configs，本文整理",
+ "stages": [
+  {
+   "name": "写方",
+   "nodes": [
+    {
+     "id": "w1",
+     "title": "v1 写方",
+     "sub": "正在被替换"
+    },
+    {
+     "id": "w2",
+     "title": "v2 写方",
+     "sub": "新格式",
+     "tone": "main"
+    }
+   ]
+  },
+  {
+   "name": "共享介质",
+   "nodes": [
+    {
+     "id": "rpc",
+     "title": "RPC",
+     "sub": "请求与响应双向"
+    },
+    {
+     "id": "cache",
+     "title": "缓存",
+     "sub": "驻留一个 TTL"
+    },
+    {
+     "id": "mq",
+     "title": "消息队列",
+     "sub": "Kafka 默认保留 168 h"
+    },
+    {
+     "id": "db",
+     "title": "数据库",
+     "sub": "旧行留到回填为止"
+    }
+   ]
+  },
+  {
+   "name": "读方",
+   "nodes": [
+    {
+     "id": "r1",
+     "title": "v1 读方",
+     "sub": "老读新：前向兼容",
+     "tone": "risk"
+    },
+    {
+     "id": "r2",
+     "title": "v2 读方",
+     "sub": "新读老：后向兼容",
+     "tone": "good"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "w2",
+   "to": "rpc"
+  },
+  {
+   "from": "w2",
+   "to": "cache"
+  },
+  {
+   "from": "w2",
+   "to": "mq"
+  },
+  {
+   "from": "w2",
+   "to": "db"
+  },
+  {
+   "from": "w1",
+   "to": "cache",
+   "dashed": true
+  },
+  {
+   "from": "w1",
+   "to": "db",
+   "dashed": true
+  },
+  {
+   "from": "rpc",
+   "to": "r1"
+  },
+  {
+   "from": "cache",
+   "to": "r1"
+  },
+  {
+   "from": "mq",
+   "to": "r1"
+  },
+  {
+   "from": "cache",
+   "to": "r2",
+   "dashed": true
+  },
+  {
+   "from": "db",
+   "to": "r2",
+   "dashed": true
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "type": "flow",
+  "title": "零中断停机串行 20 s，宽限期须留 20% 余量到 25 s",
+  "subtitle": "python3 tools/arith.py shutdown 10 5 3：端点收敛 10 s、排空 5 s、刷出 3 s，按 5 s 向上取整",
+  "source": "来源：tools/arith.py shutdown 10 5 3 实算输出与 RT-17 第 1 章",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "preStop 等收敛",
+      "metric": "12 s",
+      "lines": ["收敛 P99 10 s × 1.2", "期间仍正常接旧流"],
+      "tone": "main"
+    },
+    {
+      "title": "停接并排空在途",
+      "metric": "5 s",
+      "lines": ["回 Connection: close", "或 HTTP/2 GOAWAY"],
+      "tone": "base"
+    },
+    {
+      "title": "刷遥测与关池",
+      "metric": "3 s",
+      "lines": ["刷出日志/指标缓冲", "串行合计 20.0 s"],
+      "tone": "base"
+    },
+    {
+      "title": "预留 20% 宽限余量",
+      "metric": "25 s",
+      "lines": ["20 × 1.2 = 24 s", "按 5 s 向上取整至 25 s"],
+      "tone": "good"
+    }
+  ]
+}

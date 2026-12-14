@@ -1,0 +1,13 @@
+{
+ "type": "layers",
+ "title": "P 决定并行度，阻塞中的 M 可以远多于 P",
+ "subtitle": "自上而下是从 goroutine 到内核配额；紫色是独立于 P 运行的 sysmon",
+ "source": "来源：proc.go 头注释与 sysmon、runtime/debug.SetMaxThreads、cgroup v2 文档",
+ "layers": [
+  {"name": "G", "note": "goroutine", "tone": "base", "items": ["就绪等运行", "阻塞在 channel", {"label": "系统调用或 cgo 中", "sub": "带走一个 M"}]},
+  {"name": "P", "note": "处理器", "items": [{"label": "个数 = GOMAXPROCS", "emph": true, "tone": "main"}, "本地运行队列", "GC 标记线程按 P 计"]},
+  {"name": "M", "note": "OS 线程", "items": ["持 P 跑 Go 代码", {"label": "阻塞时交出 P", "sub": "另起或唤醒 M"}, {"label": "默认上限 10,000", "tone": "risk"}]},
+  {"name": "cgroup", "note": "内核", "tone": "base", "items": ["cpu.max 配额 / 周期", "超额后整组停下"]}
+ ],
+ "side": {"title": "sysmon", "items": ["20 µs 到 10 ms 轮询", "运行超 10 ms 抢占", "夺回 syscall 中的 P"], "tone": "extra"}
+}

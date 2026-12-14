@@ -1,0 +1,16 @@
+{
+ "type": "table",
+ "title": "并发线程减半，临界堆从 3.3 GiB 升到 5.1 GiB",
+ "subtitle": "分配速率 1.2 GiB/s、存活集 1.5 GiB、4 核、每线程标记 0.5 GiB/s（均为示意）；单代近似，Stall = 余量在一轮回收结束前耗尽",
+ "source": "来源：Oracle ZGC 文档（余量取决于分配速率与存活集）与本文算例 python3 calc/01.py",
+ "columns": ["堆", "余量", "余量撑多久", "2 个并发线程", "1 个并发线程"],
+ "rows": [
+  ["3 GiB", "1.5 GiB", "1.25 s", {"text": "Stall", "tone": "risk"}, {"text": "Stall", "tone": "risk"}],
+  ["4 GiB", "2.5 GiB", "2.08 s", "GC CPU 36%", {"text": "Stall", "tone": "risk"}],
+  ["6 GiB", "4.5 GiB", "3.75 s", "GC CPU 20%", "GC CPU 20%"],
+  ["一轮回收", "—", "—", "1.5 s", "3.0 s"],
+  ["临界堆", "—", "—", {"text": "3.3 GiB", "bold": true}, {"text": "5.1 GiB", "bold": true}]
+ ],
+ "highlight_row": 4,
+ "tone": "main"
+}

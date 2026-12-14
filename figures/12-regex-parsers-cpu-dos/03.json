@@ -1,0 +1,74 @@
+{
+ "type": "compare",
+ "title": "线性引擎用表达力换来 O(m·n) 上界",
+ "subtitle": "m = 正则长度，n = 输入长度；回溯引擎的默认预算各不相同，.NET 默认不设超时",
+ "source": "来源：Russ Cox 2007、RE2 README、Go regexp、Rust regex、PCRE2 API、PHP 手册、.NET 正则最佳实践文档",
+ "cards": [
+  {
+   "title": "回溯引擎",
+   "subtitle": "PCRE2 · Java · JS · Python re · .NET",
+   "id": "①",
+   "icon": "✗",
+   "verdict": "最坏指数级",
+   "rows": [
+    [
+     "最坏时间",
+     "2^n"
+    ],
+    [
+     "反向引用 / 环视",
+     "支持"
+    ],
+    [
+     "默认预算",
+     "PCRE2 1000 万次"
+    ]
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "回溯 + 预算",
+   "subtitle": "超时、回溯上限、占有量词",
+   "id": "②",
+   "verdict": "限住单次",
+   "rows": [
+    [
+     "最坏时间",
+     "预算封顶"
+    ],
+    [
+     "反向引用 / 环视",
+     "支持"
+    ],
+    [
+     "默认预算",
+     "PHP 100 万次"
+    ]
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "线性引擎",
+   "subtitle": "RE2 · Go regexp · Rust regex",
+   "id": "③",
+   "icon": "✓",
+   "primary": true,
+   "tone": "main",
+   "verdict": "不受输入左右",
+   "rows": [
+    [
+     "最坏时间",
+     "O(m·n)"
+    ],
+    [
+     "反向引用 / 环视",
+     "不支持"
+    ],
+    [
+     "默认预算",
+     "无需"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "type": "tree",
+ "title": "内存上涨先分三类：队列、池子、堆外",
+ "subtitle": "从队列深度、语言堆与 RSS 三条曲线的走向分流",
+ "source": "来源：本文第 1–4 章整理",
+ "root": {
+  "label": "容器内存持续上涨",
+  "children": [
+   {
+    "label": "队列深度在涨",
+    "tone": "risk",
+    "children": [
+     {
+      "label": "无界队列",
+      "sub": "加上限与丢弃计数"
+     },
+     {
+      "label": "下游变慢",
+      "sub": "看批写耗时"
+     }
+    ]
+   },
+   {
+    "label": "深度平，堆在涨",
+    "tone": "contrast",
+    "children": [
+     {
+      "label": "池中大缓冲",
+      "sub": "归还加上限"
+     },
+     {
+      "label": "池子数量",
+      "sub": "看并发峰值"
+     }
+    ]
+   },
+   {
+    "label": "堆平，RSS 在涨",
+    "tone": "main",
+    "children": [
+     {
+      "label": "池化直接内存",
+      "sub": "看 arena 与缓存"
+     },
+     {
+      "label": "分配器碎片",
+      "sub": "转 RT-04"
+     }
+    ]
+   }
+  ]
+ }
+}

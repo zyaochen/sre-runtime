@@ -1,0 +1,27 @@
+{
+ "type": "timeline",
+ "title": "并行线程越多，2 核配额越早用完、停得越久",
+ "subtitle": "示意：配额 200 ms / 周期 100 ms，宿主机核数充足、线程全部就绪；绿色在跑，红色被节流",
+ "source": "来源：内核 CFS Bandwidth Control 文档与本篇 calc/02.py 算例 3",
+ "axis": {"min": 0, "max": 200, "ticks": [0, 100, 200], "unit": "ms"},
+ "lanes": [
+  {"label": "2 线程", "spans": [
+    {"start": 0, "end": 100, "text": "运行", "tone": "good"},
+    {"start": 100, "end": 200, "text": "运行", "tone": "good"}
+  ]},
+  {"label": "8 线程", "spans": [
+    {"start": 0, "end": 25, "text": "运行", "tone": "good"},
+    {"start": 25, "end": 100, "text": "节流 75 ms", "tone": "risk"},
+    {"start": 100, "end": 125, "text": "运行", "tone": "good"},
+    {"start": 125, "end": 200, "text": "节流 75 ms", "tone": "risk"}
+  ]},
+  {"label": "64 线程", "spans": [
+    {"start": 0, "end": 3.125, "tone": "good"},
+    {"start": 3.125, "end": 100, "text": "节流 96.875 ms", "tone": "risk", "emph": true},
+    {"start": 100, "end": 103.125, "tone": "good"},
+    {"start": 103.125, "end": 200, "text": "节流 96.875 ms", "tone": "risk"}
+  ]}
+ ],
+ "markers": [{"at": 100, "label": "配额补满", "tone": "base"}],
+ "legend": [{"label": "运行", "tone": "good"}, {"label": "被节流", "tone": "risk"}]
+}

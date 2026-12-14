@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">urllib3 五个月内三次补解压炸弹防线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每次修复对应一条新发现的解压路径；版本与日期取自 GitHub 安全公告</text>
+<line x1="40" y1="303" x2="1160" y2="303" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="226.7" y1="295" x2="226.7" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="108.2" y="154" width="236.9" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="226.7" cy="303" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="124.2" y="182.6" font-size="13" fill="#2EA121" font-weight="bold">2025-12-05</text>
+<text x="124.2" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">2.6.0</text>
+<text x="124.2" y="231.6" font-size="13" fill="#646A73">流式读取一次解完整段数据</text>
+<text x="124.2" y="251.6" font-size="13" fill="#646A73">编码链最多 5 层</text>
+<line x1="600" y1="295" x2="600" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="481.5" y="154" width="236.9" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="303" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="497.5" y="182.6" font-size="13" fill="#2EA121" font-weight="bold">2026-01-07</text>
+<text x="497.5" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">2.6.3</text>
+<text x="497.5" y="231.6" font-size="13" fill="#646A73">重定向响应体被排空时整段解压</text>
+<line x1="973.3" y1="295" x2="973.3" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="854.9" y="154" width="236.9" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
+<circle cx="973.3" cy="303" r="13" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1"/>
+<circle cx="973.3" cy="303" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="870.9" y="182.6" font-size="13" fill="#245BDB" font-weight="bold">2026-05-07</text>
+<text x="870.9" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">2.7.0</text>
+<text x="870.9" y="231.6" font-size="13" fill="#646A73">Brotli 第二次 read(amt)</text>
+<text x="870.9" y="251.6" font-size="13" fill="#646A73">drain_conn() 路径</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：urllib3 安全公告 GHSA-2xpw-w6gg-jr37、GHSA-gm62-xv2j-4w53、GHSA-38jv-5279-wg99、GHSA-mf9v-mfxr-j63j</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一个存活小对象就能留住整块 1 MiB arena</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 位 CPython 3.13 的 pymalloc 分层；右侧为示意算例：2048 个 arena 装满 64 B 对象后释放，存活对象随机分布</text>
+<rect x="40" y="128" width="906.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#646A73" font-weight="bold">对象</text>
+<rect x="174.4" y="144" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="360.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">≤512 B 小对象</text>
+<text x="360.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">走 pymalloc</text>
+<rect x="558.4" y="144" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="744.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">＞512 B</text>
+<text x="744.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">转 PyMem_RawMalloc</text>
+<polyline points="493.2,219 493.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.2,231 493.2,241 499.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="906.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">pool</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">16 KiB</text>
+<rect x="174.4" y="260" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">同一尺寸类</text>
+<text x="360.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">64 B 对象约 256 个</text>
+<rect x="558.4" y="260" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="744.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">空 pool 可复用</text>
+<text x="744.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">不还给系统</text>
+<polyline points="493.2,335 493.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.2,347 493.2,357 499.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="906.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">arena</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">1 MiB</text>
+<rect x="174.4" y="376" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">64 个 pool</text>
+<text x="360.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">满的优先分配</text>
+<rect x="558.4" y="376" width="372" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="744.4" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全部 pool 空才归还</text>
+<text x="744.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">否则一直映射</text>
+<polyline points="493.2,451 493.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.2,463 493.2,473 499.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="906.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#646A73" font-weight="bold">操作系统</text>
+<rect x="174.4" y="492" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">mmap 匿名页</text>
+<text x="360.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">计入 RSS</text>
+<rect x="558.4" y="492" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="744.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">memory.current</text>
+<text x="744.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">cgroup 计量</text>
+<rect x="958.4" y="128" width="201.6" height="436" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1059.2" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">存活 0.01% 时</text>
+<rect x="974.4" y="184" width="169.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1059.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">2048 个 arena</text>
+<rect x="974.4" y="238" width="169.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1059.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">约 1650 个留着</text>
+<rect x="974.4" y="292" width="169.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1059.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">存活数据 0.2 MiB</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：CPython pycore_obmalloc.h 与 obmalloc.c、C API 内存管理文档；本篇 python3 calc/03.py 的 pymalloc_retention()</text>
+</svg>

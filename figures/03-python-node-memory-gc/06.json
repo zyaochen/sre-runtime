@@ -1,0 +1,13 @@
+{
+ "type": "line",
+ "title": "存活堆过九成，主线程近一半时间在回收",
+ "subtitle": "示意：Old Space 上限 1024 MiB，Mark-Compact 主线程代价 1 ms/MiB；两条线是不同晋升速率，GC 占比越过 60% 即 MU 低于 0.4",
+ "source": "来源：V8 heap.cc IsIneffectiveMarkCompact；本篇 python3 calc/03.py 的 v8_mark_compact_spiral()",
+ "x": {"labels": ["50%", "70%", "80%", "90%", "95%", "98%"], "title": "存活 / Old Space 上限"},
+ "y": {"title": "GC 时间占比", "unit": "%", "min": 0, "max": 100},
+ "series": [
+  {"name": "晋升 100 MiB/s", "values": [9.1, 18.9, 28.6, 47.4, 65.5, 83.1], "tone": "risk", "labels": true},
+  {"name": "晋升 20 MiB/s", "values": [2.0, 4.5, 7.4, 15.3, 27.5, 49.5], "tone": "main", "labels": true},
+  {"name": "MU 0.4 线", "values": [60, 60, 60, 60, 60, 60], "tone": "base"}
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "type": "line",
+ "title": "liveness 查数据库，把 45 s 的数据库中断拉长到 89.3 s",
+ "subtitle": "20 个 Pod × 100 req/s，需求 1400 req/s；数据库在 0–45 s 不可用，liveness 30 s 判死、重启 25 s、冷容量 30% 起预热 60 s（示意参数）",
+ "source": "来源：Kubernetes Probes 文档默认值，本文算例 python3 calc/17.py 中的 liveness_storm()",
+ "x": {"labels": ["0", "15", "30", "45", "55", "70", "90", "105", "120"], "title": "数据库开始中断后的秒数"},
+ "y": {"title": "可用容量 req/s", "min": 0, "max": 2200},
+ "series": [
+  {"name": "liveness 只查自身", "values": [2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000], "tone": "good"},
+  {"name": "liveness 查数据库", "values": [2000, 2000, 0, 0, 600, 950, 1417, 1767, 2000], "tone": "risk"},
+  {"name": "需求", "values": [1400, 1400, 1400, 1400, 1400, 1400, 1400, 1400, 1400], "tone": "base"}
+ ]
+}

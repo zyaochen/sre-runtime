@@ -1,0 +1,68 @@
+{
+ "type": "sequence",
+ "title": "一个遥测请求让唯一的网络线程陷入死循环",
+ "subtitle": "Firefox 2022-01-13：GCP 把 HTTP/3 设为默认后，遥测组件的请求走进了 HTTP/3 代码的无限循环",
+ "source": "来源：Mozilla Hacks《Retrospective and Technical Details on the recent Firefox Outage》（2022）",
+ "actors": [
+  {
+   "name": "遥测组件",
+   "sub": "Rust · viaduct"
+  },
+  {
+   "name": "Necko",
+   "sub": "网络栈 API"
+  },
+  {
+   "name": "socket 线程",
+   "sub": "全部请求共用",
+   "tone": "risk"
+  },
+  {
+   "name": "GCP 负载均衡",
+   "sub": "默认 HTTP/3"
+  }
+ ],
+ "messages": [
+  {
+   "from": "GCP 负载均衡",
+   "to": "socket 线程",
+   "text": "07:28 UTC 起默认 HTTP/3"
+  },
+  {
+   "from": "遥测组件",
+   "to": "Necko",
+   "text": "header 被转成小写"
+  },
+  {
+   "from": "Necko",
+   "to": "socket 线程",
+   "text": "大小写不敏感，检查通过"
+  },
+  {
+   "from": "socket 线程",
+   "to": "socket 线程",
+   "text": "HTTP/3 层找不到长度，死循环"
+  },
+  {
+   "from": "socket 线程",
+   "to": "Necko",
+   "text": "其他网络请求全部挂起",
+   "reply": true
+  },
+  {
+   "from": "GCP 负载均衡",
+   "to": "socket 线程",
+   "text": "09:12 UTC 关闭 HTTP/3"
+  }
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "外部默认值变化"
+  },
+  {
+   "at": 5,
+   "label": "止血"
+  }
+ ]
+}

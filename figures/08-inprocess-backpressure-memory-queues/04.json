@@ -1,0 +1,68 @@
+{
+ "type": "sequence",
+ "title": "一次无界 request，背压在第一跳就失效",
+ "subtitle": "Reactive Streams 用 request(n) 传需求；请求 Long.MAX_VALUE 等于告诉上游尽快推",
+ "source": "来源：Reactive Streams 规范、Reactor 参考文档、RxJava Backpressure wiki",
+ "actors": [
+  "Publisher",
+  {
+   "name": "异步边界",
+   "sub": "算子缓冲"
+  },
+  "Subscriber"
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "按需拉取"
+  },
+  {
+   "at": 4,
+   "label": "无界请求"
+  }
+ ],
+ "messages": [
+  {
+   "from": "Subscriber",
+   "to": "异步边界",
+   "text": "request(128)"
+  },
+  {
+   "from": "异步边界",
+   "to": "Publisher",
+   "text": "request(128)"
+  },
+  {
+   "from": "Publisher",
+   "to": "Subscriber",
+   "text": "onNext 至多 128 个",
+   "reply": true
+  },
+  {
+   "from": "Subscriber",
+   "to": "异步边界",
+   "text": "处理完再 request(n)"
+  },
+  {
+   "from": "Subscriber",
+   "to": "异步边界",
+   "text": "request(Long.MAX_VALUE)"
+  },
+  {
+   "from": "异步边界",
+   "to": "Publisher",
+   "text": "无界需求"
+  },
+  {
+   "from": "Publisher",
+   "to": "异步边界",
+   "text": "尽快推送",
+   "reply": true
+  },
+  {
+   "from": "异步边界",
+   "to": "异步边界",
+   "text": "缓冲累积或报溢出"
+  }
+ ]
+}

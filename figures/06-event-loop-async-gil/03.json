@@ -1,0 +1,27 @@
+{
+ "type": "timeline",
+ "title": "一次 1.3 s 解析，2.6 s 内的请求都受影响",
+ "subtitle": "示意：500 req/s，每个请求在循环上 1 ms（容量 1000 req/s）；解析期间新请求只能排队，解析结束后每秒净消化 500 个",
+ "source": "来源：Node.js《Don't Block the Event Loop》的 50MB JSON 例子；本篇 python3 calc/06.py 的 stall_backlog()",
+ "lanes": [
+  {"label": "事件循环", "spans": [
+    {"start": 0, "end": 1.3, "text": "JSON.parse 1.3 s", "tone": "risk", "emph": true},
+    {"start": 1.3, "end": 2.6, "text": "追赶积压", "tone": "contrast"},
+    {"start": 2.6, "end": 3.2, "text": "恢复", "tone": "good"}
+  ]},
+  {"label": "排队请求", "spans": [
+    {"start": 0, "end": 1.3, "text": "0 → 650 个", "tone": "risk"},
+    {"start": 1.3, "end": 2.6, "text": "650 → 0 个", "tone": "contrast"}
+  ]}
+ ],
+ "axis": {"min": 0, "max": 3.2, "ticks": [0, 1.3, 2.6], "unit": " s"},
+ "markers": [
+  {"at": 1.3, "label": "积压 650", "tone": "risk"},
+  {"at": 2.6, "label": "清空", "tone": "good"}
+ ],
+ "legend": [
+  {"label": "循环被占用", "tone": "risk"},
+  {"label": "积压消化", "tone": "contrast"},
+  {"label": "正常", "tone": "good"}
+ ]
+}

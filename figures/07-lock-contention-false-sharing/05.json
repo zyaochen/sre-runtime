@@ -1,0 +1,24 @@
+{
+ "type": "timeline",
+ "title": "一个慢读者加一个写者，挡住随后 191 ms 的全部读请求",
+ "subtitle": "写优先读写锁（Go RWMutex 的语义）：慢读者持锁 200 ms，写者第 10 ms 到达、持锁 1 ms；读请求每秒 5000 个（示意）",
+ "source": "来源：Go sync.RWMutex 文档与源码，本文算例 python3 calc/07.py 的 writer_pref_block()",
+ "axis": {"min": 0, "max": 240, "ticks": [0, 40, 80, 120, 160, 200, 240], "unit": "ms"},
+ "lanes": [
+  {"label": "慢读者", "spans": [
+    {"start": 0, "end": 200, "text": "持读锁 200 ms"}
+  ]},
+  {"label": "写者", "spans": [
+    {"start": 10, "end": 200, "text": "等慢读者退出", "dashed": true},
+    {"start": 200, "end": 201, "text": ""}
+  ]},
+  {"label": "新读请求", "spans": [
+    {"start": 10, "end": 201, "text": "955 个排在写者后面", "tone": "risk", "emph": true},
+    {"start": 201, "end": 240, "text": "恢复"}
+  ]}
+ ],
+ "markers": [
+  {"at": 10, "label": "写者到达"},
+  {"at": 201, "label": "写者释放", "tone": "risk"}
+ ]
+}
