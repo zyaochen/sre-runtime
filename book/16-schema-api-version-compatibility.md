@@ -24,7 +24,7 @@
 | 第 2 章 | 哪些改动在老代码读新数据或新代码读老数据时出错 | 字段号与字段名的身份规则、未知字段策略、枚举开放与封闭、类定义耦合 | `protoc`、Jackson / `encoding/json` 配置 |
 | 第 3 章 | 混跑期一次反序列化失败要耗掉多少错误预算 | 单向失败率 $`p(1-p)`$；暂停与回滚拉长失败时间 | `python3 calc/16.py`、按版本拆分的错误率 |
 | 第 4 章 | 破坏性变更怎样拆步发布、每一步能回滚到哪 | 扩展—迁移—收缩；Schema Registry 兼容模式与升级顺序；CI 门禁 | `buf breaking`、Schema Registry 兼容性接口 |
-| 第 5 章 | 公开事故里兼容性是怎样被破坏的 | 节点组偏差、缓存跨版本、框架默认值变化、枚举毒丸 | 复盘原文与本篇算例 |
+| 第 5 章 | 公开事故里兼容性是怎样被破坏的 | 节点组偏差、缓存跨版本、框架默认值变化、枚举新增值 | 复盘原文与本篇算例 |
 | 第 6 章 | 发布前、发布中、回滚前分别查什么 | 12 条检查项与阈值 | 命令清单 |
 
 ## 第 1 章 · 混跑窗口比发布时长更长：发布节奏、节点组偏差与数据驻留
@@ -130,7 +130,7 @@ Avro 的做法介于两者之间：读方同时拿到写方 Schema 和读方 Sch
 
 官方最佳实践建议枚举的第一个值是 `FOO_UNSPECIFIED`：新增值时，老客户端会把该字段看作未设置，getter 返回默认值[[14]](https://protobuf.dev/best-practices/dos-donts/)。有了显式的「未指定」，老代码至少能区分「对方没填」和「对方填了一个我认识的值」。
 
-JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，关闭时未知枚举值抛异常；`READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE` 从 2.8 起提供，配合 `@JsonEnumDefaultValue` 把未知值映射到一个预先定义的值，默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 把这两项移到了 `EnumFeature`，默认仍是关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。也就是说，v2 生产者往消息里写一个新枚举值，所有用默认配置 Jackson 反序列化的 v1 消费者都会抛异常，而且每次重新拉取都抛同一个异常，这就是 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节说的反序列化毒丸。Go 没有内置的枚举类型，枚举通常定义成具名的整数或字符串类型，`encoding/json` 按底层类型照常解码，值是否合法由业务代码校验。Avro 的规则是：写方的枚举符号不在读方枚举里时，读方有默认值就用默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
+JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，关闭时未知枚举值抛异常；`READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE` 从 2.8 起提供，配合 `@JsonEnumDefaultValue` 把未知值映射到一个预先定义的值，默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 把这两项移到了 `EnumFeature`，默认仍是关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。也就是说，v2 生产者往消息里写一个新枚举值，所有用默认配置 Jackson 反序列化的 v1 消费者都会抛异常，而且每次重新拉取都抛同一个异常，这就是 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节说的反序列化永远失败的记录。Go 没有内置的枚举类型，枚举通常定义成具名的整数或字符串类型，`encoding/json` 按底层类型照常解码，值是否合法由业务代码校验。Avro 的规则是：写方的枚举符号不在读方枚举里时，读方有默认值就用默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
 
 ### 2.4 原生序列化：类定义就是格式
 
@@ -254,7 +254,7 @@ buf breaking --against '.git#branch=main'
 - 回滚方向单列：Wikimedia 的复盘提到，当时有覆盖前滚情形的解析缓存测试，所以没有陷入「既不能前进也不能后退」的局面，但回滚方向的测试缺失[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 - 预发环境混跑：在预发环境里让 v1 与 v2 各跑一半实例，共用同一个缓存和队列，跑一遍回归用例，再整体回滚到 v1 跑一遍。
 
-## 第 5 章 · 典型故障与公开事故：节点组偏差、回滚读未来数据、框架默认值与枚举毒丸
+## 第 5 章 · 典型故障与公开事故：节点组偏差、回滚读未来数据、框架默认值与枚举新增值
 
 ### 5.1 【公开事故】GitLab.com 2020-07-21：新 Sidekiq 写 Hash，旧 API 节点把它当整数返回
 

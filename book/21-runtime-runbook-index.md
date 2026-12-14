@@ -76,7 +76,7 @@ EOF
 | 2. 内存·GC | 30 | 28 | RT-01（5）、RT-02（1）、RT-03（2）、RT-04（12）、RT-06（1）、RT-08（3）、RT-11（3）、RT-19（3） | 容器单位与 OOM 分诊、cgroup 内存拆分、原生分配器、对象池与堆转储内存 |
 | 3. 并发·过载 | 33 | 32 | RT-05（10）、RT-06（3）、RT-07（11）、RT-08（9） | 线程池饱和与饥饿死锁、舱壁隔离、USL 锁争用、进程内队列与背压 |
 | 4. 客户端·协议 | 43 | 43 | RT-09（12）、RT-10（11）、RT-11（9）、RT-12（11） | HTTP/1.1/2 与 gRPC 连接池、DNS/TLS/保活、编解码与压缩、正则与解析器 |
-| 5. 异步·工作流 | 48 | 48 | RT-13（12）、RT-14（12）、RT-15（12）、RT-16（12） | Kafka 消费组与毒丸、任务队列租约与幂等、Durable 重放、Schema 混跑 |
+| 5. 异步·工作流 | 48 | 48 | RT-13（12）、RT-14（12）、RT-15（12）、RT-16（12） | Kafka 消费组与永远失败的记录、任务队列租约与幂等、Durable 重放、Schema 混跑 |
 | 6. 韧性·诊断 | 40 | 38 | RT-17（13）、RT-18（11）、RT-19（6）、RT-20（10） | PID 1 与排空窗口、热配置与同步日志阻塞、FD 与活体取证、防群体共振重启 |
 | 合计 | 249 | 244 | 全书 20 篇正文全部覆盖 | 合并 5 处跨篇重合条目 |
 
@@ -369,7 +369,7 @@ EOF
 ### 4.6 起始症状 F：消费积压、任务重复执行或长工作流卡住
 
 1. **按中间件类型直达对应条目**：
-   - Kafka 消费组频繁 `CommitFailedException` / `Revoke` 且 Lag 飙高 → 用 `arith.py poll` 算单批耗时是否击穿 `max.poll.interval.ms`，立即降 `max.poll.records` 止血（[RT-13](./13-message-consumer-rebalance.md) #1–4）；单分区位点不动而其他分区正常，锁定毒丸消息并转 DLQ（RT-13 #5–8）。
+   - Kafka 消费组频繁 `CommitFailedException` / `Revoke` 且 Lag 飙高 → 用 `arith.py poll` 算单批耗时是否击穿 `max.poll.interval.ms`，立即降 `max.poll.records` 止血（[RT-13](./13-message-consumer-rebalance.md) #1–4）；单分区位点不动而其他分区正常，锁定永远失败的记录并转 DLQ（RT-13 #5–8）。
    - 后台任务重复扣款或重复发通知 → 查 `ApproximateReceiveCount` 与租约超时是否短于 P99 执行时间（[RT-14](./14-job-queues-cron-idempotency.md) #1–5），整点集中超时查定时惊群散列（RT-14 #7–8），外部调用超时查幂等表与异步对账（RT-14 #9–11）。
    - Temporal 等工作流引擎报 `NonDeterminismError` 或被 `Terminated` → 按版本圈定受影响执行并准备 `--reset-points` 回滚重置（[RT-15](./15-durable-execution-workflows.md) #1–4），历史超限立即补 `Continue-As-New`（RT-15 #5–7）。
 

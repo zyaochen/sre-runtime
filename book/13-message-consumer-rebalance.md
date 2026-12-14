@@ -4,14 +4,14 @@
 >
 > 🎯 **这篇文档解决什么问题**：① 消费组每隔几分钟再均衡一次，Lag 只涨不降，日志里反复出现 `CommitFailedException`；② 改成多线程消费以后，重启一次就丢了几条消息，或者重复处理了几百条；③ 一条反序列化失败、或下游永远拒收的记录让一个分区停了几个小时；④ 重试主题和 DLQ 分几级、占多少磁盘，在进程内存里退避会不会把进程撑爆。
 >
-> 使用方式：第 1 章算一批记录的处理时间与 `max.poll.interval.ms` 的余量，并比较四种再均衡协议；第 2 章讲提交位点与丢、重的边界；第 3 章讲毒丸怎样停住分区；第 4 章讲重试主题、DLQ 与有界重投的容量算术和监控；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 使用方式：第 1 章算一批记录的处理时间与 `max.poll.interval.ms` 的余量，并比较四种再均衡协议；第 2 章讲提交位点与丢、重的边界；第 3 章讲一条永远失败的记录怎样停住分区；第 4 章讲重试主题、DLQ 与有界重投的容量算术和监控；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
 - **一批 500 条、单条 1.5 s 就是 750 s**：Kafka 4.4 消费者默认 `max.poll.records` 为 500，`max.poll.interval.ms` 为 300000，即 300 s[[1]](https://kafka.apache.org/44/configuration/consumer-configs/)。单条下游调用从 50 ms 退化到 1.5 s（示意）时，串行处理一批从 25 s 变成 750 s，是上限的 2.5 倍。两次 poll 的间隔超时后消费者主动离组，之后的 `commitSync()` 抛 `CommitFailedException`[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)，接手的成员从旧位点重拉同一批记录，下游不恢复就一直循环。
 - **自动提交在下一次 poll 时提交上一批**：处理全部在 poll 线程里做完时，自动提交给出至少一次语义；把记录交给线程池以后，已提交位点可能跑到处理位置前面，文档的说法是会导致丢记录[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)。示意算例（2,000 msg/s、提交间隔 5 s、交接队列 5,000 条）中，前者崩溃后最多重复约 10,000 条，后者最多丢 5,000 条。
 - **乱序完成时只能提交最小的未完成位点**：一批位点 1000–1499 里 1003 卡住，把位点提交到 1500 会丢掉 1003，停在 1003 则崩溃后要重放 497 条。Parallel Consumer 把超出「最高可提交位点」的已完成记录编码进提交元数据，重启后跳过它们[[3]](https://github.com/confluentinc/parallel-consumer)。
-- **毒丸让分区的有效吞吐变成 0**：反序列化抛异常后，下一次 poll 会无限次抛出同一个异常，这个问题单 KAFKA-4740 从 2017 年开到现在[[4]](https://issues.apache.org/jira/browse/KAFKA-4740)；Spring 的 `DefaultErrorHandler` 默认失败 10 次后记日志跳过，换成 `FixedBackOff.UNLIMITED_ATTEMPTS` 就是实际上的无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。示意算例里分区写入 200 msg/s，无限重试时积压每小时涨 72 万条，6 小时到 432 万条；重试 3 次后转 DLQ，峰值积压只有 600 条。
+- **一条永远失败的记录让分区的有效吞吐变成 0**：反序列化抛异常后，下一次 poll 会无限次抛出同一个异常，这个问题单 KAFKA-4740 从 2017 年开到现在[[4]](https://issues.apache.org/jira/browse/KAFKA-4740)；Spring 的 `DefaultErrorHandler` 默认失败 10 次后记日志跳过，换成 `FixedBackOff.UNLIMITED_ATTEMPTS` 就是实际上的无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。示意算例里分区写入 200 msg/s，无限重试时积压每小时涨 72 万条，6 小时到 432 万条；重试 3 次后转 DLQ，峰值积压只有 600 条。
 - **隔离的关键是给重投次数设上限**：Uber 的做法是把失败记录转入逐级加大延迟的重试主题，最后一级之后进 DLQ，主消费者转发完就提交位点[[6]](https://www.uber.com/blog/reliable-reprocessing/)；SQS、Pub/Sub、RabbitMQ 仲裁队列和 Kafka 共享组都内置了投递次数上限[[7]](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)[[8]](https://cloud.google.com/pubsub/docs/handling-failures)[[9]](https://www.rabbitmq.com/docs/quorum-queues)[[10]](https://kafka.apache.org/44/configuration/group-configs/)。Wikimedia 2019 年 7 月的 Logstash 事故里，反复重试被 Elasticsearch 拒收的日志让 Kafka 积压超过 1800 万条，没有任何自动告警[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。
 
 本篇是全书「执行与幂等」维度的起点，这个维度关心异步任务、定时调度、长工作流和进程启停怎样保证至少一次投递不变成重复的副作用，典型量是幂等键、租约超时、DLQ 积压、优雅排空窗口和 Replay 确定性。本篇讲离消息中间件最近的一段：消费端怎样提交位点、怎样处理失败记录。后面 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 接着讲租约与幂等键，[RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](./15-durable-execution-workflows.md) 讲 Replay 确定性，[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md) 讲排空窗口。Broker 侧的副本、日志段和积压追赶见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)，本篇只写消费者进程里发生的事。
@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 第 1 章 | 消费组为什么每隔几分钟再均衡一次 | 一批处理时间对比 `max.poll.interval.ms`；四种分配协议 | `kafka-consumer-groups.sh`、`python3 calc/13.py` |
 | 第 2 章 | 重启一次为什么丢了几条或重复了几百条 | 自动提交的时机；乱序完成与可提交位点 | 消费者配置、提交日志、`kafka-consumer-groups.sh` |
-| 第 3 章 | 一个分区的位点为什么几个小时不动 | 反序列化毒丸与处理期毒丸；重试次数 | 消费者异常日志、错误处理器配置 |
+| 第 3 章 | 一个分区的位点为什么几个小时不动 | 反序列化失败与处理期永远失败的记录；重试次数 | 消费者异常日志、错误处理器配置 |
 | 第 4 章 | 重试主题、DLQ 怎么分级，要多少磁盘，怎么监控 | 内存退避、多级重试主题、有界重投 | Burrow、DLQ 积压告警、`python3 calc/13.py` |
 | 第 5 章 | 公开事故里消费端是怎样卡住的 | 重试被拒日志、静默吞掉 400、协作式再均衡卡在提交 | 复盘原文与本篇算例 |
 | 第 6 章 | 值班时按什么顺序检查 | 12 条检查项与阈值 | 命令清单 |
@@ -142,7 +142,7 @@ KafkaConsumer 文档列出「消费与处理解耦」的两个缺点：多个处
 - 朴素提交：取已完成的最大位点加一，提交 1500。此时崩溃，1003 永远不会被重新读到，丢 1 条。
 - 安全提交：按文档「提交下一条要读的位点」的规则[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)，只能提交最小的未完成位点 1003。此时崩溃，从 1003 读起，重放 1003–1499 共 497 条，其中 496 条已经处理过，是重复。
 
-一条慢记录就让可提交位点停住，Lag 上看到的是已提交位点不动、末端位点继续增长；如果它是毒丸，位点会一直停在这里，见第 3 章。
+一条慢记录就让可提交位点停住，Lag 上看到的是已提交位点不动、末端位点继续增长；如果它是一条永远失败的记录，位点会一直停在这里，见第 3 章。
 
 Confluent 的 Parallel Consumer 处理这个空洞的办法是：只有在之前所有记录都处理成功时才提交，这个位点叫「highest committable offset」；超出它但已经处理成功的记录记在内存里的位点表中，提交时把位点表序列化、编码成 base64 字符串，放进提交元数据；恢复时解出这张表，已经完成的记录拉回来后直接跳过[[3]](https://github.com/confluentinc/parallel-consumer)。它还提供按键排序的模式，同一个键的记录按顺序处理，不同键之间并行[[3]](https://github.com/confluentinc/parallel-consumer)。代价是提交元数据变大、恢复逻辑更复杂，换来崩溃后的重复处理从 496 条降到只剩没完成的几条（推断，依据是其跳过已完成记录的恢复逻辑）。
 
@@ -169,11 +169,11 @@ KAFKA-4740 描述了这个问题：用新消费者 API 配一个会抛 `Serializ
 
 ### 3.3 处理期毒丸：重试多少次由错误处理器决定
 
-处理期毒丸能不能被隔离，取决于错误处理器的重试上限。Spring 的 `DefaultErrorHandler` 默认在失败 10 次后把这条记录记一条 ERROR 日志并跳过；可以配一个自定义的恢复器（比如发到死信主题）和一个控制重试次数与间隔的 `BackOff`，而用 `FixedBackOff.UNLIMITED_ATTEMPTS` 就变成实际上的无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。Kafka Connect 的默认行为是遇错即停，即 `errors.tolerance = none`，要显式配置才会把处理不了的消息转进死信主题[[22]](https://www.confluent.io/blog/kafka-connect-deep-dive-error-handling-dead-letter-queues/)。
+处理期永远失败的记录能不能被隔离，取决于错误处理器的重试上限。Spring 的 `DefaultErrorHandler` 默认在失败 10 次后把这条记录记一条 ERROR 日志并跳过；可以配一个自定义的恢复器（比如发到死信主题）和一个控制重试次数与间隔的 `BackOff`，而用 `FixedBackOff.UNLIMITED_ATTEMPTS` 就变成实际上的无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。Kafka Connect 的默认行为是遇错即停，即 `errors.tolerance = none`，要显式配置才会把处理不了的消息转进死信主题[[22]](https://www.confluent.io/blog/kafka-connect-deep-dive-error-handling-dead-letter-queues/)。
 
 Uber 2018 年的博客描述了没有隔离时的情形：最难处理的那些消息总是超过重试上限，花的时间最长、占的资源最多；拿不到成功的响应，Kafka 消费者就不提交新的位点，带着坏消息的那一批被一遍遍重新消费，处理被堵住[[6]](https://www.uber.com/blog/reliable-reprocessing/)。
 
-重试本身也要占 poll 间隔。如果每次重试前在 poll 线程里睡眠退避，退避时间要算进 1.2 节的 $`T_{\text{batch}}`$；一条记录重试 10 次、每次 30 s，就是 300 s，单独一条就用满默认的 poll 间隔（推断，依据是 1.2 节的预算式）。这时毒丸会同时引发第 1 章的再均衡循环，这也是 Spring 提供暂停容器式退避的原因[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。
+重试本身也要占 poll 间隔。如果每次重试前在 poll 线程里睡眠退避，退避时间要算进 1.2 节的 $`T_{\text{batch}}`$；一条记录重试 10 次、每次 30 s，就是 300 s，单独一条就用满默认的 poll 间隔（推断，依据是 1.2 节的预算式）。这时这条永远失败的记录会同时引发第 1 章的再均衡循环，这也是 Spring 提供暂停容器式退避的原因[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。
 
 ### 3.4 积压算术：分区吞吐为 0 时 Lag 线性增长
 
@@ -241,7 +241,7 @@ Lag 是日志末端位点减去已提交位点。`kafka-consumer-groups.sh --des
 
 LinkedIn 的 Burrow 按滑动窗口评估分区状态[[25]](https://github.com/linkedin/Burrow/wiki/Consumer-Lag-Evaluation-Rules)：
 
-- 窗口内消费者提交的位点没有变化，Lag 固定或在增长，判为 ERROR，分区标为 STALLED。这正是毒丸停住分区和 2.3 节可提交位点被钉住时的样子。
+- 窗口内消费者提交的位点没有变化，Lag 固定或在增长，判为 ERROR，分区标为 STALLED。这正是永远失败记录停住分区和 2.3 节可提交位点被钉住时的样子。
 - 位点在前进，但 Lag 每两次采样之间都不减，判为 WARNING，表示消费者太慢、在掉队。
 - 距最近一次提交的时间，比窗口内最新与最旧提交之间的时间还长，判为 ERROR，分区标为 STOPPED，表示消费者最近没有提交。
 
@@ -251,7 +251,7 @@ LinkedIn 的 Burrow 按滑动窗口评估分区状态[[25]](https://github.com/l
 
 ## 第 5 章 · 典型故障与公开事故：重试被拒日志、静默吞掉 400 与协作式再均衡卡在提交
 
-两起 Wikimedia 事故正好落在毒丸处理的两个极端：一个对被拒绝的记录无限重试，一个对被拒绝的记录直接丢弃且不留痕迹。第三个是 Kafka 客户端自身的缺陷，第四个是示意。全系列已经写过两起与消费端相关的事故，这里只带过：Cloudflare 2023 年 1 月的博客记录了消费者在再均衡时没有确认分区被收回而死锁，最终改用按已提交位点是否前进的存活探针[[26]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)，完整案例见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/) 第 5.2 节；Uber 的多级重试主题与 DLQ[[6]](https://www.uber.com/blog/reliable-reprocessing/) 在同一篇第 5.3 节有完整叙述，本篇第 4.2 节只用它做容量算例。
+两起 Wikimedia 事故正好落在永远失败记录处理的两个极端：一个对被拒绝的记录无限重试，一个对被拒绝的记录直接丢弃且不留痕迹。第三个是 Kafka 客户端自身的缺陷，第四个是示意。全系列已经写过两起与消费端相关的事故，这里只带过：Cloudflare 2023 年 1 月的博客记录了消费者在再均衡时没有确认分区被收回而死锁，最终改用按已提交位点是否前进的存活探针[[26]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)，完整案例见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/) 第 5.2 节；Uber 的多级重试主题与 DLQ[[6]](https://www.uber.com/blog/reliable-reprocessing/) 在同一篇第 5.3 节有完整叙述，本篇第 4.2 节只用它做容量算例。
 
 ### 5.1 【公开事故】Wikimedia 2019-07-15：Logstash 反复重试被拒日志，Kafka 积压超过 1800 万条
 
@@ -263,7 +263,7 @@ Wikimedia 的复盘[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-
 
 复盘的检测一节写的是「六小时后由人发现，没有自动告警」；做得不好的一节写道，两位志愿部署者都在 IRC 的运维频道报告过这个问题，但没人意识到它的严重性，6 小时里没有任何处置[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。时间线里约 13:00 的条目与「六小时后发现」放在一起读，较一致的理解是有人较早看到了积压，但直到大约六小时后才被当作事故处理（推断，依据是复盘中这两处表述）。影响方面，发现之后部署被暂停，此前已有几次部署在故障期间进行；期间 MediaWiki 错误几乎看不到，多数日志延迟数小时，复盘认为除了刻意丢弃的两类日志之外没有永久丢失[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。复盘还记了一处侥幸：部署工具 Scap 平时依据金丝雀服务器和 Logstash 的检查决定是否中止部署，这次因为 Logstash 是空的，检查返回「All OK」[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。
 
-对照本篇的机制：这些被拒的日志是处理期毒丸，Elasticsearch 对它们永远返回 400；Logstash 对它们无限重试，于是一个下游输出被阻塞，就对整条流水线施加了背压，Wikimedia 在相关任务 T223483 里确认了这一点[[27]](https://phabricator.wikimedia.org/T223483)。整改项里有按 Kafka 队列深度告警（T228145）；也有一条是为 Logstash 启用死信队列，但复盘紧接着注明这次事故里它帮不上忙，正确的解决办法是统一日志格式（T234565）[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。DLQ 只能把这类毒丸挪开，根因在上游的日志格式；当时若有 DLQ，被挪走的会是两类日志的全部流量（推断，依据是被拒的是这两类日志的整体）。
+对照本篇的机制：这些被拒的日志是处理期永远失败的记录，Elasticsearch 对它们永远返回 400；Logstash 对它们无限重试，于是一个下游输出被阻塞，就对整条流水线施加了背压，Wikimedia 在相关任务 T223483 里确认了这一点[[27]](https://phabricator.wikimedia.org/T223483)。整改项里有按 Kafka 队列深度告警（T228145）；也有一条是为 Logstash 启用死信队列，但复盘紧接着注明这次事故里它帮不上忙，正确的解决办法是统一日志格式（T234565）[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。DLQ 只能把这类毒丸挪开，根因在上游的日志格式；当时若有 DLQ，被挪走的会是两类日志的全部流量（推断，依据是被拒的是这两类日志的整体）。
 
 ### 5.2 【公开事故】Wikimedia 2019-06-19：change-prop 忽略 400，任务 12 小时没有执行
 
@@ -273,7 +273,7 @@ Wikimedia 的复盘[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-
 
 整改项之一是 T229277「Change-Prop should report 400 errors from endpoints」，任务描述认为端点返回 400 多半说明服务配置错误、传错了参数，change-prop 应当大声记录这类错误；对应的修复提交标题是「Report 400 errors by default」[[29]](https://phabricator.wikimedia.org/T229277)。
 
-对照本篇：这里消费端对毒丸的处理是「第一次失败就丢弃」，分区没有停，位点照常前进，Lag 指标一切正常，Burrow 一类按位点判断的规则也看不出问题。两起事故合起来看，有界重投之后的记录要落到有告警的 DLQ 里（推断，依据是两起复盘各自的检测缺口）。这起事故的触发是滚动发布期间任务格式变化，发送方与执行方的 schema 不一致，这类兼容问题见 [RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)。
+对照本篇：这里消费端对永远失败记录的处理是「第一次失败就丢弃」，分区没有停，位点照常前进，Lag 指标一切正常，Burrow 一类按位点判断的规则也看不出问题。两起事故合起来看，有界重投之后的记录要落到有告警的 DLQ 里（推断，依据是两起复盘各自的检测缺口）。这起事故的触发是滚动发布期间任务格式变化，发送方与执行方的 schema 不一致，这类兼容问题见 [RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)。
 
 ### 5.3 【公开事件·审计报告】KAFKA-14024：3.2.0 协作式再均衡里的异步提交让消费者被踢出组
 
@@ -303,14 +303,14 @@ KAFKA-14024 是 Kafka 客户端 3.2.0 的一个 Blocker 级缺陷，2022-06-26 �
 
 不建议直接把 `max.poll.interval.ms` 调到 1500 s，那样每次再均衡都可能等一个慢成员 25 min（1.1 节）。
 
-## 第 6 章 · Runbook：消费端再均衡、提交位点与毒丸隔离
+## 第 6 章 · Runbook：消费端再均衡、提交位点与永远失败记录隔离
 
 - [ ] **确认再均衡是否在循环**：`grep -cE 'CommitFailedException|LeaveGroup|Revoke' consumer.log`；10 min 内同一消费组再均衡超过 3 次（示意阈值）→ 按第 1 章算一批的处理时间，先调小 `max.poll.records` 止血。
 - [ ] **算一批的处理时间**：从 trace 或指标取单条处理耗时均值 $`\bar{t}`$，填进 `python3 calc/13.py` 的 `poll_budget()`；$`n \times \bar{t}`$ 超过 `max.poll.interval.ms` 的 50%（示意阈值）→ 调小 `max.poll.records` 到 $`n_{\text{safe}}`$，或把处理移出 poll 线程。
 - [ ] **核对超时配置**：打印消费者的生效配置，看 `session.timeout.ms`、`heartbeat.interval.ms`、`max.poll.interval.ms`、`group.protocol`；`heartbeat.interval.ms` 大于会话超时的 1/3，或 `max.poll.interval.ms` 被调到 20 min 以上（示意阈值）→ 回到默认值附近，用小批次和并行处理代替长间隔。
 - [ ] **看分配协议**：查 `partition.assignment.strategy` 与 `group.protocol`；仍以 `RangeAssignor` 为首选、且再均衡停摆影响明显 → 去掉 `RangeAssignor` 滚动重启切到协作式，或评估 `group.protocol=consumer`；滚动发布频繁 → 配 `group.instance.id`。
-- [ ] **按分区看 Lag 和位点是否前进**：`kafka-consumer-groups.sh --bootstrap-server <broker> --describe --group <group>`，间隔 5 min 跑两次；某分区 CURRENT-OFFSET 不变而 LOG-END-OFFSET 增长 → 按毒丸或可提交位点被钉住处理，查该分区该位点的消费日志。
-- [ ] **定位毒丸**：在消费日志里找同一分区、同一位点反复出现的异常；同一位点失败超过 3 次（示意阈值）→ 取出原始字节写入 DLQ，对该分区 `seek()` 到位点加一，或用错误处理器的恢复器跳过。
+- [ ] **按分区看 Lag 和位点是否前进**：`kafka-consumer-groups.sh --bootstrap-server <broker> --describe --group <group>`，间隔 5 min 跑两次；某分区 CURRENT-OFFSET 不变而 LOG-END-OFFSET 增长 → 按永远失败的记录或可提交位点被钉住处理，查该分区该位点的消费日志。
+- [ ] **定位永远失败的记录**：在消费日志里找同一分区、同一位点反复出现的异常；同一位点失败超过 3 次（示意阈值）→ 取出原始字节写入 DLQ，对该分区 `seek()` 到位点加一，或用错误处理器的恢复器跳过。
 - [ ] **反序列化异常**：日志中有 `RecordDeserializationException` 或 `SerializationException` 反复出现 → 客户端低于 3.0.0 时先升级，以便拿到分区和位点；3.8.0 起异常带原始记录，可直接写 DLQ；框架内改用 `ErrorHandlingDeserializer`。
 - [ ] **检查重试上限**：查错误处理器的 `BackOff` 配置与重试主题的级数；出现 `UNLIMITED_ATTEMPTS`、无上限的重试循环，或 Kafka Connect 为 `errors.tolerance = none` 且无人值守 → 改为有界重试 + 死信主题。
 - [ ] **检查提交方式**：查 `enable.auto.commit`；为 true 且记录被交给线程池或异步队列处理 → 改为手动提交，或者保证每次 poll 前队列已处理完；崩溃后可能丢失的条数约等于队列长度。
