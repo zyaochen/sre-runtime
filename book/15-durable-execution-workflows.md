@@ -14,7 +14,7 @@
 - **一次 map 遍历让 200 次重放失败 176 次**：Go 规范不保证 map 的遍历顺序[[5]](https://go.dev/ref/spec)，Temporal Go SDK 文档把「用 range 遍历 map」列为工作流代码的禁忌[[6]](https://github.com/temporalio/sdk-go/blob/main/workflow/doc.go)，Azure Durable Functions 的 Go 文档也写了同一条[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。Go SDK 默认的 BlockWorkflow 策略下，非确定性错误不会让执行失败，服务端会一直重试工作流任务，直到代码修好或工作流超时[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)。
 - **代码演进有两条路**：补丁（Go 的 `GetVersion`）在同一份代码里保留新旧分支，旧执行全部离开保留期后才能删旧分支[[9]](https://docs.temporal.io/develop/go/versioning)；Worker Versioning 让 Pinned 工作流整个生命周期都留在同一个 Worker 部署版本上，代价是旧版本 Worker 要一直留到它排空[[10]](https://docs.temporal.io/worker-versioning)。
 
-本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关心至少一次投递怎样不变成重复的副作用，典型量是幂等键、租约超时、DLQ 积压、排空窗口和 Replay 确定性。上一篇 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲单个任务的租约和幂等键，本篇讲由几十上百个任务串成、要跑几小时到几十天的流程：进度怎样落在事件历史里，代码怎样在历史上重放，以及重放带来的确定性、历史长度和发版问题。Saga 补偿与跨服务事务见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)；Agent 场景的步数与 token 预算、工具调用循环见 [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](https://zyaochen.github.io/sre-ai/18-agent-runtime-reliability/)，本篇只写通用的持久执行引擎。
+本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关心至少一次投递怎样不变成重复的副作用，典型量是幂等键、租约超时、DLQ 积压、排空窗口和 Replay 确定性。上一篇 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲单个任务的租约和幂等键，本篇讲由几十上百个任务串成、要跑几小时到几十天的流程：进度怎样落在事件历史里，代码怎样在历史上重放，以及重放带来的确定性、历史长度和发版问题。Saga 补偿与跨服务事务见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)；Agent 场景的步数与 token 预算、工具调用循环属于系列规划中的姊妹书范围，本篇只写通用的持久执行引擎。
 
 文中的例子以 Temporal 为主，因为它的上限、默认值和指标都能在源码里逐个核对；Cadence、Azure Durable Functions、Restate 和 AWS Step Functions 用同一套机制，差别在上限的数值。实测环境在这里写一次：Apple M4 Pro、macOS 15（Darwin 24.6.0）、Go 1.26.1、Temporal Go SDK v1.53.0、Temporal CLI 1.10.2 内置的开发服务器（Server 1.32.3，内存 SQLite），单个 Worker 进程。复测入口是 `python3 calc/15.py --measure`，它会生成 Go 测试程序并对着本地开发服务器重跑全部测量，结果随机器不同会有出入。
 
@@ -320,7 +320,7 @@ Python SDK：更早的 2026-09-17，另一位用户报告 1.32.0 和 1.33.0 上�
 - 本书下一篇：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，新旧版本混跑时载荷与 Schema 的兼容，和工作流参数、活动载荷的演进是同一类问题。
 - 本书：[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)，Worker 停机时怎样交还在处理的任务。
 - [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)：Saga 补偿与 Outbox，工作流里跨服务的回滚逻辑。
-- [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](https://zyaochen.github.io/sre-ai/18-agent-runtime-reliability/)：Agent 的步数与成本熔断、检查点与工具循环。
+- Agent 场景的步数与成本熔断、检查点与工具循环属于系列规划中的姊妹书范围，本书不展开。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)：活动重试策略对下游的放大。
 
 ## 参考文献

@@ -87,7 +87,6 @@
 | 数据库连接池与慢查询、分布式事务（2PC/Saga/Outbox）、在线 DDL 与 Kafka/Pulsar 服务端引擎 | RT-13–16 只写应用消费端反压、异步任务幂等、工作流重放与混跑 Schema 兼容 | [SRE-Data](https://zyaochen.github.io/sre-data/) DATA-04、DATA-09、DATA-11、DATA-16 |
 | 集群级 eBPF 持续剖析平台、日志与追踪管线建设 | RT-19–20 只讲值班 SRE 对单个故障进程的活体安全取证与火焰图判读 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-03、OBS-14 |
 | WAF 边缘正则护栏与供应链签名安全 | RT-12、RT-18 只讲进程内正则引擎选型、热配置与传递依赖故障半径 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-16、SEC-17 |
-| 集群基础设施平台、交付体系与 GPU/LLM 推理和 Agent 运行时 | 本书聚焦通用在线微服务进程运行时，不展开集群平台与大模型推理引擎 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) 与 [SRE-AI](https://zyaochen.github.io/sre-ai/) AI-09、AI-18 |
 
 ## 限制
 

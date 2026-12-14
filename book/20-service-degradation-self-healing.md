@@ -224,7 +224,7 @@ $$
 
 ![PDB 只拦驱逐，拦不住崩溃、删除和滚动发布](assets/20-service-degradation-self-healing/fig-07.svg)
 
-因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁在 PLT-10 展开。
+因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁属于系列规划中的姊妹书内容。
 
 ### 4.4 CrashLoopBackOff：自动重启的安全边界
 
@@ -325,8 +325,7 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率护栏，组级刹车的控制面版本。
 - [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](https://zyaochen.github.io/sre-system/09-boot-kpatch-kdump/)：系统级看门狗与内核崩溃转储。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：临时存储与内存驱逐的 kubelet 侧机制。
-- [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)：PDB 与节点排空的死锁。
-- [PLT-17｜混沌与冷启动｜混沌工程实验设计与安全护栏：稳态假说、故障注入层次、自动中止与演练真效度](https://zyaochen.github.io/sre-platform/17-chaos-engineering-game-days/)：用故障注入验证看门狗与降级路径。
+- Kubernetes 舰队升级与节点排空的死锁、混沌工程的安全护栏属于系列规划中的姊妹书内容，本书不展开。
 
 ## 参考文献
 
