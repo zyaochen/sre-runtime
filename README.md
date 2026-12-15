@@ -20,6 +20,8 @@
 - [SRE-Observability](https://zyaochen.github.io/sre-observability/)：遥测采集、时序与日志、变更感知
 - [SRE-Control](https://zyaochen.github.io/sre-control/)：限流、重试、HPA、配置推送与功率封顶等控制器
 - [SRE-Facility](https://zyaochen.github.io/sre-facility/)：机房供电、制冷与硬件机群的物理面
+- [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/)：GPU 池化调度、万卡训练、在线推理与 Agent 平台
+- [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC、CI/CD、多集群治理、混沌工程与区域级冷启动
 
 ## 目录结构
 
@@ -27,7 +29,7 @@
 |---|---|
 | `book/README.md` | RT-00 总览：全书地图、22 篇篇目、按症状跳读的路径和与其他书的分工 |
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `RT-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图，共 182 张，已提交在仓库里，克隆即可离线看 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图，共 200 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
