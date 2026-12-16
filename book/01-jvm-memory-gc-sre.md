@@ -1,14 +1,11 @@
 # RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐
 
-> **一句话**：容器里的 JVM 同时受三条边界约束：堆与非堆的满额合计要落在 cgroup limit 之内，并发回收需要的堆余量和 CPU 要落在配额之内，安全点停顿要装进下游的 P99 预算；三条边界都能用几行可复算的算术对齐。
->
-> 🎯 **这篇文档解决什么问题**：① 堆只用了一半，容器却以退出码 137 被 OOMKilled，现场没有堆转储；② ZGC 的停顿在 1 ms 以内，业务线程仍然卡住几百毫秒，日志里出现 Allocation Stall；③ 一次 Young GC 只用 0.12 s，应用却停了 1.59 s；④ 平均延迟几乎不动，P99 越过 SLA。
->
-> 使用方式：第 1 章算容器里的安全 `-Xmx`；第 2 章比较 G1 与分代 ZGC 的停顿、余量与 CPU 代价；第 3 章把安全点停顿换算成下游 P99；第 4 章是观测与参数对齐；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 容器里的 JVM 同时受三条边界约束：堆与非堆的满额合计落在 cgroup limit 之内，并发回收所需的堆余量和 CPU 落在配额之内，安全点停顿装进下游的 P99 预算。
+> 本文拆解堆只用一半却被 OOMKilled（137）、ZGC 亚毫秒停顿下的 Allocation Stall、写日志把 0.12 s GC 拖成 1.59 s 停顿，以及均值不动而 P99 越过 SLA 四类现场，给出可复算的边界算术与排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **堆上限只占 limit 的一半左右**：4 GiB 容器扣掉 250 个线程栈、Metaspace、CodeCache、直接内存、其他 Native 与 10% 预留（均为示意预算）后，堆上限约 2109 MiB，占 limit 的 51.5%；JDK 默认的 `MaxRAMPercentage` 是 25%[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，不少容器镜像把它调到 50% 或 80%[[2]](https://developers.redhat.com/articles/2023/03/07/overhauling-memory-tuning-openjdk-containers-updates)，90% 在同样的非堆预算下满额合计超出 limit 1215 MiB。
+- **堆上限只占 limit 的一半左右**：4 GiB 容器扣掉 250 个线程栈、Metaspace、CodeCache、直接内存、其他 Native 与 10% 预留（均为示意预算）后，堆上限约 2109 MiB，占 limit 的 51.5%。JDK 默认的 `MaxRAMPercentage` 是 25%[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，不少容器镜像把它调到 50% 或 80%[[2]](https://developers.redhat.com/articles/2023/03/07/overhauling-memory-tuning-openjdk-containers-updates)；在同样的非堆预算下，90% 的满额合计会超出 limit 1215 MiB。
 - **直接内存的默认上限等于最大堆**：不设 `-XX:MaxDirectMemorySize` 时，NIO 直接缓冲区的上限取 `Runtime.getRuntime().maxMemory()`[[3]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/jdk/internal/misc/VM.java)，`-Xmx` 设为 limit 的 90% 时，堆与直接内存的上限之和是 limit 的 1.8 倍。
 - **ZGC 用余量和 CPU 换停顿**：分代 ZGC 的设计目标是停顿不超过 1 ms[[4]](https://openjdk.org/jeps/439)，代价是堆里要留出余量，让回收进行期间的分配有处可放，余量大小取决于分配速率与存活集[[5]](https://docs.oracle.com/en/java/javase/24/gctuning/z-garbage-collector.html)；示意算例中并发标记线程从 2 个减到 1 个，不发生分配停顿的临界堆从 3.3 GiB 升到 5.1 GiB。
 - **安全点停顿按最慢的线程计时**：长时间到达安全点（TTSP）由缺页、CPU 超卖和长时间运行的计数循环引起[[6]](https://psy-lob-saw.blogspot.com/2015/12/safepoints.html)；示意算例里每秒 1.2 次、每次 20 ms 的 Young GC，TTSP 从 0.5 ms 拉到 30 ms 时，P99 从 42.2 ms 升到 71.7 ms，越过 50 ms 的 SLA。
@@ -35,7 +32,7 @@
 
 先统一单位。本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。JVM 参数里的 `k`、`m`、`g` 后缀按 1024 进位，`java` 命令文档用 `-Xmx83886080`、`-Xmx81920k`、`-Xmx80m` 三种写法表示同一个 80 MB 上限[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，所以 JVM 文档里的 MB 就是 MiB。Kubernetes 的内存数量两种后缀都支持，`M` 是十进制，`Mi` 是二进制，文档举的例子是 129M 与 123Mi 大致相等[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)；`limits.memory: 4Gi` 是 4096 MiB，写成 `4G` 只有 3814.7 MiB，两者相差 281.3 MiB，在下面的算例里足以改变结论。
 
-再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定；RSS 是进程实际驻留在物理内存里的页；cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存，kubelet 判断驱逐时用的 WorkingSet 又是另一种扣减口径，这两点见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/) 和 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
+再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定。RSS 是进程实际驻留在物理内存里的页。cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存，详见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。kubelet 判断驱逐时用的 WorkingSet 则是另一种扣减口径，见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
 
 JVM 区分 reserved 与 committed 两种量。Oracle 的诊断工具文档说明，只有 committed 的内存才真正被使用，例如用 `-Xms100m -Xmx1000m` 启动时 JVM 会为堆保留 1000 MB 的地址空间[[9]](https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html)。reserved 只是地址空间，committed 的页被写入后才会出现在 RSS 里。所以 NMT 报告里 reserved 很大不说明问题，需要盯的是 committed 的增长。
 
@@ -168,7 +165,7 @@ $$
 
 示意参数：$`A`$ = 1.2 GiB/s，$`L`$ = 1.5 GiB，$`r`$ = 0.5 GiB/s，4 核。`java` 文档对 `ConcGCThreads` 的描述是默认约为并行 GC 线程数的 1/4、取决于可用 CPU 数[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，这里对比 2 个与 1 个并发线程两种情况。`python3 calc/01.py` 的结果：
 
-- 2 个并发线程：一轮回收 1.5 s，临界堆 3.3 GiB。3 GiB 的堆余量 1.5 GiB，按 1.2 GiB/s 只能撑 1.25 s，短于一轮回收，发生分配停顿，这时两个 GC 线程全程忙碌，占 4 核的 50%；4 GiB 的堆余量 2.5 GiB 撑 2.08 s，每秒约 0.48 轮回收，GC 占 CPU 36%；6 GiB 的堆余量 4.5 GiB 撑 3.75 s，每秒约 0.27 轮，GC 占 CPU 20%。
+- 2 个并发线程：一轮回收 1.5 s，临界堆 3.3 GiB。3 GiB 的堆余量 1.5 GiB，按 1.2 GiB/s 只能撑 1.25 s，短于一轮回收，发生分配停顿，此时两个 GC 线程全程忙碌，占 4 核的 50%。4 GiB 的堆余量 2.5 GiB 撑 2.08 s，每秒约 0.48 轮回收，GC 占 CPU 36%。6 GiB 的堆余量 4.5 GiB 撑 3.75 s，每秒约 0.27 轮，GC 占 CPU 20%。
 - 1 个并发线程：一轮回收 3.0 s，临界堆 5.1 GiB。3 GiB 与 4 GiB 都发生分配停顿，6 GiB 时 GC 占 CPU 20%。
 
 ![并发线程减半，临界堆从 3.3 GiB 升到 5.1 GiB](assets/01-jvm-memory-gc-sre/fig-05.svg)
@@ -243,7 +240,7 @@ GC 本身没有变化，TTSP 从 0.5 ms 拉到 30 ms 后，P99 从 42.2 ms 升�
 
 - **OOMKilled，退出码 137**：容器的内存持续超过 limit 时会被终止，Kubernetes 文档的示例状态里 `exitCode` 为 137，`reason` 为 `OOMKilled`[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)。进程是被内核直接终止的，JVM 没有机会执行 `-XX:+HeapDumpOnOutOfMemoryError`（该参数只在抛出 `OutOfMemoryError` 时生效，默认关闭[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)），所以现场没有堆转储。线索要从 NMT 的历史基线、cgroup 内存曲线和线程数里找。
 - **JVM 抛出 `OutOfMemoryError`**：详细信息决定方向。`Java heap space` 表示对象无法在堆中分配[[10]](https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html)，先看堆转储；`Metaspace` 表示类元数据空间用尽[[10]](https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html)，多见于反复加载类的场景。直接内存用尽时，`Bits.reserveMemory` 会先调用 `System.gc()`，再以 1、2、4 直到 256 ms 指数退避重试，累计约 511 ms（约 0.5 s）后抛出 `Cannot reserve … bytes of direct buffer memory`[[11]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/nio/Bits.java)，所以这类错误之前常有一串显式 GC。
-- **不重启但卡顿**：GC 日志里找 `Pause Full` 与它之前的 `(Evacuation Failure)`[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)；ZGC 找 Allocation Stall[[20]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/gc/z/zPageAllocator.cpp)；安全点日志里看 `Reaching safepoint` 是否远大于 `At safepoint`[[22]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/safepoint.cpp)；GC 时间分解里看 real 是否远大于 user + sys[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)。
+- **不重启但卡顿**：GC 日志里找 `Pause Full` 与它之前的 `(Evacuation Failure)`[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)。ZGC 找 Allocation Stall[[20]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/gc/z/zPageAllocator.cpp)。安全点日志里看 `Reaching safepoint` 是否远大于 `At safepoint`[[22]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/safepoint.cpp)。GC 时间分解里看 real 是否远大于 user + sys[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)。
 
 ### 4.2 用 NMT 对照 memory.current
 
@@ -275,7 +272,7 @@ GC 线程数由 JVM 看到的 CPU 数决定。开启容器支持时，JVM 从容
 
 ## 第 5 章 · 典型故障与公开事故：GC 日志写阻塞、hsperfdata 写回与旧 JDK 误判 cgroup v2
 
-本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过：Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理；第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/) 第 3.4 节；Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例见 [DATA-03｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge](https://zyaochen.github.io/sre-data/03-compaction-gc-stall/) 第 5.2 节。
+本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过。Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理。第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/) 第 3.4 节。Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例见 [DATA-03｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge](https://zyaochen.github.io/sre-data/03-compaction-gc-stall/) 第 5.2 节。
 
 ### 5.1 【公开事故】LinkedIn 2016：GC 只用 0.12 s，写 GC 日志让应用停了 1.59 s
 
@@ -295,13 +292,13 @@ LinkedIn 工程博客 2016 年 2 月的文章记录了生产上的异常停顿�
 
 Evan Jones 在 2015 年 3 月发表的调查里，先注意到一些 GC 日志的 real 时间远大于 CPU 时间：一次 ParNew 回收 `user=0.36 sys=0.01, real=0.77 secs`，GC 线程只消耗了 370 ms CPU，墙钟却过了 770 ms[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。按本篇的口径，real 是 user + sys（0.37 s）的 2.1 倍，而多线程并行回收时通常是 user + sys 大于 real。
 
-他最终定位到 JVM 默认把统计数据 mmap 到 `/tmp` 下的 hsperfdata 文件。在 Linux 上修改内存映射的文件可能要等磁盘 I/O 完成，可达数百毫秒；JVM 在 GC 和安全点期间会修改这些统计，于是停顿被拉长数百毫秒[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。他公开了复现程序，复现环境为 Ubuntu 14.10、内核 3.16。处置是加 `-XX:+PerfDisableSharedMem` 关闭共享内存统计，代价是 `jstat` 等工具失效；文章写到 Twitter 的若干服务正在试验这个参数，最坏情况的 JVM 停顿显著降低[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。
+他最终定位到 JVM 默认把统计数据 mmap 到 `/tmp` 下的 hsperfdata 文件。在 Linux 上修改内存映射的文件可能要等磁盘 I/O 完成，可达数百毫秒；JVM 在 GC 和安全点期间会修改这些统计，于是停顿被拉长数百毫秒[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。他公开了复现程序，复现环境为 Ubuntu 14.10、内核 3.16。处置是加 `-XX:+PerfDisableSharedMem` 关闭共享内存统计，代价是 `jstat` 等工具失效；文章写到 Twitter 的若干服务正在试验这个参数，最坏情况的 JVM 停顿明显下降[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。
 
 这起事件与 5.1 节机制相同：停顿内的一次文件写操作被磁盘 I/O 卡住。区别是入口：5.1 节是显式的 `write()`，这里是对 mmap 页的普通内存写，strace 看不到系统调用，只能从 real 与 CPU 时间的差距里发现。
 
 ### 5.3 【厂商公告】cgroup v2 上的 OpenJDK 8u362：容器检测失效
 
-Red Hat 在 2023 年 4 月的说明中写道，cgroup v2 支持随 OpenJDK 8u372 回移植到 JDK 8，共 30 个补丁；在 cgroup v2 系统上运行 8u362，`-XshowSettings:system` 输出 `No metrics available for this platform`，看起来就像容器检测失败[[15]](https://developers.redhat.com/articles/2023/04/19/openjdk-8u372-feature-cgroup-v2-support)。Kubernetes 的 cgroup v2 文档建议 Java 应用优先使用完整支持 cgroup v2 的版本，列出的 OpenJDK 版本是 jdk8u372、11.0.16、15 及以后[[14]](https://kubernetes.io/docs/concepts/architecture/cgroups/)。
+Red Hat 在 2023 年 4 月的说明中写道，cgroup v2 支持随 OpenJDK 8u372 回移植到 JDK 8，共 30 个补丁。在 cgroup v2 系统上运行 8u362，`-XshowSettings:system` 输出 `No metrics available for this platform`，看起来就像容器检测失败[[15]](https://developers.redhat.com/articles/2023/04/19/openjdk-8u372-feature-cgroup-v2-support)。Kubernetes 的 cgroup v2 文档建议 Java 应用优先使用完整支持 cgroup v2 的版本，列出的 OpenJDK 版本是 jdk8u372、11.0.16、15 及以后[[14]](https://kubernetes.io/docs/concepts/architecture/cgroups/)。
 
 后果的推导（推断）：检测失败后，`MaxRAM` 退回到宿主机物理内存[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，默认堆按宿主机内存的 25% 计算。示意：64 GiB 的节点上默认堆为 16 GiB，容器 limit 为 4 GiB；堆在用满之前就会让容器越过 limit，表现为没有 `OutOfMemoryError`、没有堆转储的 OOMKilled。显式写 `-Xmx` 的服务不受堆这一项影响，但 GC 线程数与 `availableProcessors()` 仍按宿主机 CPU 计算。
 
@@ -323,7 +320,7 @@ Red Hat 在 2023 年 4 月的说明中写道，cgroup v2 支持随 OpenJDK 8u372
 - [ ] **确认 JVM 看到的限额**：`java -XshowSettings:system -version`；Provider 不是 `cgroupv1`/`cgroupv2`，或显示 `No metrics available`，则 JDK 8 低于 8u372 或 JDK 11 低于 11.0.16，先升级 JDK 再调参数。
 - [ ] **确认实际生效的堆与非堆上限**：`jcmd <pid> VM.flags`；`MaxHeapSize` 超过 limit 的 75%（示意阈值），或 `MaxDirectMemorySize`、`MaxMetaspaceSize` 未显式设置，则按第 1 章重算。
 - [ ] **重算安全 -Xmx**：把本服务 NMT 各类别的高峰 committed 值填入 `python3 calc/01.py` 的 `container_budget()`；配置的堆超过算出的 Heap_max 则下调，或提高 limit。
-- [ ] **分清 OOMKilled 与 OutOfMemoryError**：`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`；`exitCode` 为 137 且 `reason` 为 `OOMKilled` 时查 NMT 与 cgroup 曲线，不要等堆转储；日志里有 `OutOfMemoryError` 时按详细信息分流。
+- [ ] **分清 OOMKilled 与 OutOfMemoryError**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`exitCode` 为 137 且 `reason` 为 `OOMKilled` 时查 NMT 与 cgroup 曲线，不要等堆转储。日志里有 `OutOfMemoryError` 时按详细信息分流。
 - [ ] **NMT 差值**：`jcmd <pid> VM.native_memory summary.diff scale=MB`；单个类别 24 小时内持续增长超过 100 MiB（示意阈值）则定位该类别；NMT committed 总量与 `memory.current` 之差持续增长则转 RT-04。
 - [ ] **直接内存告警**：日志出现 `Cannot reserve … bytes of direct buffer memory` 或 GC 原因中有成串的 `System.gc()`，则直接内存已到上限；临时处置是扩大 `MaxDirectMemorySize` 并相应下调 `-Xmx`，保持满额合计不超过 limit。
 - [ ] **G1 Full GC**：`grep -E 'Pause Full|Evacuation Failure' gc.log`；出现任一则看之前的 `Humongous regions` 变化，Humongous 占比上升时增大 `G1HeapRegionSize` 或改小大数组，其余情况增大堆或提前并发标记。

@@ -68,6 +68,23 @@ class CheckBookTest(unittest.TestCase):
         errors, _ = self.run_check(article())
         self.assertEqual(errors, [])
 
+    def test_clean_opening_without_template_shell_passes(self):
+        errors, _ = self.run_check(
+            article(
+                callout="> 队列利用率超过拐点后，尾延迟会先于均值恶化。",
+                lead="## 核心结论\n\n"
+                + "".join(
+                    f"- 结论[[{i}]](https://example.org/{i})\n" for i in range(1, 16)
+                ),
+            )
+        )
+        self.assertEqual(errors, [])
+
+    def test_missing_opening_lead_or_conclusion_fails(self):
+        errors, _ = self.run_check(article(callout="没有引言。", lead="## 正文\n\n"))
+        self.assertTrue(any("missing opening blockquote lead" in e for e in errors))
+        self.assertTrue(any("missing ## 核心结论" in e for e in errors))
+
     def test_stages_come_from_config_plus_index(self):
         self.assertEqual(check_book.STAGES, {"基础", "进阶", "索引"})
         for stage in check_book.STAGES:

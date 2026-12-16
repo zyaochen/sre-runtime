@@ -1,12 +1,9 @@
 # RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌
 
-> **一句话**：线程池是进程里一块有限的资源，任何一类任务只要能无限排队、长时间占住线程，或在池内同步等待同一个池产出的结果，就能让整个进程停止服务；用利特尔定律算出每类任务占用的线程数，再按下游和关键度拆成有界的池，是这类故障成本最低的防线。
->
-> 🎯 **这篇文档解决什么问题**：① CPU 只用了两成，线程池的活跃线程却是满的，所有接口一起超时；② 把线程池扩大一倍后挂死变少了，却没有消失；③ 进程没有报错，任务队列却在一小时里涨到几十万；④ 切到虚拟线程后 `jstack` 显示 JVM 完全空闲，请求一个也不处理。
->
-> 使用方式：第 1 章用利特尔定律算池大小，并看无界队列怎样把 10% 的超载变成全量超时；第 2 章是父子任务同池的饥饿死锁与各运行时的默认共享池；第 3 章是进程内舱壁；第 4 章是虚拟线程的载体钉住；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 线程池是进程内的有限资源，任何任务只要能无限排队、长期占住线程，或在池内同步等待同池子任务，都会让整个进程停止服务。
+> 本文用利特尔定律算清池大小与线程需求，拆解无界队列超载、父子任务同池饥饿死锁、进程内舱壁隔离与虚拟线程载体钉住四类现场，给出可复算算术与值班排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **无界队列把超载变成全量超时**：`Executors.newFixedThreadPool` 建出的池共用一个无界队列[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html)，`LinkedBlockingQueue` 不指定容量时上限是 `Integer.MAX_VALUE`[[2]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/LinkedBlockingQueue.html)，这时 `maximumPoolSize` 不起作用[[3]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html)。示意算例里 16 个线程、每个任务 20 ms，到达率比处理率高 10%，9.8 s 后新请求的排队时间就超过 1 s 的客户端超时，队列每秒多 80 个任务、内存每秒多 1.25 MiB，进程仍在满负荷地处理调用方早已放弃的请求。
 - **父任务在同一个池里等子任务，线程数就是死锁阈值**：《Java Concurrency in Practice》（下称 JCIP）的 Listing 8.1 是单线程池里的最小例子[[4]](https://jcip.net/listings/ThreadDeadlock.java)，Python 文档也给出 `max_workers=1` 时永远不会完成的例子[[5]](https://docs.python.org/3/library/concurrent.futures.html)。示意算例里 16 线程的池、父任务 100 req/s，子任务从 50 ms 变成 200 ms 时，任一时刻并发父任务达到 16 的概率从 0.0069% 升到 84.35%（泊松近似），而池一旦被父任务占满就不会自己恢复。
@@ -14,7 +11,7 @@
 - **虚拟线程把「线程池满」换成「载体线程被钉住」**：JDK 21 的虚拟线程在 `synchronized` 内阻塞时会钉住载体线程，调度器不会为此扩大并行度[[7]](https://openjdk.org/jeps/444)；Netflix 2024 年公开的排查里，4 vCPU 实例的 4 个载体线程全被等同一把锁的虚拟线程钉住，Tomcat 停止处理请求[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。JDK 24 的 JEP 491 让 `synchronized` 不再钉住，native 帧与类初始化中的阻塞仍会[[9]](https://openjdk.org/jeps/491)。
 - **线程过多时 CPU 花在切换上**：2007 年的一次测量里，单次上下文切换的直接开销是 3.8 µs，计入缓存失效等间接开销后从几微秒到一千多微秒不等[[10]](https://www.usenix.org/legacy/events/expcs07/papers/2-li.pdf)；示意的每秒 5 万次切换，按每次 100 µs 计要吃掉 5 个核。
 
-本篇是全书「并发与调度」维度的起点。这个维度关心的量是队列深度、Thread Starvation、Event Loop Lag、GIL 争用与调度延迟，本篇先把前两个算清：一个线程池里有多少线程在忙、多少任务在排队、它们在等谁。后面 [RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md) 把同样的问题搬到事件循环和协程上，[RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md) 讲锁，[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md) 讲池外的进程内队列与背压。跨服务的自适应并发上限与弃载不在本篇，见 [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/) 与 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)。
+本篇是全书「并发与调度」维度的起点。这个维度关心的量是队列深度、Thread Starvation、Event Loop Lag、GIL 争用与调度延迟，本篇先把前两个算清：一个线程池里有多少线程在忙、多少任务在排队、它们在等谁。后面 [RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md) 把同样的问题搬到事件循环和协程上。[RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md) 讲锁，[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md) 讲池外的进程内队列与背压。跨服务的自适应并发上限与弃载不在本篇，见 [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/) 与 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)。
 
 ![进程内过载沿提交、排队、执行三层传开](assets/05-thread-pools-bulkheads/fig-01.svg)
 
@@ -169,7 +166,7 @@ D 的池为什么是 10：按 Hystrix 的公式，D 健康时 200 req/s 乘以 1
 
 信号量舱壁只限制并发数，调用仍在调用者的线程上执行。它几乎没有开销，但有一个限制，Hystrix 文档写得很清楚：用信号量隔离的依赖变慢时，父线程会一直阻塞到底层网络调用超时[[6]](https://github.com/Netflix/Hystrix/wiki/How-it-Works)。也就是说，信号量能挡住「太多」，挡不住「太久」；下游的超时设置决定了调用方线程被占多久。
 
-Hystrix 本身已不再活跃开发，处于维护模式[[25]](https://github.com/Netflix/Hystrix)。Resilience4j 提供两种实现：基于信号量的 `SemaphoreBulkhead`，以及用有界队列加固定线程池的 `FixedThreadPoolBulkhead`[[26]](https://resilience4j.readme.io/docs/bulkhead)。默认值值得记住：信号量舱壁 `maxConcurrentCalls` 为 25、`maxWaitDuration` 为 0；线程池舱壁 `maxThreadPoolSize` 为可用处理器数，`coreThreadPoolSize` 为可用处理器数减 1，`queueCapacity` 为 100，`keepAliveDuration` 为 20 ms[[26]](https://resilience4j.readme.io/docs/bulkhead)。线程池舱壁默认带一个 100 的队列，第 1.3 节的算术同样适用：容量 100、处理率很低时，排队时间可能已经超过调用方的超时。
+Hystrix 本身已不再活跃开发，处于维护模式[[25]](https://github.com/Netflix/Hystrix)。Resilience4j 提供两种实现：基于信号量的 `SemaphoreBulkhead`，以及用有界队列加固定线程池的 `FixedThreadPoolBulkhead`[[26]](https://resilience4j.readme.io/docs/bulkhead)。默认值值得记住：信号量舱壁 `maxConcurrentCalls` 为 25、`maxWaitDuration` 为 0。线程池舱壁 `maxThreadPoolSize` 为可用处理器数，`coreThreadPoolSize` 为可用处理器数减 1，`queueCapacity` 为 100，`keepAliveDuration` 为 20 ms[[26]](https://resilience4j.readme.io/docs/bulkhead)。线程池舱壁默认带一个 100 的队列，第 1.3 节的算术同样适用：容量 100、处理率很低时，排队时间可能已经超过调用方的超时。
 
 ![按下游和关键度拆池，满了就快速失败](assets/05-thread-pools-bulkheads/fig-07.svg)
 
@@ -243,7 +240,7 @@ Netflix 技术博客 2024 年 7 月 29 日的文章记录了迁移到 Java 21 �
 
 调查者事先从代码推出规律：嵌套 $`d`$ 层需要 $`3d-1`$ 个线程，池大小 $`P \le 3d-2`$ 时挂死，而且什么都不抛出，是静默的永久挂起。在 48 核机器（默认池 32）上两次独立复现结果一致：池为 3、嵌套 2 层挂死；池扩到 6 通过；不嵌套通过；默认池嵌套 12 层挂死、11 层在约 1 s 内通过[[17]](https://github.com/xorq-labs/xorq/issues/2243)。挂死时的线程转储正好是 32 个池线程全部阻塞，第 33 个任务永远留在工作队列里[[17]](https://github.com/xorq-labs/xorq/issues/2243)。
 
-调查里有一句话和第 2.4 节的结论一致：扩大池只是把悬崖挪了位置（$`P > 3d-2`$），结构性的修法是不让监督任务和它的子任务跑在同一个有界池里[[17]](https://github.com/xorq-labs/xorq/issues/2243)。合入的修复 PR #2687 去掉了模块级的共享池，监督任务和读任务各用一个线程，测试在子进程里以 60 s 超时跑 12 层嵌套；PR 也写明了代价：线程数变成无界，每个并发交换一对线程，不再在 32 个线程的池里排队[[23]](https://github.com/xorq-labs/xorq/pull/2687)。用 `starvation_threshold()` 复算，池 32 时最小的挂死深度是 12；同样的代码放到 4 核机器上，默认池是 8，嵌套 4 层就会挂死。
+调查里有一句话和第 2.4 节的结论一致：扩大池只是把死锁门槛挪了位置（$`P > 3d-2`$），结构性的修法是不让监督任务和它的子任务跑在同一个有界池里[[17]](https://github.com/xorq-labs/xorq/issues/2243)。合入的修复 PR #2687 去掉了模块级的共享池，监督任务和读任务各用一个线程，测试在子进程里以 60 s 超时跑 12 层嵌套；PR 也写明了代价：线程数变成无界，每个并发交换一对线程，不再在 32 个线程的池里排队[[23]](https://github.com/xorq-labs/xorq/pull/2687)。用 `starvation_threshold()` 复算，池 32 时最小的挂死深度是 12；同样的代码放到 4 核机器上，默认池是 8，嵌套 4 层就会挂死。
 
 ### 5.3 【厂商公告】Netflix Hystrix：按依赖拆线程池的工程实践
 
@@ -266,14 +263,14 @@ Hystrix 的设计文档是一份公开的工程实践，可以当作舱壁的参
 - [ ] **池的饱和度**：Java 用 `ThreadPoolExecutor.getActiveCount()` 与 `getPoolSize()` 导出指标；活跃数持续等于池大小超过 1 分钟（示意阈值），而 CPU 低于 50%，则先取线程转储看线程在等什么，不要先扩池。
 - [ ] **队列长度与趋势**：`getQueue().size()`（javadoc 说明该方法仅用于监控和调试）；队列长度单调上升超过 30 s（示意阈值），按 `python3 calc/05.py` 的 `unbounded_queue()` 估算何时越过调用方超时，立即把无界队列换成有界队列并启用拒绝。
 - [ ] **找出无界队列**：在代码里搜 `Executors.newFixedThreadPool`、`newSingleThreadExecutor` 与不带容量参数的 `new LinkedBlockingQueue<>()`；对外请求路径上出现任一，则改成显式容量的 `ThreadPoolExecutor`。
-- [ ] **饥饿死锁特征**：`jstack <pid> | grep -A 20 'pool-'`，或 `jcmd <pid> Thread.dump_to_file -format=json /tmp/td.json`；池内全部线程停在 `FutureTask.get`、`CompletableFuture.join` 或 `Future.result()`，且 CPU 接近 0，则判定为父子同池死锁，重启止血后把子任务改投独立池。
+- [ ] **饥饿死锁特征**：运行 `jstack <pid> | grep -A 20 'pool-'`，或 `jcmd <pid> Thread.dump_to_file -format=json /tmp/td.json`。若池内全部线程停在 `FutureTask.get`、`CompletableFuture.join` 或 `Future.result()`，且 CPU 接近 0，则判定为父子同池死锁，重启止血后把子任务改投独立池。
 - [ ] **算死锁门槛**：用 `starvation_threshold()` 代入实际的池大小、父任务速率和子任务延迟；下游 P99 变慢时平均并发父任务超过池大小的 50%（示意阈值），则在下游恢复前先限流父任务。
 - [ ] **公共池上的阻塞调用**：搜 `supplyAsync(`、`runAsync(`、`parallelStream()` 未传 Executor 的调用；其中有阻塞 I/O，则传入专用执行器；容器只有 2 个 CPU 时，公共池并行度为 1，`CompletableFuture` 会为每个任务新建线程，线程数要单独监控。
 - [ ] **按下游拆的线程需求**：对每个下游算「调用率 × P99 延迟」；单个下游的需求超过共享池的 20%（示意阈值），则给它独立的舱壁池或信号量，池大小按「峰值 req/s × P99 + 余量」取。
 - [ ] **舱壁拒绝计数**：Resilience4j 的 bulkhead 指标或自定义的 `RejectedExecutionHandler` 计数；某个舱壁的拒绝率上升而其他舱壁的延迟不变，说明隔离生效，按降级处理；其他舱壁也开始变慢，检查是否有池满后转投别的池的代码。
 - [ ] **超时能否释放线程**：检查被隔离的客户端是否设置了连接与读超时、是否响应中断；没有超时则先补超时，否则舱壁池会被慢调用占满不放。
-- [ ] **虚拟线程钉住**：`jcmd <pid> JFR.start settings=default duration=60s filename=/tmp/pin.jfr` 后 `jfr print --events jdk.VirtualThreadPinned /tmp/pin.jfr`；出现超过 20 ms 的钉住事件，JDK 21–23 上把对应 `synchronized` 改为 `ReentrantLock` 或升级到 JDK 24+；JDK 24+ 上看事件里的原因字段，多为 native 回调或类初始化。
-- [ ] **虚拟线程「空闲」挂死**：`jstack` 看似空闲但 closeWait 套接字持续增加（`ss -tan state close-wait | wc -l`），则用 `jcmd <pid> Thread.dump_to_file -format=json` 取虚拟线程转储，统计未启动的空白虚拟线程数与被钉住的载体数；载体全被占用时临时调大 `jdk.virtualThreadScheduler.parallelism` 只能缓解，修复要去掉钉住点。
+- [ ] **虚拟线程钉住**：先跑 `jcmd <pid> JFR.start settings=default duration=60s filename=/tmp/pin.jfr`，再执行 `jfr print --events jdk.VirtualThreadPinned /tmp/pin.jfr`。若出现超过 20 ms 的钉住事件，JDK 21–23 上把对应 `synchronized` 改为 `ReentrantLock` 或升级到 JDK 24+；JDK 24+ 上看事件里的原因字段，多为 native 回调或类初始化。
+- [ ] **虚拟线程「空闲」挂死**：`jstack` 看似空闲但 closeWait 套接字持续增加（`ss -tan state close-wait | wc -l`）时，用 `jcmd <pid> Thread.dump_to_file -format=json` 取虚拟线程转储，统计未启动的空白虚拟线程数与被钉住的载体数。载体全被占用时临时调大 `jdk.virtualThreadScheduler.parallelism` 只能缓解，根治要去掉钉住点。
 - [ ] **线程总数与切换**：`ps -o nlwp <pid>` 与 `pidstat -w -p <pid> 1`；线程数超过核数的 50 倍或每秒非自愿切换超过 1 万次（均为示意阈值），则合并或缩小池，按第 1.1 节的 $`N_{cpu} \times U \times (1 + W/C)`$ 重算池大小。
 
 ## 延伸阅读

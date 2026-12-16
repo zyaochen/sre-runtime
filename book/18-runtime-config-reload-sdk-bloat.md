@@ -1,20 +1,16 @@
 # RT-18｜韧性与诊断｜热配置加载、SDK 依赖与进程内故障半径：动态配置撕裂、传递依赖回归与日志阻塞业务线程
 
-> **一句话**：同一个进程里的所有请求共用三样东西：一份配置对象、一组库的默认值、一条日志与上报的写出通路。热加载、依赖升级和旁路组件出问题时，故障半径一开始就是整个进程，随后是用同一份配置、同一个 SDK 的全部实例；把这三处改成整体替换、显式默认值和有界非阻塞，才能把半径收回到一个请求。
->
-> 🎯 **这篇文档解决什么问题**：① 磁盘只是偶尔抖一下，服务吞吐却从 5,000 req/s 掉到 200 req/s 左右，CPU 反而空闲；② 热更新一个配置后少量请求走错分支，日志里新旧两版配置的字段混在一起，复现不出来；③ 没改一行业务代码，只是重新构建镜像，几十个服务同时报连接错误；④ 日志已经改成异步，业务线程仍然卡在写日志的调用上。
->
-> 使用方式：第 1 章算一把日志锁和一次刷盘停顿能拖垮多少吞吐；第 2 章讲热加载的撕裂与整体替换；第 3 章讲依赖升级怎样改掉默认值、公共 SDK 的故障半径怎样随升级范围变化；第 4 章比较异步日志队列满时阻塞与丢弃的代价；第 5 章是公开事故、公开 issue 与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 同一进程里的所有请求共用三样东西：配置对象、依赖库默认值以及日志与上报写出通路。热加载、依赖升级或旁路组件出问题时，故障半径起手就是整个进程，并波及共用该配置或 SDK 的全部实例；只有改成整体替换、显式配置与有界非阻塞，才能把半径收回到单个请求。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **日志锁的容量按平均持锁时间算**：Logback 的 `OutputStreamAppender` 在持有 `streamWriteLock` 的情况下写出并按需刷新字节[[1]](https://github.com/qos-ch/logback/blob/master/logback-core/src/main/java/ch/qos/logback/core/OutputStreamAppender.java)，`immediateFlush` 默认为 true[[2]](https://logback.qos.ch/manual/appenders.html)；示意算例里每次写日志持锁 20 µs，只要 1% 的写入碰上 50 ms 的刷盘停顿，这把锁每秒最多放行 1,924 个请求，10% 时只剩 199 个，入口流量 5,000 req/s 远在其上。
-- **逐字段改写的配置会被读到一半**：Go 内存模型写明多字结构上的数据竞争可能读到不对应任何一次写入的值[[3]](https://go.dev/ref/mem)，Go 1.6 起运行时检测到 map 的并发误用会直接崩溃[[4]](https://go.dev/doc/go1.6)；实测（Apple M4 Pro、macOS 15.6、CPython 3.9.6，复测入口 `python3 calc/18.py --measure`）两字段配置在原地逐字段改写时 13.8% 的读取拿到新旧混合的值，改为整体替换引用后为 0。
-- **依赖升级会改掉没人显式配置的默认值**：Go 按 `go.mod` 的 go 行决定 GODEBUG 默认值，`go get` 会把 go 行抬到依赖要求的版本[[5]](https://go.dev/doc/godebug)[[6]](https://go.dev/doc/toolchain)；requests 2.32.0 为修 CVE-2024-35195 改了适配器取连接的路径，当天 docker-py 报出 `Not supported URL scheme http+docker`[[7]](https://github.com/psf/requests/issues/6707)，2.32.0 与 2.32.1 随后在 PyPI 上被撤回[[8]](https://pypi.org/project/requests/2.32.0/)。
-- **公共 SDK 的故障半径等于同时升级的服务数**：一次请求串行经过 20 个服务时，SDK 缺陷让每个服务多 2% 错误，全量同时升级时链路错误率 33.2%，分批到只有 1 个服务时是 2.0%；在 30 分钟的发现窗口里，两者折合整条链路全挂 9.97 分钟与 0.60 分钟，相差 16.6 倍。
-- **异步日志满了就退回同步**：Logback `AsyncAppender` 的队列默认 256，`neverBlock` 默认 false，满时阻塞调用线程[[9]](https://logback.qos.ch/manual/appenders-async-sift.html)；Log4j 2 的默认满队列策略同样是阻塞调用线程[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。示意算例里 20,000 行/s 的日志 12.8 ms 就填满 256 的队列，消费端停 2 s，阻塞策略拖住 9,936 个请求，丢弃策略丢掉 39,744 行。
+- **日志锁的容量按平均持锁时间算**：Logback 的 `OutputStreamAppender` 在持有 `streamWriteLock` 时写出并按需刷新字节[[1]](https://github.com/qos-ch/logback/blob/master/logback-core/src/main/java/ch/qos/logback/core/OutputStreamAppender.java)，`immediateFlush` 默认为 true[[2]](https://logback.qos.ch/manual/appenders.html)。示意算例中每次写日志持锁 20 µs，只要 1% 的写入遇上 50 ms 刷盘停顿，锁吞吐上限就跌至 1,924 req/s，10% 时仅剩 199 req/s，远低于 5,000 req/s 的入口流量。
+- **逐字段改写的配置会被读到一半**：Go 内存模型指出多字结构上的数据竞争可能读出不对应任何写入的混合值[[3]](https://go.dev/ref/mem)，Go 1.6 起运行时检测到并发读写 map 会直接崩溃[[4]](https://go.dev/doc/go1.6)。在 Apple M4 Pro、macOS 15.6、CPython 3.9.6 上实测（复测入口 `python3 calc/18.py --measure`），两字段配置原地逐字段改写时 13.8% 的读取拿到新旧混合值，改为整体替换引用后降为 0。
+- **依赖升级会改掉没人显式配置的默认值**：Go 按 `go.mod` 的 go 行决定 GODEBUG 默认值，`go get` 会把 go 行抬高到依赖要求的版本[[5]](https://go.dev/doc/godebug)[[6]](https://go.dev/doc/toolchain)。requests 2.32.0 为修 CVE-2024-35195 调整了适配器取连接路径，当天 docker-py 即报 `Not supported URL scheme http+docker`[[7]](https://github.com/psf/requests/issues/6707)，2.32.0 与 2.32.1 随后在 PyPI 被撤回[[8]](https://pypi.org/project/requests/2.32.0/)。
+- **公共 SDK 的故障半径等于同时升级的服务数**：一次请求串行经过 20 个服务时，若 SDK 缺陷让每个服务多出 2% 错误，全量同时升级会导致链路错误率达 33.2%，分批只升 1 个服务时仅为 2.0%。在 30 分钟发现窗口内，两者折合整条链路全挂 9.97 分钟与 0.60 分钟，相差 16.6 倍。
+- **异步日志满了就退回同步**：Logback `AsyncAppender` 队列默认 256、`neverBlock` 默认 false，满时阻塞调用线程[[9]](https://logback.qos.ch/manual/appenders-async-sift.html)。Log4j 2 的默认满队列策略同样是阻塞调用线程[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。示意算例中 20,000 行/s 的日志 12.8 ms 即填满 256 槽位；消费端停 2 s 时，阻塞策略拖住 9,936 个请求，丢弃策略则丢掉 39,744 行日志。
 
-本篇在全书「并发与调度」维度上补一块：RT-05 到 RT-08 讲的是业务自己的线程池、锁和队列，这里讲业务代码之外、却与业务线程共用执行者和资源的三样东西，即配置对象、依赖库和日志上报通路。它们同样可以用排队算术和串联可用性来量化，结论落到「执行与幂等」维度之前的最后一道进程内护栏上。
+本篇在全书「并发与调度」维度上补一块：RT-05 到 RT-08 讲的是业务自己的线程池、锁和队列，这里讲业务代码之外、却与业务线程共用执行者和资源的三样东西，即配置对象、依赖库和日志上报通路。它们同样可以用排队算术和串联可用性来量化，结论落到「执行与幂等」维度之前的最后一道进程内防护边界上。
 
 ![三类自伤都经由进程内共享资源卡住业务线程](assets/18-runtime-config-reload-sdk-bloat/fig-01.svg)
 
@@ -100,7 +96,7 @@ $$
 
 `torn_window()` 用示意参数估算：每秒 50,000 次读取，原地重建耗时 2 ms，每 10 s 重新加载一次（Go `atomic.Value` 文档的配置示例就是每 10 秒重新加载[[16]](https://pkg.go.dev/sync/atomic)）。每次加载有 100 次读取落在重建窗口里，一天加载 8,640 次，共 864,000 次读取读到半成品，占全部读取的 0.020%。这个比例低到在错误率曲线上看不出来，却足以每天制造几十万个行为异常的请求，而且每次出现的位置都不同。
 
-框架的刷新机制也有类似窗口。Spring Cloud 的 `@RefreshScope` bean 是懒代理，刷新时清空缓存、下次调用再初始化；`@ConfigurationProperties` bean 重新绑定时，属性先重置为类级默认值，再绑定新值，以免已删除的属性残留[[17]](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/application-context-services.html)。按这个描述，重置与重新绑定之间读取同一个 bean 的线程可能看到默认值（推断，依据是文档描述的两步顺序，文档没有说明这期间的并发可见性）。同一份文档还说明 `HikariDataSource` 这类 bean 被列为不可刷新[[17]](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/application-context-services.html)，连接池参数改了也不会热生效。
+框架的刷新机制也有类似窗口。Spring Cloud 的 `@RefreshScope` bean 是懒代理，刷新时清空缓存、下次调用再初始化。`@ConfigurationProperties` bean 重新绑定时，属性会先重置为类级默认值再绑定新值，避免已删除属性残留[[17]](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/application-context-services.html)。照此顺序，在重置与重新绑定之间读取该 bean 的线程可能读到默认值（推断，依据上述两步顺序，文档未说明并发可见性）。同一文档还注明 `HikariDataSource` 等 bean 不可刷新[[17]](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/application-context-services.html)，连接池参数改了也不会热生效。
 
 ### 2.3 整体替换：先校验，再一次换掉引用
 
@@ -112,13 +108,13 @@ Go 里 `sync/atomic.Value` 自 Go 1.4 提供一致类型值的原子读写，文
 
 ![先校验再整体换引用，失败时旧配置继续生效](assets/18-runtime-config-reload-sdk-bloat/fig-05.svg)
 
-配置从 Kubernetes ConfigMap 卷进来时，文件这一层已经是整体替换的。kubelet 的原子写入器把新内容写进一个带时间戳的新目录，再把 `..data` 符号链接原子地重命名指向它；源码注释建议消费者用 inotify 监视 `..data`[[20]](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/util/atomic_writer.go)。应用若直接监视某个具体文件，可能错过这次切换或在切换中途读到旧文件。另外几个事实决定了热加载能否生效：更新传到 Pod 的延迟最长可达 kubelet 同步周期加缓存传播延迟[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)，同步周期 `syncFrequency` 默认 1m，变更检测策略默认 Watch[[22]](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)；以环境变量方式使用的 ConfigMap 不会自动更新，要重启 Pod；以 `subPath` 卷挂载的容器收不到 ConfigMap 更新[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)。
+配置从 Kubernetes ConfigMap 卷进来时，文件层已经是整体替换的。kubelet 原子写入器把新内容写进带时间戳的新目录，再把 `..data` 符号链接原子重命名指向它；源码注释建议用 inotify 监视 `..data`[[20]](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/util/atomic_writer.go)。应用直接监视单个文件可能错过切换或在切换途中读到旧文件。还有三点影响热加载是否生效：更新传到 Pod 的延迟最长可达 kubelet 同步周期加缓存传播延迟[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)，同步周期 `syncFrequency` 默认 1m、变更检测策略默认 Watch[[22]](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)；以环境变量注入的 ConfigMap 不会自动更新，必须重启 Pod；以 `subPath` 挂载的容器也收不到更新[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)。
 
 ### 2.4 坏配置在所有实例上同时生效
 
 撕裂影响的是少数请求，坏配置影响的是全部实例。配置分发系统把一份文件在秒级推到全网，每个进程各自热加载，如果进程遇到不合法的内容直接崩溃，故障半径就是整个服务。
 
-Cloudflare 2025-11-18 的中断是这种形态：一个数据库系统的权限变更让生成特征文件的查询输出重复条目，Bot 管理的特征文件大小翻倍；代理为性能预分配内存，特征数上限 200，平时只用约 60 个，超限文件推到服务器后，FL2 代理的 Rust 代码对一个错误值调用 `unwrap()` 而 panic，返回 5xx[[23]](https://blog.cloudflare.com/18-november-2025-outage/)。推送、灰度与最后已知良好版本的完整分析见 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。放在进程内看，可以做的有两件：加载端把超限当作校验失败，继续用上一份配置并上报；读取端不对外部输入用 `unwrap()` 或 `panic` 处理错误。
+Cloudflare 2025-11-18 的中断正是这种形态：数据库权限变更导致生成特征文件的查询输出重复条目，Bot 管理特征文件体积翻倍。代理为性能预分配内存，特征数上限为 200（平时仅用约 60 个）；超限文件推到节点后，FL2 代理的 Rust 代码对错误值调用 `unwrap()` 触发 panic，返回 5xx[[23]](https://blog.cloudflare.com/18-november-2025-outage/)。推送、灰度与最后已知良好版本的完整分析见 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。在进程内应守住两条底线：加载端把超限视作校验失败，继续用旧配置并上报；读取端不对外部输入调用 `unwrap()` 或 `panic`。
 
 本篇只管进程内的加载动作。配置中心怎样分阶段推送、毒丸怎样拦截，交给 CTL-13；用开关切换新旧行为时开关系统自身的故障，见 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)。
 
@@ -140,7 +136,7 @@ GODEBUG 文档列出了这些变化：Go 1.22 把客户端和服务端默认支�
 
 docker-py 7.0.0 在 `setup.py` 里只声明了 `requests >= 2.26.0`，没有上界[[25]](https://github.com/docker/docker-py/blob/7.0.0/setup.py)。2024-05-20 requests 2.32.0 发布，修复 CVE-2024-35195 的改动让 docker-py 依赖的自定义取连接方法不再被调用，于是所有新装环境里的 docker-py 报 `Not supported URL scheme http+docker`[[7]](https://github.com/psf/requests/issues/6707)。版本号只升了一个 minor，业务代码一行没改，镜像重新构建一次就中招。第 5.2 节展开时间线。
 
-Java 侧也有同类例子。jackson-core 2.15.0 对单个字符串值的长度设了默认上限 500 万字符，发布后用户反馈有超过这个长度的 JSON 字符串值，维护者在 2.15.1 把默认值放宽到 2000 万字符[[26]](https://github.com/FasterXML/jackson-core/issues/1014)。注意单位是字符，不是字节。这个上限本身是防御解析炸弹的护栏，RT-11 讨论过它的取值，见 [RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)；这里关心的是另一面：一个通过传递依赖进来的库，在小版本里新增了一个会拒绝请求的默认上限。
+Java 侧也有同类例子。jackson-core 2.15.0 对单个字符串值的长度设了默认上限 500 万字符，发布后用户反馈存在超过该长度的 JSON 字符串值，维护者在 2.15.1 把默认值放宽到 2000 万字符[[26]](https://github.com/FasterXML/jackson-core/issues/1014)。注意单位是字符而非字节。这个上限本身是防御解析炸弹的安全上限（详见 [RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)）。此处需要警惕的是另一面：一个由传递依赖带入的库，在小版本里新增了会拒绝正常请求的默认上限。
 
 锁文件、依赖来源校验与签名属于供应链问题，见 [SEC-16｜云原生与供应链｜软件供应链安全：依赖投毒路径、SLSA 构建等级、SBOM 漏洞定界、Sigstore 无密钥签名与部署验签](https://zyaochen.github.io/sre-security/16-supply-chain-slsa-sigstore/)。本篇只关心运行时后果：同一个版本解析结果会同时进入所有重新构建的服务。
 
@@ -162,13 +158,13 @@ Java 侧也有同类例子。jackson-core 2.15.0 对单个字符串值的长度�
 
 ### 3.4 把 SDK 的变化关在一部分实例里
 
-能缩小半径的做法按生效位置分三层。构建层：锁文件锁住传递依赖，依赖升级走单独的变更，不跟业务改动混在一起；镜像构建可重复，重新构建不改变依赖版本。发布层：公共 SDK 的新版本按服务分批进入，先进非关键链路，每批之间留出观察窗口，相当于把第 3.3 节的 k 控制在 1 左右；渐进交付的控制器做法见 SRE-Control 的相关篇目。运行层：SDK 的超时、重试、连接池上限在业务配置里显式写出，不依赖库的默认值；SDK 自己的线程池与业务线程池分开，慢的 SDK 调用只占住自己的舱壁，见 [RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)；新行为放在开关后面，出问题时关开关比回滚依赖快。
+能缩小半径的做法按生效位置分三层。构建层：锁文件锁住传递依赖，依赖升级单独变更，不与业务改动混发；镜像构建可重复，重构建不改依赖版本。发布层：公共 SDK 新版本按服务分批放量，先进非关键链路并留观察窗口，将第 3.3 节的 k 控制在 1 左右；渐进交付控制器做法见 SRE-Control 相关篇目。运行层：SDK 超时、重试与连接池上限在业务配置里显式声明，不吃库默认值；SDK 线程池与业务线程池隔离，详见 [RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)。新行为置于特性开关之后，出问题时关开关比回滚依赖更快。
 
 ## 第 4 章 · 旁路组件：日志、指标与审计不进主链路
 
 ### 4.1 异步队列满了之后：阻塞还是丢弃
 
-把同步 appender 包进异步 appender，业务线程只负责入队，后台线程负责写出。问题出在队列满的时候。Logback 的 `AsyncAppender` 队列默认 256，`neverBlock` 默认 false，即队列满时阻塞调用线程而不丢消息；文档写明，appender 在容量附近运行时，异步日志会变成伪同步[[9]](https://logback.qos.ch/manual/appenders-async-sift.html)。Log4j 2 异步日志的环形缓冲默认 256 × 1024 个槽位（无垃圾模式为 4 × 1024），满时由 `AsyncQueueFullPolicy` 决定，默认策略阻塞调用线程，`Discard` 策略丢弃级别不高于 `log4j2.discardThreshold`（默认 INFO）的事件[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。RT-08 已经整理过这些参数，见 [RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)；这里算它们对业务线程的影响。
+把同步 appender 包进异步 appender，业务线程只负责入队，后台线程负责写出，风险出在队列满时。Logback `AsyncAppender` 队列默认 256、`neverBlock` 默认 false，满时阻塞调用线程而不丢消息；文档注明它在容量附近会退化为伪同步[[9]](https://logback.qos.ch/manual/appenders-async-sift.html)。Log4j 2 异步环形缓冲默认 256 × 1024 槽位（无垃圾模式为 4 × 1024），满时默认策略同样阻塞调用线程，而 `Discard` 策略会丢弃不高于 `log4j2.discardThreshold`（默认 INFO）的事件[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。RT-08 已整理过这些参数（见 [RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)），此处聚焦它们对业务线程的冲击。
 
 `async_block_vs_drop()` 的示意参数：5,000 req/s，每个请求写 4 行日志，即 20,000 行/s；后台写出线程因为磁盘或管道阻塞停了 2 s。队列 256 在 12.8 ms 内填满，Log4j 2 默认的 262,144 个槽位要 13.1 s 才填满，可以把这 2 s 整个吸收掉。按 256 算：
 
@@ -183,13 +179,13 @@ Java 侧也有同类例子。jackson-core 2.15.0 对单个字符串值的长度�
 
 Logback 默认的 `discardingThreshold` 在队列剩余容量不到 20% 时丢弃 TRACE、DEBUG 和 INFO，只保留 WARN 和 ERROR，文档说这样可以保证非阻塞处理[[9]](https://logback.qos.ch/manual/appenders-async-sift.html)。这个保证依赖一个前提：WARN 和 ERROR 的速率低于写出速率。故障期间恰恰相反，下游超时、重试失败、熔断打开都在打 ERROR。
 
-`discarding_threshold_surge()` 继续用 4.1 节的参数：队列 256 在 10.24 ms 时到达 80%，此后只有 WARN 和 ERROR 能入队；假设故障期间错误日志 1,000 行/s（示意），剩下的 20% 即 51.2 个槽位在 51.2 ms 内填满，业务线程从第 61.44 ms 起开始阻塞，而 `discardingThreshold` 设为 0 时是 12.8 ms。阈值把阻塞推迟了约 49 ms，对一次 2 s 的停顿没有实质帮助。真正的非阻塞要靠 `neverBlock=true`，再对 ERROR 做限流或按类型聚合计数。
+`discarding_threshold_surge()` 沿用 4.1 节参数：队列 256 在 10.24 ms 时达到 80%，此后只允许 WARN 与 ERROR 入队。假设故障期间错误日志 1,000 行/s（示意），剩余 20%（51.2 个槽位）在 51.2 ms 内填满，业务线程于第 61.44 ms 起阻塞（`discardingThreshold=0` 时为 12.8 ms）。该阈值只把阻塞推迟约 49 ms，对 2 s 的停顿没有实质帮助。真正的非阻塞要靠 `neverBlock=true`，再对 ERROR 做限流或按类型聚合计数。
 
-Python 标准库的 `QueueHandler` 用 `put_nowait()` 入队，文档建议在需要阻塞或超时语义时覆盖 `enqueue()`[[27]](https://docs.python.org/3/library/logging.handlers.html)；它和 `QueueListener` 配合，把慢的 handler 放到单独线程上，文档明确说这对 Web 应用这类要尽快响应客户端的服务很重要[[27]](https://docs.python.org/3/library/logging.handlers.html)。不设 `maxsize` 的队列没有上限，不会阻塞也不会丢，代价是写出端停住时内存一直涨；设了上限后，文档写明有界队列满时 `emit()` 调用 `handleError()`，记录被静默丢弃（`logging.raiseExceptions` 为 False 时）或在 stderr 打印一条信息，业务代码不会收到异常[[27]](https://docs.python.org/3/library/logging.handlers.html)。
+Python 标准库的 `QueueHandler` 用 `put_nowait()` 入队，需要阻塞或超时语义时应覆盖 `enqueue()`[[27]](https://docs.python.org/3/library/logging.handlers.html)。它配合 `QueueListener` 将慢 handler 移到独立线程，文档明确指出这对需快速响应客户端的 Web 应用至关重要[[27]](https://docs.python.org/3/library/logging.handlers.html)。不设 `maxsize` 时既不阻塞也不丢日志，但写出停滞会导致内存持续膨胀。设了上限后，队列满时 `emit()` 会调用 `handleError()`，记录被静默丢弃（`logging.raiseExceptions` 为 False）或在 stderr 打一条提示，业务代码不收异常[[27]](https://docs.python.org/3/library/logging.handlers.html)。
 
 ### 4.3 进程外的字节缓冲：管道与日志驱动
 
-日志写到 stdout 时，进程外还有两层缓冲。第一层是管道：Linux 2.6.11 起管道容量为 16 页，在 4096 字节页大小的系统上是 65,536 字节；写满的管道会让 `write(2)` 阻塞，直到读端取走足够的数据[[28]](https://man7.org/linux/man-pages/man7/pipe.7.html)。第二层是 Docker 的日志投递模式：默认是从容器到驱动的直接阻塞投递；`non-blocking` 模式把消息放进每个容器的中间缓冲，缓冲满时新消息不入队、直接丢弃，`max-buffer-size` 默认 1m 即 1 MB。文档写明，STDERR 或 STDOUT 阻塞时应用很可能以意想不到的方式失败[[12]](https://docs.docker.com/engine/logging/configure/)。
+日志写到 stdout 时，进程外还有两层缓冲。第一层是管道：Linux 2.6.11 起管道容量为 16 页，在 4096 字节页系统上即 65,536 字节；管道写满后 `write(2)` 会阻塞，直到读端取走足够数据[[28]](https://man7.org/linux/man-pages/man7/pipe.7.html)。第二层是 Docker 日志投递模式：默认直接阻塞投递；`non-blocking` 模式经中间缓冲投递（`max-buffer-size` 默认 1m 即 1 MB），缓冲满则直接丢弃新消息。文档提醒，STDERR 或 STDOUT 阻塞时，应用很可能出现意外故障[[12]](https://docs.docker.com/engine/logging/configure/)。
 
 按 4.1 节的 20,000 行/s、每行 200 字节（示意），日志速率是 4 MB/s。65,536 字节的管道在读端停住后 16.4 ms 写满，1 MB 的非阻塞缓冲 250 ms 写满。这两个时间都远短于一次日志驱动重启或日志采集器卡顿，所以「异步 appender + stdout」只是把阻塞点从 appender 移到了管道上：后台写出线程卡在 `write()`，队列随即填满，业务线程回到 4.1 节的阻塞分支。容器 stdout 管道与 containerd-shim 的完整机制见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀门禁](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
 
@@ -197,7 +193,7 @@ Python 标准库的 `QueueHandler` 用 `put_nowait()` 入队，文档建议在�
 
 同样的原则适用于其他旁路上报。OpenTelemetry 规范里的批量 span 处理器在队列达到 `maxQueueSize`（默认 2048）后丢弃 span，导出间隔 `scheduledDelayMillis` 默认 5000，单次导出超时 `exportTimeoutMillis` 默认 30000[[29]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。这是一个有界、丢弃、后台导出的设计，业务线程只负责入队。反过来，如果在请求处理路径里同步调用审计服务或指标网关，它的超时就直接计入请求预算：一个 20 ms 预算的接口里同步上报超时 30 s 的审计调用，审计服务一慢，接口就跟着慢。
 
-做法有三条。上报一律入队，在后台发送，队列有界、满了丢弃并计数；确需同步的（例如合规要求先落审计再返回），给它单独的超时，设在请求预算之内，并有降级路径（写本地有界缓冲、稍后补发）；旁路组件的丢弃计数、队列深度和写出延迟本身作为指标暴露，日志系统出问题时，业务侧能看到的就是这三个数。
+做法有三条。第一，上报一律入队在后台发送，队列有界、满时丢弃并计数。第二，确需同步的（如合规要求先落审计再返回）必须设独立超时并落在请求预算内，同时预留写本地有界缓冲、稍后补发的降级路径。第三，把旁路组件的丢弃计数、队列深度和写出延迟暴露为指标，日志系统异常时业务侧可直接据此定位。
 
 ## 第 5 章 · 典型故障与公开事故：共享网络线程死循环、依赖未锁版本与热加载无同步
 
@@ -248,7 +244,7 @@ issue 里的记录与此一致。#268（2016-10-27 提出，标题为 concurrent
 
 ## 第 6 章 · Runbook：热加载、依赖升级与旁路阻塞
 
-- [ ] **确认是否卡在日志上**：`jstack <pid>` 或 `curl -s localhost:<port>/debug/pprof/goroutine?debug=2`；超过一半的业务线程停在 appender 的 `lock()`、`ReentrantLock` 或 `write()` 上 → 临时把日志级别降到 WARN，按第 1.2 节估算锁容量。
+- [ ] **确认是否卡在日志上**：抓栈执行 `jstack <pid>` 或 `curl -s localhost:<port>/debug/pprof/goroutine?debug=2`。若过半业务线程停在 appender 的 `lock()`、`ReentrantLock` 或 `write()` → 临时将日志级别降到 WARN，并按 1.2 节估算锁容量。
 - [ ] **看写盘延迟与脏页**：`iostat -x 1` 与 `grep -E 'Dirty|Writeback' /proc/meminfo`；`w_await` 超过 20 ms（示意阈值）或 Dirty 接近 `dirty_ratio` 对应的量 → 查同节点的大写入者，日志盘与其隔离。
 - [ ] **重算日志锁容量**：把 `s0`、停顿长度与停顿比例填入 `python3 calc/18.py` 的 `lock_capacity()`；ρ 超过 0.7（示意阈值）→ 换异步 appender 或减少每请求日志行数。
 - [ ] **异步 appender 的满队列策略**：检查 Logback 的 `queueSize`、`neverBlock`、`discardingThreshold`，Log4j 2 的 `log4j2.asyncQueueFullPolicy`；业务日志仍是阻塞策略 → 改为丢弃并暴露丢弃计数，审计日志单独配置。
@@ -256,10 +252,10 @@ issue 里的记录与此一致。#268（2016-10-27 提出，标题为 concurrent
 - [ ] **stdout 的阻塞模式**：`docker inspect -f '{{.HostConfig.LogConfig}}' <container>`；`mode` 不是 `non-blocking` 且日志量大 → 评估改为 non-blocking 并设 `max-buffer-size`，容器运行时侧的机制按 OBS-10 排查。
 - [ ] **热加载是否整体替换**：`grep -rn 'WatchConfig\|OnConfigChange\|@RefreshScope' .` 找到加载点；回调里直接改共享 map 或逐字段赋值 → 改为构造新对象后用 `atomic.Pointer[T]` / `AtomicReference` 替换。
 - [ ] **竞争检测**：`go test -race ./...` 覆盖配置加载路径；出现 `DATA RACE` 或线上出现 `concurrent map read and map write` → 按第 5.3 节改造，修复前关闭 watch、改为重启生效。
-- [ ] **配置是否真的生效**：比较进程暴露的配置版本号与 ConfigMap 的 `resourceVersion`；使用 `subPath` 或环境变量注入 → 这类挂载不会热更新，改为整卷挂载或滚动重启；版本落后超过 kubelet 同步周期 1m 加缓存延迟 → 查 kubelet。
+- [ ] **配置是否真的生效**：对比进程暴露的配置版本号与 ConfigMap 的 `resourceVersion`。若采用 `subPath` 或环境变量注入 → 这类挂载不会热更新，改整卷挂载或滚动重启；若版本落后超过 kubelet 同步周期（1m）加缓存延迟 → 排查 kubelet。
 - [ ] **加载失败可见**：查询配置加载失败计数与当前生效版本指标；失败计数增长而生效版本不变 → 进程在按设计保留旧版本，回到配置源修正，不要重启进程（重启会丢掉最后已知良好的那份）。
-- [ ] **依赖版本是否漂移**：`go version -m <binary>`、`pip freeze`、`mvn dependency:tree -Dincludes=<groupId>`，与上一次发布的构建产物对比；传递依赖在没有显式升级的情况下变了 → 补锁文件，按第 3.4 节分批放量。
-- [ ] **go 行与 GODEBUG**：`go list -m -f '{{.GoVersion}}'` 与 `go version -m <binary> | grep -i godebug`；go 行随依赖升级被抬高 → 对照 GODEBUG 文档的变化列表，仍在保留期内的项可用 `godebug` 指令暂时退回并观察 `/godebug/non-default-behavior/<name>:events`，已移除的项（如 Go 1.27 移除的 `tls10server`）改为代码里显式配置。
+- [ ] **依赖版本是否漂移**：用 `go version -m <binary>`、`pip freeze`、`mvn dependency:tree -Dincludes=<groupId>` 与上次发布产物比对。若传递依赖未经显式升级就发生变化 → 补齐锁文件并按第 3.4 节分批放量。
+- [ ] **go 行与 GODEBUG**：运行 `go list -m -f '{{.GoVersion}}'` 与 `go version -m <binary> | grep -i godebug`。若 go 行随依赖升级被抬高 → 对照 GODEBUG 变更表，保留期内可用 `godebug` 指令临时退回并观察 `/godebug/non-default-behavior/<name>:events`，已移除项（如 Go 1.27 移除的 `tls10server`）改在代码里显式配置。
 
 ## 延伸阅读
 

@@ -1,12 +1,9 @@
 # RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿
 
-> **一句话**：Go 的垃圾回收只在两段很短的 STW 里停住整个程序，线上卡顿多半来自另外三处：`GOGC` 与 `GOMEMLIMIT` 共同决定的回收频率、分配过快时被拉去做标记的请求 goroutine，以及 `GOMAXPROCS` 与容器 CPU 配额错配引起的 CFS 节流。
->
-> 🎯 **这篇文档解决什么问题**：① 堆不到 450 MiB，GC 却每秒跑 8–10 轮，30% 的 CPU 花在 GC 相关函数上；② 为了防 OOM 设了 `GOMEMLIMIT`，进程没被杀，却在 OOM 前以 75% 的容器 CPU 降级了 5–8 小时以上；③ 容器只给 2 核、宿主机 64 核，GC 一开始，整个进程在每个 100 ms 周期里停住 96.875 ms（示意）；④ `GOMAXPROCS` 只有 4，进程却攒了上千个线程，涨到 10,000 时直接崩溃。
->
-> 使用方式：第 1–2 章讲 GC 节奏与软内存上限，第 3–4 章讲调度、容器配额、线程膨胀与诊断信号，第 5 章是公开案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> Go 的垃圾回收只在两段很短的 STW 里停住整个程序，线上卡顿多半来自三处：`GOGC` 与 `GOMEMLIMIT` 决定的回收频率、分配过快时被拉去标记的请求 goroutine，以及 `GOMAXPROCS` 与容器 CPU 配额错配引起的 CFS 节流。
+> 本文围绕小堆高频 GC、`GOMEMLIMIT` 下的长时间高 CPU 降级、多核宿主机上的配额节流与阻塞系统调用引发的线程膨胀四类现场，给出可复算的边界算术与值班排查表。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **GOGC 是一个用内存换 CPU 的旋钮**：目标堆等于存活堆加上（存活堆 + 根集合）× GOGC / 100，默认 `GOGC=100` [[1]](https://pkg.go.dev/runtime)；GOGC 翻倍，堆的额外开销翻倍、GC CPU 大约减半 [[2]](https://go.dev/doc/gc-guide)。本篇示意算例里，GOGC 从 100 调到 200，GC 平均占用从 0.125 核降到 0.0625 核，堆峰值从 2112 MiB 涨到 3200 MiB。
 - **GOMEMLIMIT 用 CPU 换 OOM，最多换到一半**：Go 1.19 加入软内存上限 [[3]](https://go.dev/doc/go1.19)；存活堆逼近上限时 GC 越跑越密，运行时用一个约 50%、窗口为 2 × GOMAXPROCS CPU·s 的限流器兜住 GC 的 CPU 占用 [[2]](https://go.dev/doc/gc-guide)。示意算例里存活堆占上限 92% 时，GC 频次是不设上限时的 47.5 倍；公开议题 golang/go#58106 记录了一个慢泄漏服务在 OOM 前以 75% 的容器 CPU 降级 5–8 小时以上 [[4]](https://github.com/golang/go/issues/58106)。
@@ -81,7 +78,7 @@ $`T`$ 是 GC 周期，$`C_{GC}`$ 是 GC 的平均 CPU 占用，单位是「核�
 
 三行落在同一条曲线上：沿着 GOGC 只能用内存换 CPU，或反过来。想让曲线本身往原点移，只有三条路：降低存活堆 $`L`$（少缓存、少常驻大结构）、降低分配速率 $`R`$（逃逸分析、复用缓冲区），或提高扫描效率 $`S`$。最后一条主要靠运行时升级：Go 1.25 以实验方式引入的 Green Tea 回收器在 Go 1.26 默认开启，release note 预计重度使用 GC 的真实程序 GC 开销降低 10–40% [[7]](https://go.dev/doc/go1.25)[[13]](https://go.dev/doc/go1.26)。
 
-公开工程实践里，这条曲线被反复利用过。Cloudflare 在 2017 年的一篇博客里用 24 核 48 线程的机器跑 ECDSA 基准：默认设置下 10 秒内触发了 6,790 轮 GC；直接 `GOGC=off` 时是 413,740.30 op/s；把 GOGC 调到 2400，吞吐达到 671,538.90 op/s；作者扫下来的最优值是 GOGC=11300，691,054 次签名/秒 [[14]](https://blog.cloudflare.com/go-dont-collect-my-garbage/)。2021 年 Uber 发现 GC 是绝大多数关键服务里 CPU 占用最高的部分，于是做了动态调 GOGC 的 GOGCTuner：默认让堆用到容器内存上限的 70%，存活对象超过上限时把目标设成存活对象的 1.25 倍；文章报告这一组服务累计节省约 70K 核，其中一个可观测性服务的 P99 CPU 使用率下降约 65% [[15]](https://www.uber.com/us/en/blog/how-we-saved-70k-cores-across-30-mission-critical-services/)。两篇文章说的是同一件事：有内存余量的地方，把余量换成 CPU 是划算的；GOMEMLIMIT 出现之后，这类动态调参可以交给运行时（第 2 章）。
+公开工程实践里，这条曲线被反复利用过。Cloudflare 在 2017 年的一篇博客里用 24 核 48 线程的机器跑 ECDSA 基准：默认设置下 10 秒内触发了 6,790 轮 GC，直接 `GOGC=off` 时是 413,740.30 op/s。把 GOGC 调到 2400，吞吐达到 671,538.90 op/s；作者扫下来的最优值是 GOGC=11300，达到 691,054 次签名/秒 [[14]](https://blog.cloudflare.com/go-dont-collect-my-garbage/)。2021 年 Uber 发现 GC 是绝大多数关键服务里 CPU 占用最高的部分，于是做了动态调 GOGC 的 GOGCTuner：默认让堆用到容器内存上限的 70%，存活对象超过上限时把目标设成存活对象的 1.25 倍；文章报告这一组服务累计节省约 70K 核，其中一个可观测性服务的 P99 CPU 使用率下降约 65% [[15]](https://www.uber.com/us/en/blog/how-we-saved-70k-cores-across-30-mission-critical-services/)。两篇文章说的是同一件事：有内存余量的地方，把余量换成 CPU 是划算的；GOMEMLIMIT 出现之后，这类动态调参可以交给运行时（第 2 章）。
 
 ### 1.3 Mark Assist：分配越快，请求 goroutine 越多地替 GC 干活
 
@@ -100,7 +97,7 @@ Assist 落在正在处理请求的 goroutine 身上：一个请求在标记期�
 
 两个与堆大小无关的触发因素，在线上经常被忽略。
 
-第一个是大对象。`malloc.go` 的注释写明：不超过 32 kB 的小对象按大约 70 个规格类（size class）取整分配，大于 32 kB 的对象直接从堆上分配 [[16]](https://github.com/golang/go/blob/go1.27.5/src/runtime/malloc.go)。GC 指南提醒，目标堆只是目标，一次足够大的堆分配可以直接越过它 [[2]](https://go.dev/doc/gc-guide)。实际影响有两点：一是一个请求一次性分配几百 MiB 的切片（读整个文件、拼大 JSON），堆峰值会在这一瞬间冲过按存活堆算出来的目标，容器 OOM 发生在 GC 来得及反应之前；二是大对象的扫描成本。为了不让一个巨型对象长时间霸占标记线程，运行时把大于 128 KB 的对象切成 oblet 分段扫描，源码注释说 128 KB 能把扫描的抢占粒度控制在约 100 µs [[20]](https://github.com/golang/go/blob/go1.27.5/src/runtime/mgcmark.go)。
+第一个是大对象。`malloc.go` 的注释写明：不超过 32 kB 的小对象按大约 70 个规格类（size class）取整分配，大于 32 kB 的对象直接从堆上分配 [[16]](https://github.com/golang/go/blob/go1.27.5/src/runtime/malloc.go)。GC 指南提醒，目标堆只是目标，一次足够大的堆分配可以直接越过它 [[2]](https://go.dev/doc/gc-guide)。实际影响有两点：一是一个请求一次性分配几百 MiB 的切片（读整个文件、拼大 JSON），堆峰值会在单次分配中冲过按存活堆算出来的目标，容器 OOM 发生在 GC 来得及反应之前；二是大对象的扫描成本。为了不让一个巨型对象长时间霸占标记线程，运行时把大于 128 KB 的对象切成 oblet 分段扫描，源码注释说 128 KB 能把扫描的抢占粒度控制在约 100 µs [[20]](https://github.com/golang/go/blob/go1.27.5/src/runtime/mgcmark.go)。
 
 第二个是强制 GC。`proc.go` 里 `forcegcperiod` 定义为 2 分钟，注释是两次垃圾回收之间的最长间隔 [[21]](https://github.com/golang/go/blob/go1.27.5/src/runtime/proc.go)。一个分配很少的服务可能几分钟都攒不满一条跑道，这时就由这个定时器每 2 分钟触发一轮。每轮标记的工作量与存活堆（含其中的指针）成正比，与垃圾多少无关：一个存着几千万条记录的大缓存，哪怕几乎不产生垃圾，每 2 分钟也要被整个扫一遍。第 5 章 Discord 的案例就是这个机制。
 
@@ -119,7 +116,7 @@ Go 1.19 加入软内存上限，可以通过环境变量 `GOMEMLIMIT` 或 `runti
 
 运行时不会自动从 cgroup 读取内存上限，相关提案 golang/go#75164 在 2025 年 8 月提出，截至核对时仍是开放状态 [[23]](https://github.com/golang/go/issues/75164)。容器里的常见做法是用 Kubernetes Downward API 的 `resourceFieldRef` 把 `limits.memory` 注入环境变量 [[24]](https://kubernetes.io/docs/tasks/inject-data-application/environment-variable-expose-pod-information/)，启动代码读出这个值、乘以 0.9 左右再调用 `debug.SetMemoryLimit`。系数取 0.9 到 0.95，对应 GC 指南的建议：为运行时看不见的内存来源再留 5–10% 的余量 [[2]](https://go.dev/doc/gc-guide)。
 
-上限怎样变成目标堆？`mgcpacer.go` 的 `memoryLimitHeapGoal` 先从上限里减去所有不能装堆对象的内存（栈、元数据、碎片等非堆开销），再减去已超出上限的部分，然后扣掉 3% 的余量（`memoryLimitHeapGoalHeadroomPercent = 3`，最少 1 MiB），结果不低于上一轮标记出的存活堆 [[17]](https://github.com/golang/go/blob/go1.27.5/src/runtime/mgcpacer.go)。最终生效的目标堆是 GOGC 算出的目标与这个上限目标中较小的那个 [[2]](https://go.dev/doc/gc-guide)：
+上限怎样变成目标堆？`mgcpacer.go` 的 `memoryLimitHeapGoal` 先从上限里减去所有不能装堆对象的内存（栈、元数据、碎片等非堆开销），再减去已超出上限的部分，然后扣掉 3% 的余量（最少 1 MiB），对应常量 `memoryLimitHeapGoalHeadroomPercent = 3`，结果不低于上一轮标记出的存活堆 [[17]](https://github.com/golang/go/blob/go1.27.5/src/runtime/mgcpacer.go)。最终生效的目标堆是 GOGC 算出的目标与这个上限目标中较小的那个 [[2]](https://go.dev/doc/gc-guide)：
 
 $$
 H_{goal} = \min\Big(L + (L+G)\cdot\frac{GOGC}{100},\ (M - N)\times 0.97\Big)
@@ -129,7 +126,7 @@ $`M`$ 是 `GOMEMLIMIT`，$`N`$ 是非堆开销。
 
 ### 2.2 算例 2：存活堆占 92% 时，GC 频次放大多少
 
-沿用算例 1 的示意参数（$`G`$ = 64 MiB，$`R`$ = 256 MiB/s，$`S`$ = 2048 MiB/CPU·s），再设 `GOMEMLIMIT` = 4096 MiB、非堆开销 $`N`$ = 128 MiB（示意）、GOGC=100、GOMAXPROCS=4。上限目标是 (4096 − 128) × 0.97 = 3848.96 MiB。GOGC 目标是 $`2L + 64`$，两者相等时 $`L`$ = 1892.5 MiB，即存活堆超过上限的 46.2% 之后，就由软上限决定 GC 节奏。
+沿用算例 1 的示意参数：$`G`$ = 64 MiB，$`R`$ = 256 MiB/s，$`S`$ = 2048 MiB/CPU·s。再设 `GOMEMLIMIT` = 4096 MiB、非堆开销 $`N`$ = 128 MiB（示意）、GOGC=100、GOMAXPROCS=4。上限目标是 (4096 − 128) × 0.97 = 3848.96 MiB。GOGC 目标是 $`2L + 64`$，两者相等时 $`L`$ = 1892.5 MiB，即存活堆超过上限的 46.2% 之后，就由软上限决定 GC 节奏。
 
 `python3 calc/02.py` 对不同存活堆占比的输出如下。「倍数」是与同样存活堆、不设上限的 GOGC=100 相比的 GC 频次；「GC 需求」是按 1.2 节模型算出的平均 CPU 占用，「限流上限」是 GOMAXPROCS 的 50%，即 2 核。
 
@@ -279,7 +276,7 @@ gc 108 @958.364s 6%: 0.066+1672+0.005 ms clock, 0.20+338/1270/2203+0.015 ms cpu,
 gc 109 @960.144s 6%: 0.085+2056+0.013 ms clock, 0.25+1270/1561/1013+0.040 ms cpu, 1910->2097->2039 MB, 1910 MB goal, 48 MB stacks, 0 MB globals, 3 P
 ```
 
-逐项读第 108 轮：两段 STW 是 0.066 ms 和 0.005 ms，与停顿无关；并发标记持续了 1672 ms 墙钟时间；标记段 CPU 里 assist 338 ms、background 1270 ms、idle 2203 ms；GC 开始时堆是 1863 MiB，目标也是 1863 MiB，说明上一轮刚结束，堆就已经站在目标上，这一轮是立即触发的。三轮的开始时间间隔是 1.51 s 和 1.78 s，而每轮标记本身要 1.4–2.1 s，GC 基本首尾相接，这就是 2.3 节说的抖动。帖子里运行时维护者也指出一个尚未解释的现象：设的是 3 GiB，目标堆却只有 1.9 GiB 左右，意味着运行时认为有约 1 GiB 的非堆开销，他认为这出乎意料 [[4]](https://github.com/golang/go/issues/58106)。读 trace 时把目标堆和自己设的上限对照一下，差得多就要查非堆开销（栈、碎片、未归还的内存）。
+逐项读第 108 轮：两段 STW 是 0.066 ms 和 0.005 ms，与停顿无关。并发标记持续了 1672 ms 墙钟时间，标记段 CPU 里 assist 338 ms、background 1270 ms、idle 2203 ms。GC 开始时堆是 1863 MiB，目标也是 1863 MiB，说明上一轮刚结束，堆就已经站在目标上，这一轮是立即触发的。三轮的开始时间间隔是 1.51 s 和 1.78 s，而每轮标记本身要 1.4–2.1 s，GC 基本首尾相接，这就是 2.3 节说的抖动。帖子里运行时维护者也指出一个尚未解释的现象：设的是 3 GiB，目标堆却只有 1.9 GiB 左右，意味着运行时认为有约 1 GiB 的非堆开销，他认为这出乎意料 [[4]](https://github.com/golang/go/issues/58106)。读 trace 时把目标堆和自己设的上限对照一下，差得多就要查非堆开销（栈、碎片、未归还的内存）。
 
 ### 4.3 runtime/metrics 与 profile：把三类问题分开
 
@@ -294,7 +291,7 @@ gc 109 @960.144s 6%: 0.085+2056+0.013 ms clock, 0.25+1270/1561/1013+0.040 ms cpu
 - `/sched/gomaxprocs:threads`、`/sched/threads/total:threads`、`/sched/goroutines:goroutines`：并行度、线程数、goroutine 数；
 - `/sched/pauses/total/gc:seconds`：GC 造成的 STW 停顿分布。
 
-配合容器侧的 `cpu.stat`（`nr_periods`、`nr_throttled`、`throttled_usec`）[[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，一次 P99 变差可以按下图分流：先看是分配过快（assist 高）、软上限过紧（goal 贴 live、limiter 有值）、配额节流（`nr_throttled` 增长且 GOMAXPROCS 高于配额），还是线程堆积（线程数远超 GOMAXPROCS）。
+配合容器侧 `cpu.stat` 中的 `nr_periods`、`nr_throttled` 和 `throttled_usec` [[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，一次 P99 变差可以按下图分流。先看是分配过快（assist 高）、软上限过紧（goal 贴 live、limiter 有值）、配额节流（`nr_throttled` 增长且 GOMAXPROCS 高于配额），还是线程堆积（线程数远超 GOMAXPROCS）。
 
 ![先分清是 GC、配额还是线程，再动旋钮](assets/02-go-runtime-gc-scheduler/fig-08.svg)
 
@@ -335,11 +332,11 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 
 ### 5.3 【公开事件·审计报告】golang/go#58106：软上限下的慢泄漏，OOM 前降级 5–8 小时（2023）
 
-2023 年 1 月，一位贡献者在 Go 仓库提交了 golang/go#58106，标题是 GOMEMLIMIT 在容器 OOM 之前长时间占用高 GC CPU [[4]](https://github.com/golang/go/issues/58106)。报告者用 go1.19.5、`GOGC=-1` 加 `GOMEMLIMIT` 运行一个缓慢泄漏内存的应用。他的预期是：几天后 CPU 逐渐小幅上升，然后被内核 OOM。实际看到的是：在最初预期内的 GC CPU 上升之后，CPU 占用大幅上升到容器可用 CPU 的 75%，应用在降级状态下停留了很长时间（5–8 小时以上）。
+2023 年 1 月，一位贡献者在 Go 仓库提交了 golang/go#58106，标题是 GOMEMLIMIT 在容器 OOM 之前长时间占用高 GC CPU [[4]](https://github.com/golang/go/issues/58106)。报告者用 go1.19.5、`GOGC=-1` 加 `GOMEMLIMIT` 运行一个缓慢泄漏内存的应用。他的预期是：几天后 CPU 逐渐小幅上升，然后被内核 OOM。实际看到的是：在最初预期内的 GC CPU 上升之后，CPU 占用攀升到容器可用 CPU 的 75%，应用在降级状态下停留了很长时间（5–8 小时以上）。
 
 报告里的生产实验是一个延迟敏感的代理，容器为 4 个 GOMAXPROCS（cgroup 限 4 核）、10 GB 内存，测试时 cgroup 报告的 RSS 是 9.2 GiB [[4]](https://github.com/golang/go/issues/58106)：
 
-- 从 10 GiB 开始一档一档下调 `GOMEMLIMIT`（原文写每档 100MiB）：9563676416 字节时正常，9463676416 时 CPU 升到 150%，9363676416 时升到 300%（`python3 calc/02.py` 换算为 8.907、8.814、8.721 GiB，实际每档 1 亿字节，即 95.37 MiB）；
+- 从 10 GiB 开始一档一档下调 `GOMEMLIMIT`（原文写每档 100MiB）：9563676416 字节时正常，9463676416 时 CPU 升到 150%，9363676416 时升到 300%。用 `python3 calc/02.py` 换算分别为 8.907、8.814、8.721 GiB，实际每档差 1 亿字节，即 95.37 MiB；
 - 报告者的观察是 CPU 上升并不渐进，而是突变（从 1.5 核到 3.8 核），`GOMEMLIMIT` 相差 200 MB 就足以触发降级；
 - RSS 每小时增长约 40 MB，按此速度在 `GOMEMLIMIT` 为 95% 时要约 10 小时才会 OOM。
 
@@ -360,7 +357,7 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 - `/sched/latencies:seconds` 的高分位与 GC 轮次对齐；
 - 服务同时用 cgo 调一个同步压缩库，节流期间这些调用的耗时被拉长，线程数从 80 涨到 400（示意），`/sched/threads/total:threads` 远超 GOMAXPROCS。
 
-处置按影响从大到小：把 GOMAXPROCS 设为 2（或升级到 Go 1.25 并把 `go.mod` 的 go 行改到 1.25 以上，让运行时自动读配额）；给 cgo 压缩调用加并发上限；最后再看是否要降低分配速率。
+处置按影响从大到小：把 GOMAXPROCS 设为 2，或者升级到 Go 1.25 并把 `go.mod` 的 go 行改到 1.25 以上，让运行时自动读配额；给 cgo 压缩调用加并发上限；最后再看是否要降低分配速率。
 
 下表把四个案例放在一起：
 
@@ -376,12 +373,12 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 - [ ] **Mark Assist 与分配热点**：`curl -s -m 20 'localhost:6060/debug/pprof/profile?seconds=30' > cpu.pb.gz && go tool pprof -top cpu.pb.gz | grep -E 'gcAssistAlloc|mallocgc'`。`gcAssistAlloc` 累计超过 5% 或 `mallocgc` 超过 15% 时，用 `go tool pprof -sample_index=alloc_space` 看 heap profile 的分配热点，先降分配，再考虑调高 GOGC。
 - [ ] **存活堆占软上限的比例**：`/gc/heap/live:bytes` ÷ `/gc/gomemlimit:bytes`。超过 80% 告警，超过 90% 页面通知；按 `python3 calc/02.py` 的算例，这一区间 GC 频次从约 6 倍升到 20 倍以上。处置是加容器内存或修增长，不继续压低软上限。
 - [ ] **软上限与容器上限的间隔**：对比 `GOMEMLIMIT` 与 `cat /sys/fs/cgroup/memory.max`。软上限高于容器上限的 95%，或者进程有 cgo 大量分配却仍按 95% 设置，按 GC 指南的 5–10% 余量原则下调到 90% 左右。
-- [ ] **限流器启用即止损**：`/gc/limiter/last-enabled:gc-cycle` 在最近 10 分钟有新值且存活堆持续上涨，判为慢泄漏进入死亡螺旋；摘流并重启实例，保留一份 heap profile（`curl -s -m 20 localhost:6060/debug/pprof/heap > heap.pb.gz`）后交给 RT-19 的泄漏排查流程。
+- [ ] **限流器启用即止损**：`/gc/limiter/last-enabled:gc-cycle` 在最近 10 分钟有新值且存活堆持续上涨，判为慢泄漏进入死亡螺旋。摘流并重启实例，重启前用 `curl -s -m 20 localhost:6060/debug/pprof/heap > heap.pb.gz` 留一份 heap profile，再交给 RT-19 的泄漏排查流程。
 - [ ] **GOMAXPROCS 与配额对齐**：`cat /sys/fs/cgroup/cpu.max` 得到配额与周期，配额 ÷ 周期即核数；对比 `/sched/gomaxprocs:threads`。GOMAXPROCS 大于配额核数向上取整的值，按错配处理：Go 1.25 以上确认 `go.mod` 的 go 行不低于 1.25 且未手动设置 GOMAXPROCS，否则显式设为配额核数。
 - [ ] **CFS 节流计数**：`cat /sys/fs/cgroup/cpu.stat`，隔 60 秒取两次。`nr_throttled` 增量 ÷ `nr_periods` 增量超过 5%，或 `throttled_usec` 每分钟增长超过 1 秒，判为节流影响延迟；先查上一条的 GOMAXPROCS，再看 GC 轮次是否与节流时刻对齐。
 - [ ] **调度等待**：`/sched/latencies:seconds` 的 P99 超过 1 ms，说明就绪的 goroutine 排队等 P；与 GC 轮次对齐则归因 GC 抢 CPU 或节流，不对齐则看 goroutine 数（`/sched/goroutines:goroutines`）是否在涨，转 RT-06。
-- [ ] **线程数**：`grep Threads /proc/<pid>/status` 或 `/sched/threads/total:threads`。超过 GOMAXPROCS 的 10 倍或超过 1,000 时，抓 `curl -s -m 20 'localhost:6060/debug/pprof/threadcreate?debug=1'` 和 goroutine profile，找阻塞在 cgo 或系统调用里的调用栈；按 $`\lambda \times W`$ 估算距 10,000 上限的余量，给阻塞调用加超时与并发上限。
-- [ ] **大对象与 2 分钟尖峰**：延迟尖峰间隔约 2 分钟，且 gctrace 里相邻两轮的开始时间相差接近 120 s（`forcegcperiod` 触发），查存活堆中的大缓存与指针密度；单次请求分配超过几十 MiB 的路径（heap profile 中 `alloc_space` 的头部），改为流式处理或分块，避免一次分配越过目标堆触发 OOM。
+- [ ] **线程数**：`grep Threads /proc/<pid>/status` 或 `/sched/threads/total:threads`。超过 GOMAXPROCS 的 10 倍或超过 1,000 时，抓 `curl -s -m 20 'localhost:6060/debug/pprof/threadcreate?debug=1'` 和 goroutine profile，找阻塞在 cgo 或系统调用里的调用栈。按 $`\lambda \times W`$ 估算距 10,000 上限的余量，给阻塞调用加超时与并发上限。
+- [ ] **大对象与 2 分钟尖峰**：延迟尖峰间隔约 2 分钟，且 gctrace 里相邻两轮的开始时间相差接近 120 s（`forcegcperiod` 触发），查存活堆中的大缓存与指针密度。单次请求分配超过几十 MiB 的路径（heap profile 中 `alloc_space` 的头部），改为流式处理或分块，避免一次分配越过目标堆触发 OOM。
 
 ## 延伸阅读
 

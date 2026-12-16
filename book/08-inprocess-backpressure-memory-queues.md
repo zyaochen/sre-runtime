@@ -1,17 +1,14 @@
 # RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮
 
-> **一句话**：进程内的队列、缓冲和对象池都在用内存换时间；没有上限时，生产只比消费快 5% 就能把一次 60 秒的毛刺变成持续的内存增长，0.1% 的大请求就能把对象池长期撑在高水位，确认点之后的缓冲越深，崩溃时丢的数据越多。三件事都能用「速率差 × 时长 × 每项大小」和利特尔定律算出来。
->
-> 🎯 **这篇文档解决什么问题**：① 下游只慢了一点，服务内存却一路上涨直到 OOMKilled，堆转储里塞满了日志事件或待写记录；② 队列加了上限之后，满了到底该阻塞、丢新还是丢旧；③ 流量回落后 Go 服务的堆和 Netty 服务的直接内存都不回落；④ 应用崩溃重启后，已经回过 202 的数据找不到了。
->
-> 使用方式：第 1 章算无界队列在突发里的内存峰值；第 2 章比较队列满时的三种处理和背压在各框架里怎样传递；第 3 章讲对象池的常驻内存；第 4 章算多级缓冲的在途数据与崩溃丢失窗口；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 进程内的队列、缓冲和对象池都在用内存换时间：无界时 5% 的速率差即可把短时毛刺变成持续内存增长，0.1% 的大请求可把对象池长期撑在高水位，确认点之后的每一级缓冲都会扩大崩溃丢失窗口。
+> 本文以速率差积分与利特尔定律为主线，拆解无界队列积压、满队列处理与背压断链、对象池高水位以及多级缓冲丢失窗口四类现场，给出可复算算术与值班排查表。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **生产比消费快 5%，60 秒囤下 187.5 MiB**：消费 2000 msg/s、生产 2100 msg/s、每条 32 KiB（均为示意）时，无界队列在 60 s 末积压 6000 条、排队 3.0 s；容量 1024 的有界队列 10.24 s 填满后封顶 32 MiB，代价是丢 3.95% 或让生产方慢 4.76%。LMAX 的论文把这件事写得很直接：无界的内存队列在生产者快过消费者时会一直增长，直到耗尽内存[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。
-- **有界只是第一步，满了怎么办决定代价落在谁身上**：`ArrayBlockingQueue.put` 满时阻塞[[2]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ArrayBlockingQueue.html)，Kafka 生产者在 32 MiB 的 `buffer.memory` 用完后阻塞至多 `max.block.ms`（默认 60000 ms）再抛异常[[3]](https://kafka.apache.org/41/configuration/producer-configs/)，Logback 的 `AsyncAppender` 默认在队列只剩 20% 时丢掉 TRACE、DEBUG 和 INFO[[4]](https://logback.qos.ch/manual/appenders-async-sift.html)，`DiscardOldestPolicy` 丢最老的任务[[5]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.DiscardOldestPolicy.html)。
+- **有界只是第一步，满了怎么办决定代价落在谁身上**：`ArrayBlockingQueue.put` 满时阻塞[[2]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ArrayBlockingQueue.html)。Kafka 生产者在 32 MiB 的 `buffer.memory` 用完后阻塞至多 `max.block.ms`（默认 60000 ms）再抛异常[[3]](https://kafka.apache.org/41/configuration/producer-configs/)。Logback 的 `AsyncAppender` 默认在队列只剩 20% 时丢掉 TRACE、DEBUG 和 INFO[[4]](https://logback.qos.ch/manual/appenders-async-sift.html)，`DiscardOldestPolicy` 则丢弃最老的任务[[5]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.DiscardOldestPolicy.html)。
 - **一次无界 request 就关掉了背压**：Reactive Streams 用 `request(n)` 传递需求，规范要求缓冲有界且由订阅方掌控[[6]](https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md)；Reactor 的 `subscribe()` 及其多数 lambda 变体会请求 `Long.MAX_VALUE`，文档称这基本等于关闭背压[[7]](https://projectreactor.io/docs/core/release/reference/coreFeatures/simple-ways-to-create-a-flux-or-mono-and-subscribe-to-it.html)。
-- **对象池把偶发的大请求变成常驻内存**：`sync.Pool` 自 Go 1.13 起在 GC 之后保留一部分对象[[8]](https://go.dev/doc/go1.13)，大小不一的缓冲在池里会被一直钉住，golang/go#23199 的复现里 2.5GiB 的大缓冲要约 35 轮 GC 才释放[[9]](https://github.com/golang/go/issues/23199)；示意算例中 0.1% 的 16 MiB 请求两分钟把 64 个缓冲的池子撑到 1000 MiB，归还时丢掉超过 64 KiB 的缓冲后只有 6.9 MiB。
+- **对象池把偶发的大请求变成常驻内存**：`sync.Pool` 自 Go 1.13 起在 GC 之后保留一部分对象[[8]](https://go.dev/doc/go1.13)，大小不一的缓冲在池里会被一直钉住，golang/go#23199 的复现里 2.5GiB 的大缓冲要约 35 轮 GC 才释放[[9]](https://github.com/golang/go/issues/23199)。示意算例中 0.1% 的 16 MiB 请求两分钟把 64 个缓冲的池子撑到 1000 MiB，归还时丢掉超过 64 KiB 的缓冲后只占 6.9 MiB。
 - **确认点之后的每一级缓冲都在崩溃丢失窗口里**：5000 msg/s 入队即回 202 时（示意），平时崩溃丢 1750 条、约 0.35 s 的流量；队列被下游拖满时丢 11000 条、2.2 s；换成无界队列、数据库慢一半持续 60 s，丢 152000 条、30.4 s。
 
 本篇是「并发与调度」维度在内存一侧的延伸。[RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md) 已经算过线程池前面那条无界队列；这里处理线程池之外的进程内队列、批处理缓冲和对象池，它们的积压同样计入容器内存，却往往没有队列深度指标。
@@ -45,9 +42,9 @@
 
 - **异步日志**：Logback 的 `AsyncAppender` 默认 `queueSize` 为 256，满时默认阻塞[[4]](https://logback.qos.ch/manual/appenders-async-sift.html)；Log4j 2 的异步日志用 Disruptor 环形缓冲，默认 256 × 1024 个槽位，启动时预分配，之后不扩不缩[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。日志阻塞业务线程的问题在 [RT-18｜韧性与诊断｜热配置加载、SDK 依赖与进程内故障半径：动态配置撕裂、传递依赖回归与日志阻塞业务线程](./18-runtime-config-reload-sdk-bloat.md) 展开。
 - **消息生产者的发送缓冲**：Kafka 生产者用 `buffer.memory` 限定等待发送的记录占用的总字节数，默认 33554432 字节（32 MiB）；文档同时说明这不是硬上限，压缩和在途请求还要额外内存[[3]](https://kafka.apache.org/41/configuration/producer-configs/)。
-- **语言内置的通道和邮箱**：Go 的 channel 容量在 `make` 时给定，容量为 0 时收发双方都就绪才算完成[[11]](https://go.dev/ref/spec)；Tokio 的 `unbounded_channel` 文档写明，接收方落后时消息会被任意缓冲，唯一的上限是系统内存，用完时进程会被终止[[12]](https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.unbounded_channel.html)；Erlang/Elixir 进程的邮箱同样没有上限，第 5 章的 Discord 案例就出在这里。
+- **语言内置的通道和邮箱**：Go 的 channel 容量在 `make` 时给定，容量为 0 时收发双方都就绪才算完成[[11]](https://go.dev/ref/spec)。Tokio 的 `unbounded_channel` 文档写明，接收方落后时消息会被任意缓冲，唯一上限是系统内存，用完时进程会被终止[[12]](https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.unbounded_channel.html)。Erlang/Elixir 进程的邮箱同样没有上限，第 5 章的 Discord 案例就出在这里。
 - **业务自建的批处理缓冲**：攒满 N 条或等满 T 毫秒再写库、再上报，写的人往往只考虑凑批，没考虑下游慢时缓冲往哪里放。
-- **可观测 SDK 的导出队列**：OpenTelemetry 批处理器的有界队列与满时丢弃在 [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/) 讲过，采集网关一侧的背压在 [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)。
+- **可观测 SDK 的导出队列**：OpenTelemetry 批处理器的有界队列与满时丢弃在 [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/) 讲过。采集网关一侧的背压在 [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)。
 
 这些队列有一个共同点：它们藏在库里，服务本身的监控通常只看得到请求延迟和堆大小，看不到深度。Google SRE 书讲级联故障时把「队列过长」列为资源耗尽的一种表现：稳态容量不够时队列会被填满，延迟上升，队列本身也占用更多内存[[13]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
@@ -125,7 +122,7 @@ Reactive Streams 规范开宗明义：目标是在异步边界上交换数据流
 
 问题出在默认值。Reactor 的参考文档写明，需求以 `Long.MAX_VALUE` 为上限，表示无界请求，意思是「尽快生产」，基本等于关闭背压；`subscribe()` 及其多数基于 lambda 的变体、以及 `block()` 都会发出无界请求[[7]](https://projectreactor.io/docs/core/release/reference/coreFeatures/simple-ways-to-create-a-flux-or-mono-and-subscribe-to-it.html)。于是链路上只要有一个环节用了这些便捷方法，它上游所有的有界设计都失效，积压会落在离它最近的异步边界上。
 
-Reactor 给溢出准备了几种显式处理：`onBackpressureBuffer` 可以有界也可以无界，`onBackpressureDrop`、`onBackpressureLatest` 和 `onBackpressureError` 分别对应丢新、保留最新和报错，有界缓冲满时还可以用 `BufferOverflowStrategy` 指定丢哪一端[[15]](https://projectreactor.io/docs/core/release/reference/apdx-operatorChoice.html)。RxJava 2 的 wiki 记录了这段历史：经典的 Rx.NET 和早期 RxJava 里，异步算子的内部缓冲是无界的，数据量大时会导致 `OutOfMemoryError` 和 GC 开销过大带来的整体变慢；如今多数异步算子改为有界内部缓冲，溢出时用 `MissingBackpressureException` 终止整个序列；无参数的 `onBackpressureBuffer()` 会重新引入无界缓冲，`BUFFER` 策略默认先分配 128 个元素、按需增长的缓冲[[16]](https://github.com/ReactiveX/RxJava/wiki/Backpressure-%282.0%29)。
+Reactor 给溢出准备了几种显式处理：`onBackpressureBuffer` 可以有界也可以无界，`onBackpressureDrop`、`onBackpressureLatest` 和 `onBackpressureError` 分别对应丢新、保留最新和报错。有界缓冲满时还可以用 `BufferOverflowStrategy` 指定丢哪一端[[15]](https://projectreactor.io/docs/core/release/reference/apdx-operatorChoice.html)。RxJava 2 的 wiki 记录了这段历史：经典的 Rx.NET 和早期 RxJava 里，异步算子的内部缓冲是无界的，数据量大时会导致 `OutOfMemoryError` 和 GC 开销过大带来的整体变慢。如今多数异步算子改为有界内部缓冲，溢出时用 `MissingBackpressureException` 终止整个序列；无参数的 `onBackpressureBuffer()` 会重新引入无界缓冲，`BUFFER` 策略默认先分配 128 个元素、按需增长的缓冲[[16]](https://github.com/ReactiveX/RxJava/wiki/Backpressure-%282.0%29)。
 
 对运维来说，`MissingBackpressureException` 是好消息：它说明有界缓冲生效了，只是满了。真正需要排查的是另一种情况：没有异常，内存一直涨，这时去找链路里哪一步发出了无界请求，或者哪一个 `onBackpressureBuffer()` 没有给容量。
 
@@ -153,7 +150,7 @@ Go 源码对 `sync.Pool` 的说明有三句话值得记住：池中的任何对�
 
 golang/go#23199 是 2017 年 12 月提出、至今仍开放的议题，标题是「sync: Pool example suggests incorrect usage」[[9]](https://github.com/golang/go/issues/23199)。议题指出，用池保存动态增长、没有上限的缓冲，会在一种活锁状态下钉住大量内存，永不释放：池里的缓冲在每一轮 GC 之间都被取用过，于是没有一个会被回收。作者给出的复现先写 10 次 256 MiB，然后只写 1 KiB，最初那批 2.5GiB 的大缓冲要约 35 轮 GC 才最终释放，尽管后面每次写入只用约 1KiB[[9]](https://github.com/golang/go/issues/23199)。
 
-标准库自己的做法是在归还时截断。`fmt` 包的 `free()` 注释写道，正确使用 `sync.Pool` 要求每个条目的内存开销大致相同，偶尔打印极大的字符串时缓冲会被撑大，所以对放回池中的缓冲设一个硬上限：容量超过 64 KiB 就丢掉这块缓冲、只回收打印器对象，并引用了 #23199[[18]](https://github.com/golang/go/blob/go1.27.5/src/fmt/print.go)。`log` 包的 `putBuffer` 用同样的 64 KiB 判断[[19]](https://github.com/golang/go/blob/go1.27.5/src/log/log.go)。需要说明的是，`bytes.Buffer` 类型本身没有这样的归还上限，它的 `Reset` 保留已有容量，截断要由使用池的代码自己做。
+标准库自己的做法是在归还时截断。`fmt` 包的 `free()` 注释写道，正确使用 `sync.Pool` 要求每个条目的内存开销大致相同，偶尔打印超长字符串时缓冲会被撑大，所以对放回池中的缓冲设一个硬上限：容量超过 64 KiB 就丢掉这块缓冲、只回收打印器对象，并引用了 #23199[[18]](https://github.com/golang/go/blob/go1.27.5/src/fmt/print.go)。`log` 包的 `putBuffer` 用同样的 64 KiB 判断[[19]](https://github.com/golang/go/blob/go1.27.5/src/log/log.go)。需要说明的是，`bytes.Buffer` 类型本身没有这样的归还上限，它的 `Reset` 保留已有容量，截断要由使用池的代码自己做。
 
 ### 3.3 算例：0.1% 的 16 MiB 请求
 
@@ -165,7 +162,7 @@ golang/go#23199 是 2017 年 12 月提出、至今仍开放的议题，标题是
 
 ![0.1% 的 16 MiB 请求两分钟把池子撑到 1000 MiB](assets/08-inprocess-backpressure-memory-queues/fig-05.svg)
 
-结果：启动时池子只有 64 × 8 KiB = 0.5 MiB；30 s 后 60.9% 的缓冲已经长大，常驻 623.4 MiB；60 s 时 867.2 MiB；120 s 时 97.7% 的缓冲都是 16 MiB，常驻 1000.0 MiB；180 s 时 1020.3 MiB，300 s 时 1023.9 MiB，逼近稳态的 64 × 16 MiB = 1024 MiB。每秒只有 2 个大请求，池子却按「每个缓冲都可能碰上大请求」的最坏情况常驻。
+结果：启动时池子只有 64 × 8 KiB = 0.5 MiB。30 s 后 60.9% 的缓冲已经长大，常驻 623.4 MiB；60 s 时 867.2 MiB。120 s 时 97.7% 的缓冲都是 16 MiB，常驻 1000.0 MiB；180 s 时 1020.3 MiB，300 s 时 1023.9 MiB，逼近稳态的 64 × 16 MiB = 1024 MiB。每秒只有 2 个大请求，池子却按「每个缓冲都可能碰上大请求」的最坏情况常驻。
 
 按 `fmt` 的做法在归还时丢掉超过 64 KiB 的缓冲：池里只剩 64 个 8 KiB 的小缓冲，大缓冲只在使用期间存在，平均同时有 2 × 0.2 = 0.4 个，合计常驻约 6.9 MiB。代价是每秒多分配 2 × 16 MiB = 32 MiB，交给 GC 回收；对 Go 来说，32 MiB/s 的额外分配速率会让 GC 更频繁，具体影响用 [RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md) 的 GOGC 模型估算。多数服务宁可接受这份分配，也不接受 1 GiB 的常驻；如果大请求比例更高，可以按尺寸分档建两个池，大的那个设数量上限。
 
@@ -181,10 +178,10 @@ Netty 4.1 的 `PooledByteBufAllocator` 把直接内存组织成 arena，每个 a
 
 ![chunk 缩到 4 MiB，8 核默认底座降到 64 MiB](assets/08-inprocess-backpressure-memory-queues/fig-06.svg)
 
-- 8 核：arena 数都是 16；16 MiB chunk 时底座 256 MiB，按源码注释的每 arena 3 个 chunk 估算是 768 MiB，占 2 GiB 的 37.5%；4 MiB chunk 时底座 64 MiB，3 个 chunk 是 192 MiB。
-- 32 核：16 MiB chunk 时 arena 数被内存项限制在 21 个，底座 336 MiB；4 MiB chunk 时 arena 数是 64 个，底座 256 MiB。核数越多，「每个 arena 至少一个 chunk」这一项越显著。
+- 8 核：arena 数都是 16；16 MiB chunk 时常驻底线 256 MiB，按源码注释的每 arena 3 个 chunk 估算是 768 MiB，占 2 GiB 的 37.5%；4 MiB chunk 时常驻底线 64 MiB，3 个 chunk 是 192 MiB。
+- 32 核：16 MiB chunk 时 arena 数被内存项限制在 21 个，常驻底线 336 MiB；4 MiB chunk 时 arena 数是 64 个，常驻底线 256 MiB。核数越多，「每个 arena 至少一个 chunk」这一项占比越高。
 
-这里的「底座」是流量来过之后不再回落的那部分。原因有两层，都来自源码：超过 chunk 大小的分配（huge）不走缓存，直接单独分配[[23]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolArena.java)；chunk 按使用率挂在 qInit、q000、q025 等几个链表上，q000 的前一个链表为空，使用率降到 0 的 chunk 会被销毁，而 qInit 的前一个链表是它自己[[23]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolArena.java)。按这个结构读，使用率从未超过 25% 的 chunk 一直留在 qInit，空了也不会释放（推断，依据是 `qInit.prevList(qInit)` 与 `PoolChunkList` 在无前驱链表时才返回 false 让 chunk 被销毁的注释[[24]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolChunkList.java)）。
+这里的常驻底线是流量来过之后不再回落的那部分。原因有两层，都来自源码：超过 chunk 大小的分配（huge）不走缓存，直接单独分配[[23]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolArena.java)；chunk 按使用率挂在 qInit、q000、q025 等几个链表上，q000 的前一个链表为空，使用率降到 0 的 chunk 会被销毁，而 qInit 的前一个链表是它自己[[23]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolArena.java)。按这个结构读，使用率从未超过 25% 的 chunk 一直留在 qInit，空了也不会释放。这一推断基于 `qInit.prevList(qInit)` 的定义，以及 `PoolChunkList` 在无前驱链表时才返回 false 销毁 chunk 的源码注释[[24]](https://github.com/netty/netty/blob/4.1/buffer/src/main/java/io/netty/buffer/PoolChunkList.java)。
 
 Netty 4.2 又改了一次默认值：默认分配器换成 adaptive。迁移指南建议先升级到 4.2 并显式配置 `io.netty.allocator.type=pooled`，确认无误后再去掉这项配置；指南也说明 adaptive 对一些工作负载更好、对另一些更差，切换时要盯住堆内存、直接内存和 GC 活动[[25]](https://netty.io/wiki/netty-4.2-migration-guide.html)。排查直接内存不回落时，先确认实际在用的是哪个分配器、哪组默认值。JVM 直接内存上限与容器限额的关系见 RT-01 第 1.2 节。
 
@@ -198,7 +195,7 @@ Netty 4.2 又改了一次默认值：默认分配器换成 adaptive。迁移指�
 
 以一条常见链路为例：Nginx 反向代理 → 应用内存队列 → 批写缓冲 → 数据库。
 
-- Nginx 默认 `proxy_request_buffering on`，先读完整个请求体再转给上游[[26]](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。这一级的数据还没有被确认，应用崩溃时客户端收到的是网关错误，数据不会被当作成功。Nginx 对响应方向同样默认缓冲（`proxy_buffering on`，每连接 `proxy_buffers 8 4k|8k`，放不下时写临时文件，默认上限 1024m）[[26]](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)，这部分影响的是响应，不在本节的写入丢失窗口里。
+- Nginx 默认 `proxy_request_buffering on`，先读完整个请求体再转给上游[[26]](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。这一级的数据还没有被确认，应用崩溃时客户端收到的是网关错误，数据不会被当作成功。Nginx 对响应方向同样默认开启 `proxy_buffering on`，每连接配置 `proxy_buffers 8 4k|8k`，放不下时写临时文件且默认上限 1024m[[26]](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。这部分影响的是响应，不在本节的写入丢失窗口里。
 - 应用收到请求、放进内存队列后立即回 202，确认点就在这里。从这一刻起，数据在内存队列、批写缓冲和写往数据库的在途批次里，任何一处崩溃都会丢。
 - 批写缓冲攒满 500 条或等满一段时间再写；写请求发出后、数据库返回前，这一批也还没有持久化。
 
@@ -242,7 +239,7 @@ Kafka 生产者本身就是这样一级缓冲：`send()` 返回时记录只是�
 
 ## 第 5 章 · 典型故障与公开事故：会话邮箱膨胀、HTTP/2 控制帧队列与池化分配器默认值
 
-本章第一个案例是运营方的复盘，第二个是协议实现被攻击时的内部队列，第三个是分配器默认值的调整，第四个是示意。全系列已经完整写过一起相关事故，这里只带过：Discord 2026 年 3 月 25 日的语音故障中，连接池监管进程的无界邮箱堵住了向 `etcd` 续约的请求，15 台语音同步器全部掉出哈希环，事后改为分片监管并补上邮箱监控[[27]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)，完整经过见 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/) 第 5.3 节。
+本章第一个案例是运营方的复盘，第二个是协议实现被攻击时的内部队列，第三个是分配器默认值的调整，第四个是示意。全系列已经完整写过一起相关事故，这里只带过。Discord 2026 年 3 月 25 日的语音故障中，连接池监管进程的无界邮箱堵住了向 `etcd` 续约的请求，15 台语音同步器全部掉出哈希环，事后改为分片监管并补上邮箱监控[[27]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。完整经过见 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/) 第 5.3 节。
 
 ### 5.1 【公开事故】Discord 2017：超时请求留在队列里，会话进程的邮箱膨胀到 Erlang VM OOM
 
@@ -264,17 +261,17 @@ Discord 工程博客 2017 年 7 月的文章回顾了 Elixir 服务扩展到 500
 
 Netflix 在 2019-08-13 发布安全公告 NFLX-2019-002，披露了多个 HTTP/2 实现中的拒绝服务漏洞，除 CVE-2019-9518 外都由 Netflix 的 Jonathan Looney 发现[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。公告概括说，其中许多攻击是同一个主题的变体：恶意客户端让服务器做会产生响应的事，自己却不读响应，这会考验服务器的队列管理代码；取决于服务器怎样处理队列，客户端可以迫使它消耗过多的内存和 CPU[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。
 
-几个与本篇直接相关的向量：Ping Flood（CVE-2019-9512）持续发送 PING，让对端为响应建立内部队列；Reset Flood（CVE-2019-9514）诱使对端回复大量 RST_STREAM 帧；Internal Data Buffering（CVE-2019-9517）打开 HTTP/2 窗口却让 TCP 窗口保持关闭，对端写不出去，再请求大响应对象[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。公告的影响评估是，少量低带宽的恶意会话就可能耗尽资源，同一台机器上的其他连接或进程也可能受影响甚至崩溃[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。
+几个与本篇直接相关的向量包括：Ping Flood（CVE-2019-9512）持续发送 PING，让对端为响应建立内部队列；Reset Flood（CVE-2019-9514）诱使对端回复大量 RST_STREAM 帧。Internal Data Buffering（CVE-2019-9517）则打开 HTTP/2 窗口却让 TCP 窗口保持关闭，对端写不出去，再请求大响应对象[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。公告的影响评估是，少量低带宽的恶意会话就可能耗尽资源，同一台机器上的其他连接或进程也可能受影响甚至崩溃[[29]](https://github.com/Netflix/security-bulletins/blob/master/advisories/third-party/2019-002.md)。
 
-修复都是给内部队列加上限。Go 的议题 golang/go#33606 写明，`net/http` 与 `x/net/http2` 可以被远程诱导分配无上限的内存直到程序崩溃，修复后发送队列里积累过多控制帧时服务器会关闭连接[[30]](https://github.com/golang/go/issues/33606)，修复随 2019-08-13 发布的 Go 1.12.8 发出[[31]](https://go.dev/doc/devel/release)；`x/net/http2` 的服务端代码里这个上限是 `maxQueuedControlFrames = 10000`，注释说明它是为了防止内存耗尽攻击[[32]](https://github.com/golang/net/blob/master/http2/server.go)。Netty 4.1.39.Final（2019-08-13）的发布说明写道，基于 Netty 的 HTTP/2 服务器在被需要自动回复的控制帧淹没时会缓冲无上限的内存，修复方式是统计待写出的控制帧数量，达到上限就关闭连接，上限可配置[[33]](https://netty.io/news/2019/08/13/4-1-39-Final.html)；默认值 `DEFAULT_MAX_QUEUED_CONTROL_FRAMES` 同样是 10000[[34]](https://github.com/netty/netty/blob/4.1/codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java)。
+修复都是给内部队列加上限。Go 的议题 golang/go#33606 写明，`net/http` 与 `x/net/http2` 可以被远程诱导分配无上限的内存直到程序崩溃，修复后发送队列里积累过多控制帧时服务器会关闭连接[[30]](https://github.com/golang/go/issues/33606)，修复随 2019-08-13 发布的 Go 1.12.8 发出[[31]](https://go.dev/doc/devel/release)。`x/net/http2` 的服务端代码里这个上限是 `maxQueuedControlFrames = 10000`，注释说明它是为了防止内存耗尽攻击[[32]](https://github.com/golang/net/blob/master/http2/server.go)。Netty 4.1.39.Final（2019-08-13）的发布说明写道，基于 Netty 的 HTTP/2 服务器在被需要自动回复的控制帧淹没时会缓冲无上限的内存，修复方式是统计待写出的控制帧数量，达到上限就关闭连接，上限可配置[[33]](https://netty.io/news/2019/08/13/4-1-39-Final.html)；默认值 `DEFAULT_MAX_QUEUED_CONTROL_FRAMES` 同样是 10000[[34]](https://github.com/netty/netty/blob/4.1/codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java)。
 
 这个案例的价值在于说明慢消费者不一定是自己的下游，也可能是对端：一个故意不读的客户端就是一个消费速率为零的消费者。两处修复选的都是「超过上限就断开连接」，相当于丢弃这个生产方的全部后续数据。协议层面的细节见 [NET-05｜基础｜Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列](https://zyaochen.github.io/sre-network/05-linux-netstack/) 与 RT-09 的 HTTP/2 客户端部分。
 
 ### 5.3 【厂商公告】Netty 4.1.75：chunk 从 16 MiB 降到 4 MiB
 
-3.4 节已经用到这份公告，这里补全它对运维的意义。Netty 4.1.75.Final 在 2022-03-10 发布，说明里明确写着这是一个修复版本，但包含两项可能改变应用内存占用或性能特征的改动，请用户阅读重要说明：默认 chunk 从 16 MiB 降到 4 MiB（#12108），`io.netty.allocator.useCacheForAllThreads` 默认改为 false（#12109）[[21]](https://netty.io/news/2022/03/10/4-1-75-Final.html)。关于第一项，说明写道降低 chunk 是为了减少池化分配器的内存开销，对绝大多数用户的性能没有不良影响，若性能下降可按 #12108 调回配置[[21]](https://netty.io/news/2022/03/10/4-1-75-Final.html)。
+3.4 节已经用到这份公告，这里补全它对运维的意义。Netty 4.1.75.Final 在 2022-03-10 发布，说明里写明这是一个修复版本，但包含两项可能改变应用内存占用或性能特征的改动。其一是默认 chunk 从 16 MiB 降到 4 MiB（#12108），其二是 `io.netty.allocator.useCacheForAllThreads` 默认改为 false（#12109）[[21]](https://netty.io/news/2022/03/10/4-1-75-Final.html)。关于第一项，说明写道降低 chunk 是为了减少池化分配器的内存开销，对绝大多数用户的性能没有不良影响，若性能下降可按 #12108 调回配置[[21]](https://netty.io/news/2022/03/10/4-1-75-Final.html)。
 
-按 3.4 节的算例，8 核、2 GiB 直接内存上限时，这次调整把默认底座从 256 MiB 降到 64 MiB。对运维的启示有两点。第一，同一份代码，依赖升级一个补丁版本，内存曲线就可能变化，升级 Netty 或间接依赖 Netty 的库之后要对比直接内存的基线。第二，「池化」的默认值是厂商权衡过的，它会变：4.2 又把默认分配器换成了 adaptive[[25]](https://netty.io/wiki/netty-4.2-migration-guide.html)，跨大版本升级时要分两步做，先显式固定分配器，确认无误后再放开。
+按 3.4 节的算例，8 核、2 GiB 直接内存上限时，这次调整把默认常驻底线从 256 MiB 降到 64 MiB。对运维的启示有两点。第一，同一份代码，依赖升级一个补丁版本，内存曲线就可能变化，升级 Netty 或间接依赖 Netty 的库之后要对比直接内存的基线。第二，「池化」的默认值是厂商权衡过的，它会变：4.2 又把默认分配器换成了 adaptive[[25]](https://netty.io/wiki/netty-4.2-migration-guide.html)，跨大版本升级时要分两步做，先显式固定分配器，确认无误后再放开。
 
 ### 5.4 【示意】批写服务下游变慢 60 秒：内存曲线像泄漏，此时崩溃会丢 30.4 秒的数据
 
@@ -290,15 +287,15 @@ Netflix 在 2019-08-13 发布安全公告 NFLX-2019-002，披露了多个 HTTP/2
 
 ## 第 6 章 · Runbook：进程内队列、缓冲与对象池
 
-- [ ] **列出进程内的队列**：在代码与依赖配置里搜索 `LinkedBlockingQueue`、`unbounded`、`onBackpressureBuffer`、`AsyncAppender`、`buffer.memory`、`make(chan`；每条记录容量、满时处理和是否有深度指标，容量写作 `Integer.MAX_VALUE` 或未设置的列为高风险。
+- [ ] **列出进程内的队列**：在代码与依赖配置里搜索 `LinkedBlockingQueue`、`unbounded`、`onBackpressureBuffer`、`AsyncAppender`、`buffer.memory`、`make(chan`。逐条记录容量、满时处理和是否有深度指标，容量写作 `Integer.MAX_VALUE` 或未设置的列为高风险。
 - [ ] **算无界队列的增长速率**：取消费方处理能力 μ 与高峰生产速率 λ 和每项保留大小，代入 `python3 calc/08.py` 的 `burst_queue()`；按容器内存余量算出的 OOM 时间短于 10 min（示意阈值）则加上限。
 - [ ] **看队列深度与容量之比**：从队列指标或堆分析取深度；长期高于 80%（示意阈值）说明消费方跟不上，先查下游延迟与消费线程数，再决定扩消费方还是在入口限流。
 - [ ] **检查满时处理是否可见**：查丢弃计数、阻塞时长指标是否存在；有界队列没有丢弃计数时先补指标，否则满了只会表现为静默丢数据或延迟上升。
 - [ ] **核对异步日志的满时策略**：Logback 看 `queueSize`、`discardingThreshold`、`neverBlock`，Log4j 2 看 `log4j2.asyncQueueFullPolicy` 与 `log4j2.discardThreshold`；审计日志等不能丢的类别改为同步写或单独配置阻塞策略。
 - [ ] **查 Reactive 链路的无界请求**：搜索裸 `subscribe()`、`block()` 和不带容量的 `onBackpressureBuffer()`；出现 `MissingBackpressureException` 说明有界缓冲在起作用，按溢出点调容量或选丢弃策略；没有异常但内存持续上涨，则查无界请求。
-- [ ] **查 Go 里阻塞在发送上的 goroutine**：`curl -s -m 20 localhost:6060/debug/pprof/goroutine?debug=1`，按栈聚合；同一个 channel 发送点堆积的 goroutine 数随时间单调上升，则在发送处加 `select` 加 `default` 的丢弃与计数，或给生产方加并发上限。
+- [ ] **查 Go 里阻塞在发送上的 goroutine**：执行 `curl -s -m 20 localhost:6060/debug/pprof/goroutine?debug=1` 并按栈聚合。若同一个 channel 发送点堆积的 goroutine 数随时间单调上升，在发送处加 `select` 与 `default` 丢弃计数，或给生产方加并发上限。
 - [ ] **查对象池的常驻**：`go tool pprof -sample_index=inuse_space http://localhost:6060/debug/pprof/heap`；大块分配落在池的 `New` 或缓冲扩容栈上，且流量回落后不降，则在归还处加尺寸上限（标准库用 64 KiB），超过的直接丢弃。
-- [ ] **核对 Netty 分配器与默认值**：启动日志或 `-Dio.netty.allocator.type` 确认分配器；4.1 低于 4.1.75 的版本按 16 MiB chunk 估算底座，用 `netty_arena_floor()` 算 2 × 核数个 arena 乘 chunk；底座超过直接内存上限的 25%（示意阈值）则升级或显式设置 `io.netty.allocator.numDirectArenas`。
+- [ ] **核对 Netty 分配器与默认值**：从启动日志或 `-Dio.netty.allocator.type` 确认分配器，4.1 低于 4.1.75 的版本按 16 MiB chunk 估算常驻底线，用 `netty_arena_floor()` 算 2 × 核数个 arena 乘 chunk。若常驻底线超过直接内存上限的 25%（示意阈值），升级版本或显式设置 `io.netty.allocator.numDirectArenas`。
 - [ ] **依赖升级后对比内存基线**：升级 Netty、gRPC、数据库驱动后对比直接内存与 RSS 的稳态值；变化超过 20%（示意阈值）则查对应版本的发布说明中分配器相关条目。
 - [ ] **算崩溃丢失窗口**：画出写入链路上的每级缓冲和确认点，用 `buffer_chain()` 算确认点之后的在途条数；丢失窗口超过业务可接受的秒数，则加上限、后移确认点或在确认前写可重放的日志。
 - [ ] **核对停机排空**：确认 `terminationGracePeriodSeconds` 大于各级缓冲在下游正常时的排空时间；OOMKilled 不会排空，内存余量不足时优先处理第 2 条的增长速率。

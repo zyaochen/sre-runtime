@@ -1,12 +1,9 @@
 # RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏
 
-> **一句话**：事件循环、libuv 线程池和 GIL 都是许多请求共用的少数执行者，一段同步代码占住它们多久，排在后面的请求就多等多久，代价按阻塞时长的平方计入平均排队；协程泄漏不占执行者，占的是内存，等到 limit 时整个进程一起被杀。
->
-> 🎯 **这篇文档解决什么问题**：① 事件循环的 CPU 利用率不到八成，所有接口的 P99 却一起上涨，慢接口之间找不到共同的下游依赖；② Node.js 服务读本地小文件偶尔要等几秒，磁盘并不忙，出事前上游 DNS 刚抖过；③ Python 服务给 CPU 计算加了线程，吞吐没涨，同一进程里的 I/O 接口反而变慢；④ Go 服务延迟正常，goroutine 数和 RSS 却一路上涨，隔几天 OOMKilled 一次，一发布就好。
->
-> 使用方式：第 1 章用排队公式算单事件循环里长任务的代价；第 2 章拆开藏在异步 API 后面的线程池；第 3 章讲 GIL 的切换间隔、护航效应与 free-threading 现状；第 4 章算协程泄漏的到达时间并给出检测手段；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 事件循环、libuv 线程池和 GIL 都是大量请求共用的少数执行者，同步阻塞的代价按阻塞时长的平方计入平均排队；协程泄漏不占执行者，却会持续吞噬内存直至 OOMKilled。
+> 本文以单执行者排队公式与内存到达时间为骨架，拆解 Event Loop Lag、异步 API 背后的隐藏线程池、GIL 护航效应与 goroutine 泄漏四类现场，给出可复算算术与值班排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **1% 的长任务决定了所有请求的排队时间**：M/G/1 队列的平均排队时间与服务时间的二阶矩成正比[[1]](https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula)，单个事件循环在 500 req/s 下，只要 1% 的请求在循环上同步执行 50 ms，其余请求的平均排队就从 0.5 ms 变成 25.48 ms，约 51 倍；按示意参数模拟，普通请求的 P99 从 4.3 ms 升到 160.6 ms。Node.js 官方文档的说法是：事件循环在任何一处停留太久，所有现有和新来的客户端都轮不到[[2]](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。
 - **「异步」API 也可能在 4 个线程里同步执行**：`dns.lookup()` 在 JavaScript 看来是异步的，实际是在 libuv 线程池里同步调用 `getaddrinfo(3)`[[3]](https://nodejs.org/api/dns.html)，这个线程池默认只有 4 个线程，`fs` 操作也在里面[[4]](https://docs.libuv.org/en/v1.x/threadpool.html)。示意算例里上游 DNS 不应答、每次解析占住线程 5 s 时，4 个线程 0.2 s 内被占满，整个池子每秒只能完成 40 个任务，而每秒到达 1020 个。
@@ -95,7 +92,7 @@ T = 50 ms 时，P99 是无长任务时的 37 倍；换随机种子 1、2、3，P
 
 ![一次 1.3 s 解析，2.6 s 内的请求都受影响](assets/06-event-loop-async-gil/fig-03.svg)
 
-利用率越高，消化越慢：同样的 1.3 s 停顿，如果平时利用率是 0.9，净消化只有每秒 100 个（推断，依据是同一流体近似）。调用方的超时如果短于 1.3 s，这批请求会被重试，重试又进入同一个积压队列，跨服务的重试放大见 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)。正则表达式的灾难性回溯也属于这一类单次长停顿，机制和护栏见 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；V8 回收造成的周期性卡顿见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md) 第 3.2 节。
+利用率越高，消化越慢：同样的 1.3 s 停顿，如果平时利用率是 0.9，净消化只有每秒 100 个（推断，依据是同一流体近似）。调用方的超时如果短于 1.3 s，这批请求会被重试，重试又进入同一个积压队列，跨服务的重试放大见 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)。正则表达式的灾难性回溯也属于这一类单次长停顿，机制与防护见 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；V8 回收造成的周期性卡顿见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md) 第 3.2 节。
 
 ## 第 2 章 · 线程池藏在异步 API 后面：libuv 的 4 个线程与 asyncio 的默认执行器
 
@@ -103,9 +100,9 @@ T = 50 ms 时，P99 是无长任务时的 37 倍；换随机种子 1、2、3，P
 
 ### 2.1 哪些调用进了 libuv 线程池
 
-libuv 文档写明，它的线程池用来执行全部文件系统操作以及 `getaddrinfo`、`getnameinfo` 请求，默认 4 个线程，可以用 `UV_THREADPOOL_SIZE` 环境变量调整，绝对上限 1024[[4]](https://docs.libuv.org/en/v1.x/threadpool.html)。Node.js 列出的 Worker Pool API 包括：`dns.lookup()` 与 `dns.lookupService()`；除 `FSWatcher` 和显式同步版本之外的全部 `fs` API；`crypto.pbkdf2()`、`scrypt()`、`randomBytes()`、`randomFill()`、`generateKeyPair()`；除显式同步版本外的全部 `zlib` API[[2]](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。
+libuv 文档写明，它的线程池用来执行全部文件系统操作以及 `getaddrinfo`、`getnameinfo` 请求，默认 4 个线程，可以用 `UV_THREADPOOL_SIZE` 环境变量调整，绝对上限 1024[[4]](https://docs.libuv.org/en/v1.x/threadpool.html)。Node.js 列出的 Worker Pool API 包括 `dns.lookup()` 与 `dns.lookupService()`，以及除 `FSWatcher` 和显式同步版本之外的全部 `fs` API。加密与压缩侧还包括 `crypto.pbkdf2()`、`scrypt()`、`randomBytes()`、`randomFill()`、`generateKeyPair()`，以及除显式同步版本外的全部 `zlib` API[[2]](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。
 
-其中最容易被忽略的是 `dns.lookup()`。Node.js 的 dns 文档说明，它在 JavaScript 看来是异步的，实现上是在 libuv 线程池里同步调用 `getaddrinfo(3)`；多种网络 API 在内部调用 `dns.lookup()` 解析主机名；`dns.resolve()` 系列函数总是走网络查询、不使用 libuv 线程池，但它们也不读取 `/etc/hosts` 这类 `dns.lookup()` 使用的配置[[3]](https://nodejs.org/api/dns.html)。所以一个发 HTTP 请求的服务，即使代码里一行 `fs` 都没写，也在和文件操作共用这 4 个线程。
+其中最容易被忽略的是 `dns.lookup()`。Node.js 的 dns 文档说明，它在 JavaScript 看来是异步的，实现上是在 libuv 线程池里同步调用 `getaddrinfo(3)`，多种网络 API 内部都会调用它解析主机名。`dns.resolve()` 系列函数总是走网络查询、不使用 libuv 线程池，但也不读取 `/etc/hosts` 这类 `dns.lookup()` 使用的配置[[3]](https://nodejs.org/api/dns.html)。所以一个发 HTTP 请求的服务，即使代码里一行 `fs` 都没写，也在和文件操作共用这 4 个线程。
 
 Node.js 的 CLI 文档对后果的描述是：因为线程池大小固定，其中任何一个 API 耗时过长，线程池里其他看似无关的 API 都会变慢；缓解办法之一是把 `UV_THREADPOOL_SIZE` 设得大于 4（当前默认值），但在进程内用 `process.env.UV_THREADPOOL_SIZE` 设置不保证生效，因为线程池可能已经创建[[15]](https://nodejs.org/api/cli.html)。这个变量要在启动命令或容器环境里设置。
 
@@ -142,9 +139,9 @@ DNS 从 20 ms 抖到 80 ms，每秒只有 20 次查询，却让 4 线程池的�
 
 ### 2.4 asyncio 的默认执行器与 Netty 的业务线程组
 
-asyncio 有同样的结构。CPython 3.15.0 的 `loop.getaddrinfo()` 通过 `run_in_executor(None, ...)` 在默认执行器里执行[[12]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/base_events.py)，`asyncio.to_thread()` 也是 `run_in_executor(None, ...)`[[18]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/threads.py)，两者共用同一个 `ThreadPoolExecutor`。这个执行器的默认线程数自 3.8 起是 `min(32, os.cpu_count() + 4)`，3.13 改为 `min(32, (os.process_cpu_count() or 1) + 4)`，文档的解释是至少给 I/O 任务留 5 个线程[[19]](https://docs.python.org/3/library/concurrent.futures.html)。在 2 核容器里，如果 `process_cpu_count()` 返回 2，默认执行器只有 6 个线程（推断，依据是上述公式；该函数返回的是进程可用的 CPU 数，与容器 CPU 配额的关系见 RT-05）。把耗时几秒的同步调用大量丢给 `to_thread()`，DNS 解析就会排在它们后面。
+asyncio 有同样的结构。CPython 3.15.0 的 `loop.getaddrinfo()` 通过 `run_in_executor(None, ...)` 在默认执行器里执行[[12]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/base_events.py)，`asyncio.to_thread()` 也是 `run_in_executor(None, ...)`[[18]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/threads.py)，两者共用同一个 `ThreadPoolExecutor`。这个执行器的默认线程数自 3.8 起是 `min(32, os.cpu_count() + 4)`，3.13 改为 `min(32, (os.process_cpu_count() or 1) + 4)`，文档的解释是至少给 I/O 任务留 5 个线程[[19]](https://docs.python.org/3/library/concurrent.futures.html)。在 2 核容器里，如果 `process_cpu_count()` 返回 2，按上述公式推断默认执行器只有 6 个线程；该函数返回的是进程可用的 CPU 数，与容器 CPU 配额的关系见 RT-05。把耗时几秒的同步调用大量丢给 `to_thread()`，DNS 解析就会排在它们后面。
 
-Netty 的 `ChannelPipeline` 文档给出了标准做法：添加业务处理器时传入一个 `EventExecutorGroup`（示例是 `new DefaultEventExecutorGroup(16)`），让耗时的业务逻辑在 I/O 线程之外执行，避免 I/O 线程被阻塞；同时提醒，这样仍按每个 `ChannelHandlerContext` 串行处理以保证顺序，因此它仍可能成为瓶颈，不需要顺序时可以考虑 `UnorderedThreadPoolEventExecutor`[[20]](https://netty.io/4.1/api/io/netty/channel/ChannelPipeline.html)。换成本篇的语言：同一个连接上的请求仍然共用一个执行者，第 1 章的预算式按连接适用。
+Netty 的 `ChannelPipeline` 文档给出了标准做法：添加业务处理器时传入一个 `EventExecutorGroup`（示例是 `new DefaultEventExecutorGroup(16)`），让耗时的业务逻辑在 I/O 线程之外执行，避免阻塞 I/O 线程。文档同时提醒，这样仍按每个 `ChannelHandlerContext` 串行处理以保证顺序，因此仍可能成为瓶颈；不需要顺序时可以考虑 `UnorderedThreadPoolEventExecutor`[[20]](https://netty.io/4.1/api/io/netty/channel/ChannelPipeline.html)。换成本篇的语言：同一个连接上的请求仍然共用一个执行者，第 1 章的预算式按连接适用。
 
 ## 第 3 章 · GIL：同一时刻只有一个线程执行 Python 字节码
 
@@ -166,7 +163,7 @@ $$
 \Delta \le k \times 5\ \text{ms}
 $$
 
-一个请求做 10 次读写，上界就是 50 ms，而这个请求本身的 CPU 时间可能不到 1 ms。`gil_convoy()` 用 bpo-7946 的实验检查这个上界：客户端发 640 条 16384 B 的消息，共 10485760 字节，服务器每次 `recv(8192)`，至少 1280 次 `recv` 加 1280 次 `sendall`，共约 2560 次重新获取；乘以 5 ms 得 12.8 s，实测是 12.34 s（推断，依据是把每次重新获取都按一个完整间隔计，没有考虑 `recv` 返回不足 8192 字节的情形）。
+一个请求做 10 次读写，上界就是 50 ms，而这个请求本身的 CPU 时间可能不到 1 ms。`gil_convoy()` 用 bpo-7946 的实验检查这个上界：客户端发 640 条 16384 B 的消息，共 10485760 字节，服务器每次 `recv(8192)`，至少需要 1280 次 `recv` 加 1280 次 `sendall`，约 2560 次重新获取。乘以 5 ms 得 12.8 s，实测是 12.34 s；这一上界按每次重新获取等满一个完整间隔推断，未计入 `recv` 返回不足 8192 字节的情形。
 
 处置方向有三个：CPU 计算移到进程池或不持有 GIL 的扩展里；I/O 密集部分改用单线程 asyncio，避免与 CPU 线程混跑；或者确认 CPU 部分可以在 free-threaded 构建上运行（3.4 节）。调小 `sys.setswitchinterval()` 能缩短每次等待，代价是 CPU 线程被打断得更频繁，效果取决于负载，本篇没有找到可引用的公开量化数据。
 
@@ -198,7 +195,7 @@ PEP 703 提出给 CPython 增加 `--disable-gil` 构建配置[[23]](https://peps
 
 Go 官方博客《Pipelines and cancellation》的原话是：这是一种资源泄漏，goroutine 消耗内存和运行时资源，goroutine 栈上的堆引用让数据无法被回收；goroutine 不会被垃圾回收，只能自己退出[[8]](https://go.dev/blog/pipelines)。Uber 的论文对部分死锁给出同样的判断：卡住的 goroutine 的栈，以及经由栈可达的堆资源（包括它阻塞的那个 channel）都无法回收[[9]](https://arxiv.org/abs/2312.12002)。
 
-一个 goroutine 至少占多少？Go 1.27.5 的 `runtime/stack.go` 里，Go 代码使用的最小栈 `stackMin` 是 2048 字节，新 goroutine 的起始栈大小 `startingStackSize` 在每次 GC 时按扫描到的栈的平均大小更新[[28]](https://github.com/golang/go/blob/go1.27.5/src/runtime/stack.go)；这是 Go 1.19 引入的行为，代价是低于平均的 goroutine 最多浪费 2 倍空间[[29]](https://go.dev/doc/go1.19)。所以一个泄漏的 goroutine 的实际占用取决于本服务的栈分布和它引用的对象，第 4.3 节的 4 KiB 是示意值。
+一个 goroutine 至少占多少？Go 1.27.5 的 `runtime/stack.go` 里，Go 代码使用的最小栈 `stackMin` 是 2048 字节，新 goroutine 的起始栈大小 `startingStackSize` 在每次 GC 时按扫描到的栈的平均大小更新[[28]](https://github.com/golang/go/blob/go1.27.5/src/runtime/stack.go)。这是 Go 1.19 引入的行为，代价是低于平均的 goroutine 最多浪费 2 倍空间[[29]](https://go.dev/doc/go1.19)。所以一个泄漏的 goroutine 的实际占用取决于本服务的栈分布和它引用的对象，第 4.3 节的 4 KiB 是示意值。
 
 数量级上，Uber 对约 20 万个生产进程的剖析显示，每个进程 goroutine 数的中位数约 2000，而 Java 程序的线程数约 256[[9]](https://arxiv.org/abs/2312.12002)。goroutine 数本身大不说明泄漏，要看它是否随请求数单调增长。
 
@@ -259,7 +256,7 @@ $$
 
 生产环境里，Go 1.26 以实验形式加入 `goroutineleak` profile（构建时设 `GOEXPERIMENT=goroutineleakprofile`），Go 1.27 正式可用，`net/http/pprof` 的端点是 `/debug/pprof/goroutineleak`[[35]](https://go.dev/doc/go1.26)[[31]](https://go.dev/doc/go1.27)。它的判定基于 GC 可达性：goroutine 阻塞在某个并发原语上，而这个原语从任何可运行的 goroutine 都不可达，就判为泄漏；反过来，阻塞在全局变量或可运行 goroutine 的局部变量可达的原语上时，它可能识别不出来[[35]](https://go.dev/doc/go1.26)。
 
-没有这个 profile 时，退回到计数和分组：`runtime/metrics` 的 `/sched/goroutines:goroutines` 给出总数（指标清单见 [RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md) 第 4.3 节），`/debug/pprof/goroutine?debug=1` 按调用栈分组计数。Uber 的 LeakProf 用的就是后一种思路：同一源码位置阻塞的 goroutine 超过 1 万个才报告，这个阈值是从大值逐步调小、在真阳性比例保持较高时确定的[[9]](https://arxiv.org/abs/2312.12002)。
+没有这个 profile 时，退回到计数和分组：`runtime/metrics` 的 `/sched/goroutines:goroutines` 给出总数，`/debug/pprof/goroutine?debug=1` 按调用栈分组计数。完整指标清单见 [RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md) 第 4.3 节。Uber 的 LeakProf 用的就是后一种思路：同一源码位置阻塞的 goroutine 超过 1 万个才报告，这个阈值是从大值逐步调小、在真阳性比例保持较高时确定的[[9]](https://arxiv.org/abs/2312.12002)。
 
 ## 第 5 章 · 典型故障与公开事故：磁盘 open() 卡住 NGINX 事件循环、生产服务的 goroutine 泄漏与新 GIL 的护航效应
 
@@ -307,22 +304,22 @@ David Beazley 在 2010 年 2 月 16 日提交 bpo-7946「Convoy effect with I/O 
 
 某天集群里一个 DNS 服务实例停止应答，部分解析请求等满 5 s 超时。按 2.3 节的算术，4 个线程在约 0.2 s 内全部被 `getaddrinfo` 占住，线程池每秒只能完成约 40 个任务，队列每秒增长约 980 个，30 s 后积压约 29400 个任务。就绪探针读状态文件的那次 `fs` 调用排在队尾，超过 1 s，网关被摘流；与此同时事件循环的 Lag 指标正常，CPU 利用率反而下降，值班人员先去查了磁盘。
 
-用第 2 章的方法复盘：`fs` 回调延迟与 DNS 故障时间对齐，事件循环 Lag 正常，说明卡住的是线程池。修复分三步：出站连接改用缓存的解析结果，缓存未命中时用 `dns.resolve()` 系列（不进线程池，但不读 `/etc/hosts`，上线前要核对依赖 hosts 的地址）；在容器环境里设置 `UV_THREADPOOL_SIZE=16`，吸收正常的 DNS 抖动（2.2 节：80 ms 抖动下 8 个线程的平均排队已降到 0.03 ms）；就绪探针不读文件，改为返回内存中的状态。
+用第 2 章的方法复盘：`fs` 回调延迟与 DNS 故障时间对齐，事件循环 Lag 正常，说明卡住的是线程池。修复分三步。第一步，出站连接改用缓存的解析结果，缓存未命中时用 `dns.resolve()` 系列（不进线程池，但不读 `/etc/hosts`，上线前要核对依赖 hosts 的地址）。第二步，在容器环境里设置 `UV_THREADPOOL_SIZE=16`，吸收正常的 DNS 抖动；2.2 节算过，80 ms 抖动下 8 个线程的平均排队已降到 0.03 ms。第三步，就绪探针不读文件，改为返回内存中的状态。
 
 ## 第 6 章 · Runbook：事件循环、线程池、GIL 与协程泄漏
 
-- [ ] **事件循环 Lag**：Node.js 里 `const h = require('perf_hooks').monitorEventLoopDelay({ resolution: 10 }); h.enable();`，定期输出 `h.percentile(99) / 1e6`（毫秒）；P99 超过 50 ms（示意阈值）则 `node --cpu-prof` 采样，找同步执行时间最长的函数。
+- [ ] **事件循环 Lag**：在 Node.js 里启用 `const h = require('perf_hooks').monitorEventLoopDelay({ resolution: 10 }); h.enable();`，定期输出 `h.percentile(99) / 1e6`（毫秒）。P99 超过 50 ms（示意阈值）时用 `node --cpu-prof` 采样，找出同步执行时间最长的函数。
 - [ ] **ELU 与 Lag 对照**：`performance.eventLoopUtilization()` 取两次差值；ELU 低于 0.7 而 Lag 的 P99 高，说明是少数长任务（预算式里的 $`p\,T^2`$），优先拆分或移出；ELU 高于 0.9（示意阈值）且 Lag 普遍高，则是容量不足，加实例。
-- [ ] **asyncio 慢回调**：设置 `PYTHONASYNCIODEBUG=1` 或 `loop.set_debug(True)` 并把 `loop.slow_callback_duration` 设为 0.05；日志里出现 `Executing ... took` 则把对应代码移到 `asyncio.to_thread()` 或进程池，CPU 密集的优先用进程池。
+- [ ] **asyncio 慢回调**：设置 `PYTHONASYNCIODEBUG=1` 或 `loop.set_debug(True)`，并将 `loop.slow_callback_duration` 设为 0.05。日志里出现 `Executing ... took` 时，把对应代码移到 `asyncio.to_thread()` 或进程池，CPU 密集任务优先用进程池。
 - [ ] **预算式复算**：用 `python3 calc/06.py` 的 `pk_mixed_blocking()` 代入实测的请求速率、长任务比例 p 与耗时 T；算出的 Wq 超过 P99 预算的 10%（示意阈值）时，先缩短 T，再降低 p。
 - [ ] **线程池大小**：`tr '\0' '\n' < /proc/<pid>/environ | grep UV_THREADPOOL_SIZE`；没有输出即为默认 4；进程同时做大量 `fs`、`crypto`、`zlib` 或出站连接时，在启动环境里设为 16（示意值），不要在代码里改 `process.env`。
-- [ ] **DNS 是否占线程池**：在容器内 `time getent ahosts <上游主机名>`，或在代码里给 `dns.lookup()` 计时；单次超过 1 s 或与 `fs` 变慢的时间对齐，则改用缓存加 `dns.resolve()`，并用 `python3 calc/06.py` 的 `uv_pool_saturation()` 估算故障期间的积压。
+- [ ] **DNS 是否占线程池**：在容器内执行 `time getent ahosts <上游主机名>`，或在代码里给 `dns.lookup()` 计时。单次超过 1 s 或与 `fs` 变慢时间对齐时，改用缓存加 `dns.resolve()`，并用 `python3 calc/06.py` 的 `uv_pool_saturation()` 估算故障期间的积压。
 - [ ] **解析器超时**：`cat /etc/resolv.conf`；没有 `options timeout:` 与 `attempts:` 时按默认 5 s、2 次计算最坏等待；最坏等待超过请求超时，则在 Pod 的 `dnsConfig.options` 里调小（示意：`timeout:1`、`attempts:2`）。
-- [ ] **asyncio 默认执行器**：`python3 -c "import os; print(min(32, (os.process_cpu_count() or 1) + 4))"`（3.13 及以上）；`to_thread()` 的并发量接近这个值时，为长任务单独建 `ThreadPoolExecutor`，避免与 `getaddrinfo()` 共用。
+- [ ] **asyncio 默认执行器**：3.13 及以上用 `python3 -c "import os; print(min(32, (os.process_cpu_count() or 1) + 4))"` 确认线程数。`to_thread()` 的并发量接近该值时，为长任务单独建 `ThreadPoolExecutor`，避免与 `getaddrinfo()` 共用。
 - [ ] **GIL 争用**：`py-spy dump --pid <pid>` 连续抓 3 次；多数线程停在等 GIL 的位置、只有一个线程在执行 Python 代码，且 I/O 接口延迟与某个后台 CPU 线程的周期对齐，则把 CPU 部分移到进程池；按 3.2 节用「系统调用次数 × 5 ms」估算上界。
-- [ ] **free-threaded 构建是否真的无 GIL**：`python3 -c "import sys, sysconfig; print(sysconfig.get_config_var('Py_GIL_DISABLED'), sys._is_gil_enabled())"`；输出 `1 True` 说明构建支持但 GIL 被打开，检查 `PYTHON_GIL`、`-X gil` 与启动日志里关于扩展模块重新启用 GIL 的警告。
+- [ ] **free-threaded 构建是否真的无 GIL**：执行 `python3 -c "import sys, sysconfig; print(sysconfig.get_config_var('Py_GIL_DISABLED'), sys._is_gil_enabled())"`。输出 `1 True` 说明构建支持但 GIL 被打开，检查 `PYTHON_GIL`、`-X gil` 与启动日志里关于扩展模块重新启用 GIL 的警告。
 - [ ] **goroutine 计数**：`curl -s -m 20 localhost:6060/debug/pprof/goroutine?debug=1 | head -n 30`；总数随请求量单调增长、某一调用栈的计数持续增加，则该位置是泄漏候选；同一位置超过 1 万个（LeakProf 的阈值）优先处理。
-- [ ] **goroutineleak profile**：Go 1.27 及以上 `go tool pprof http://localhost:6060/debug/pprof/goroutineleak`（Go 1.26 需要以 `GOEXPERIMENT=goroutineleakprofile` 构建）；有输出即为确定泄漏，按 4.2 节的三种形态修复；为空也不排除阻塞在全局变量可达原语上的泄漏。
+- [ ] **goroutineleak profile**：Go 1.27 及以上运行 `go tool pprof http://localhost:6060/debug/pprof/goroutineleak`，Go 1.26 需以 `GOEXPERIMENT=goroutineleakprofile` 构建。有输出即为确定泄漏，按 4.2 节的三种形态修复；为空也不排除阻塞在全局变量可达原语上的泄漏。
 - [ ] **到 OOM 的时间**：用 `python3 calc/06.py` 的 `goroutine_leak_ttl()` 代入 RSS 增长速率与 limit；算出的时间短于两次发布间隔，则不能依赖发布掩盖，当天修复；同时在测试里加 `goleak.VerifyTestMain(m)` 防止回归。
 
 ## 延伸阅读

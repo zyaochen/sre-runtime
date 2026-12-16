@@ -161,12 +161,10 @@ def check_article(path, strict_links=True):
             )
         if m.group(2) not in STAGES:
             errors.append(f"unknown stage {m.group(2)!r}; one of {sorted(STAGES)}")
-    if "> 🎯 **这篇文档解决什么问题**：" not in text:
-        errors.append("missing opening callout > 🎯 **这篇文档解决什么问题**：")
-    if "使用方式：" not in text:
-        errors.append("missing 使用方式： in the opening callout")
-    if not re.search(r"^## 导读", text, re.MULTILINE):
-        errors.append("missing ## 导读 section")
+    if not re.search(r"^> \S", text[:2000], re.MULTILINE):
+        errors.append("missing opening blockquote lead")
+    if not re.search(r"^## (?:核心结论|导读)", text, re.MULTILINE):
+        errors.append("missing ## 核心结论 (or ## 导读) section")
 
     # citations: inline [[n]](url) against the reference list under "## 参考文献"
     parts = re.split(r"^## 参考文献\s*$", text, maxsplit=1, flags=re.MULTILINE)

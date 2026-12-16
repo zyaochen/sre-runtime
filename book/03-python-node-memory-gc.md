@@ -1,18 +1,15 @@
 # RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏
 
-> **一句话**：Python 与 Node.js 进程被 OOMKilled 时，语言自己报的堆大小常常没变，增长落在三处：fork 之后被引用计数写脏的共享页、V8 托管堆之外的 Buffer 与原生扩展、分配器留住不还的空闲内存；把这三项和语言堆一起写进同一条容器预算式，大多数「堆没涨却被杀」的现场都能复算。
->
-> 🎯 **这篇文档解决什么问题**：① Gunicorn 开了 `preload_app`，8 个 worker 的内存合计仍接近不开时的水平，容器被杀；② Node.js 在 2 GiB 容器里该把 `--max-old-space-size` 设成多少，默认值又是从哪来的；③ 存活对象接近 Old Space 上限时，事件循环每隔几秒卡住近 1 s，吞吐下降；④ `heapUsed` 与 `tracemalloc` 都平稳，RSS 却一路上涨到 OOMKilled。
->
-> 使用方式：第 1 章给出全篇共用的预算式和 Node 默认堆上限的推导；第 2 章讲 CPython 的引用计数、pymalloc 与 fork 写时复制；第 3 章讲 V8 分代堆和上限附近的回收螺旋；第 4 章讲堆外内存与诊断分流；第 5 章是公开事故与厂商公告。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> Python 与 Node.js 进程被 OOMKilled 时，语言堆读数常常平稳，真实增长落在三处：fork 后被引用计数写脏的共享页、V8 托管堆外的 Buffer 与原生扩展，以及分配器持有未归还的空闲内存。
+> 本文用同一条容器预算式复算 Gunicorn `preload_app` 失效、Node 默认 Old Space 推算、老生代回收螺旋与堆外内存增长四类现场，给出分流方法与排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **Python 多进程的内存大头是被写脏的共享页**：CPython 的循环回收器在一次回收中会触碰每个被跟踪对象的 `PyGC_Head`，抵消写时复制带来的共享[[1]](https://github.com/python/cpython/issues/75739)；示意算例中 8 个 worker 预加载 600 MiB 共享数据，每次全量 GC 写遍全部小对象时合计 5160 MiB，理想共享只需 1800 MiB，`python3 calc/03.py` 的 `cow_budget()` 可复算。
+- **Python 多进程的内存大头是被写脏的共享页**：CPython 的循环回收器在一次回收中会触碰每个被跟踪对象的 `PyGC_Head`，抵消写时复制带来的共享[[1]](https://github.com/python/cpython/issues/75739)。示意算例中 8 个 worker 预加载 600 MiB 共享数据，每次全量 GC 写遍全部小对象时合计 5160 MiB，理想共享只需 1800 MiB，可用 `python3 calc/03.py` 的 `cow_budget()` 复算。
 - **pymalloc 的 arena 只在全部 pool 空闲时才归还**：64 位构建的 arena 是 1 MiB[[2]](https://docs.python.org/3/c-api/memory.html)，一个存活的小对象就能留住整个 arena[[3]](https://github.com/python/cpython/blob/v3.13.0/Objects/obmalloc.c)；释放 2 GiB 的 64 B 对象、只留 0.01% 时，示意算例里仍有约 1650 个 arena 留在进程里。
-- **Node 的默认 Old Space 上限按 cgroup 限额的一半计算，并有封顶**：Node 把 cgroup 限额和物理内存取较小者交给 V8[[4]](https://github.com/nodejs/node/blob/v26.x/src/api/environment.cc)，V8 再按一半计算并夹在 256 MiB 与 2048 MiB 之间（物理内存 ≥15 GiB 时封顶翻倍）[[5]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)；2 GiB 容器默认 1024 MiB，8 GiB 容器只有 2048 MiB，读不到 cgroup v2 的旧版本会按宿主机内存计算（推断）。
+- **Node 的默认 Old Space 上限按 cgroup 限额的一半计算，并有封顶**：Node 把 cgroup 限额和物理内存取较小者交给 V8[[4]](https://github.com/nodejs/node/blob/v26.x/src/api/environment.cc)，V8 再按一半计算并夹在 256 MiB 与 2048 MiB 之间（物理内存 ≥15 GiB 时封顶翻倍）[[5]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)。2 GiB 容器默认 1024 MiB，8 GiB 容器只有 2048 MiB；读不到 cgroup v2 的旧版本会按宿主机内存计算（推断）。
 - **存活堆贴近上限时，回收时间占比先缓后急**：示意算例里 Old Space 上限 1024 MiB、晋升 100 MiB/s，存活占 80% 时 GC 时间占 28.6%，占 95% 时 65.5%；V8 在连续 4 次低效 Mark-Compact 后主动退出[[5]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)。
-- **堆外内存不进 heapUsed**：`process.memoryUsage()` 的 `external` 只统计绑定在 JS 对象上的 C++ 对象[[6]](https://nodejs.org/api/process.html)，`tracemalloc` 只跟踪 Python 分配器[[7]](https://docs.python.org/3/library/tracemalloc.html)；Node.js #8871 的复现里 `heapUsed` 为 96.8 MiB 时 RSS 为 667.9 MiB，换 jemalloc 后 RSS 为 47.3 MiB[[8]](https://github.com/nodejs/node/issues/8871)。
+- **堆外内存不进 heapUsed**：`process.memoryUsage()` 的 `external` 只统计绑定在 JS 对象上的 C++ 对象[[6]](https://nodejs.org/api/process.html)，`tracemalloc` 只跟踪 Python 分配器[[7]](https://docs.python.org/3/library/tracemalloc.html)。Node.js #8871 的复现里 `heapUsed` 为 96.8 MiB 时 RSS 为 667.9 MiB，换 jemalloc 后 RSS 为 47.3 MiB[[8]](https://github.com/nodejs/node/issues/8871)。
 
 本篇在「内存与回收」维度里接在 JVM（RT-01）和 Go（RT-02）之后，处理两个没有显式堆上限或上限由运行时自己推算的语言。CPython 没有可配置的堆上限，内存问题几乎都以内核 OOMKilled 结束；V8 有 Old Space 上限，但上限之外的 Buffer 与原生内存同样会把容器推过 limit。图 1 把两条路径放在一起：左边是三种分配来源，中间是运行时自己能看到的指标，右边是内核与 cgroup 实际计量的口径。
 
@@ -35,7 +32,7 @@
 
 本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。Node.js 的 `--max-old-space-size` 与 `--max-semi-space-size` 文档明确写的单位是 MiB[[9]](https://nodejs.org/api/cli.html)；引用公开资料时保留原文写法，例如 Netflix 博客写「1.2 Gb」、PyTorch 议题写「15GB」，不再换算。
 
-四个口径要分开。Heap 指语言运行时托管的堆：V8 的 `heapUsed`/`heapTotal`，CPython 里大致对应 `tracemalloc` 看到的 Python 分配。RSS 是进程驻留在物理内存里的页，Node 文档的定义是包括所有 C++ 与 JavaScript 对象和代码的主存占用[[6]](https://nodejs.org/api/process.html)。多进程共享页时，RSS 会把共享部分在每个进程里各算一次；PSS 把共享页按共享进程数平摊，USS 只算进程独占的页，三者满足 RSS = USS + Shared[[10]](https://ppwwyyxx.com/blog/2022/Demystify-RAM-Usage-in-Multiprocess-DataLoader/)。cgroup 的 `memory.current` 是内核对整个容器的计量，内核按它和 `memory.max` 决定是否 OOM，口径细节见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)，kubelet 的 WorkingSet 口径见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
+四个口径要分开。Heap 指语言运行时托管的堆：V8 的 `heapUsed`/`heapTotal`，CPython 里大致对应 `tracemalloc` 看到的 Python 分配。RSS 是进程驻留在物理内存里的页，Node 文档的定义是包括所有 C++ 与 JavaScript 对象和代码的主存占用[[6]](https://nodejs.org/api/process.html)。多进程共享页时，RSS 会把共享部分在每个进程里各算一次；PSS 把共享页按共享进程数平摊，USS 只算进程独占的页，三者满足 RSS = USS + Shared[[10]](https://ppwwyyxx.com/blog/2022/Demystify-RAM-Usage-in-Multiprocess-DataLoader/)。cgroup 的 `memory.current` 是内核对整个容器的计量，内核按它和 `memory.max` 决定是否 OOM。口径细节见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)，kubelet 的 WorkingSet 口径见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
 
 延迟口径要写明是分位数还是最大值。本篇 GC 算例给的是单次 Mark-Compact 的主线程时间与时间占比；公开复盘只写「latency」的，照原文转述，不补口径。
 
@@ -76,7 +73,7 @@ Python 一侧没有 $`H`$ 的上限可设，控制量是 worker 数 $`N`$。Guni
 
 ### 1.3 Node 怎样从 cgroup 推出默认 Old Space
 
-Node.js 启动时在 `SetIsolateCreateParamsForNode` 里调用 libuv：`uv_get_constrained_memory()` 返回大于 0 时取它与 `uv_get_total_memory()` 的较小值，再用 `ConfigureDefaults(total_memory, 0)` 交给 V8；源码注释写明，V8 自带的 700MB/1.4GB 默认值是按浏览器场景定的，所以改为按实际物理内存配置[[4]](https://github.com/nodejs/node/blob/v26.x/src/api/environment.cc)。libuv 文档说明这个函数在 Linux 上检查 cgroup 的内存限额，限额未知时返回 0，有限额机制但没设限额时返回 `UINT64_MAX`[[12]](https://docs.libuv.org/en/v1.x/misc.html)。
+Node.js 启动时在 `SetIsolateCreateParamsForNode` 里调用 libuv：`uv_get_constrained_memory()` 返回大于 0 时取它与 `uv_get_total_memory()` 的较小值，再用 `ConfigureDefaults(total_memory, 0)` 交给 V8。源码注释写明，V8 自带的 700MB/1.4GB 默认值是按浏览器场景定的，所以改为按实际物理内存配置[[4]](https://github.com/nodejs/node/blob/v26.x/src/api/environment.cc)。libuv 文档说明这个函数在 Linux 上检查 cgroup 的内存限额，限额未知时返回 0，有限额机制但没设限额时返回 `UINT64_MAX`[[12]](https://docs.libuv.org/en/v1.x/misc.html)。
 
 V8 拿到这个「物理内存」后的默认路径（Node v26.x 内置的 V8，64 位）是：Old Space 上限等于物理内存的四分之一乘以堆限倍数 2，即一半；下限 256 MiB，上限 2048 MiB，物理内存不小于 15 GiB 时上限翻倍为 4096 MiB[[5]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)。Node v24.x 内置的 V8 用同样的比例与倍数，源码注释写着「Increase the heap size from 2GB to 4GB for 64-bit systems with physical memory at least 16GB」[[13]](https://github.com/nodejs/node/blob/v24.x/deps/v8/src/heap/heap.cc)。`python3 calc/03.py` 的 `node_default_old_space()` 按这条规则给出图 2：容器在 4 GiB 以内时默认值是 limit 的 50%，8 GiB（8192 MiB）容器只有 25%，64 GiB 的机器也只有 4096 MiB，占 6.2%。
 
@@ -86,7 +83,7 @@ V8 拿到这个「物理内存」后的默认路径（Node v26.x 内置的 V8，
 
 版本边界决定了「读得到 cgroup」这个前提是否成立。libuv 的 ChangeLog 在 1.45.0（2023-05-19）一节记录了「linux: teach uv_get_constrained_memory() cgroupsv2」[[14]](https://github.com/libuv/libuv/blob/v1.x/ChangeLog)，Node.js 20.3.0（2023-06-08）把内置 libuv 升到 1.45.0[[15]](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V20.md)。由此推断，更早的 Node 版本在只挂 cgroup v2 的节点上拿不到限额，会按宿主机内存推算默认值（推断，依据是上面两条变更记录）：2 GiB 容器跑在 64 GiB 宿主机上，默认 Old Space 为 4096 MiB，是 limit 的 200%，满额合计 4594 MiB。
 
-另一个版本边界是按百分比设置的参数。`--max-old-space-size-percentage` 的文档写的是「as a percentage of available system memory」，同时给出时以它为准、覆盖 `--max-old-space-size`[[9]](https://nodejs.org/api/cli.html)；这个参数随 v24.6.0（2025-08-14）[[16]](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md)与 v22.21.0（2025-10-20）[[17]](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V22.md)发布。文档没有写明「available system memory」在容器里是否等于 cgroup 限额，上线前用 `node -e 'console.log(v8.getHeapStatistics().heap_size_limit/2**20)'` 在目标容器里核对一次。`heap_size_limit` 通常比 Old Space 上限略大（推断，依据是它同时计入年轻代）。
+另一个版本边界是按百分比设置的参数。`--max-old-space-size-percentage` 的文档写的是「as a percentage of available system memory」，同时给出时以它为准、覆盖 `--max-old-space-size`[[9]](https://nodejs.org/api/cli.html)。这个参数随 v24.6.0（2025-08-14）[[16]](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md)与 v22.21.0（2025-10-20）[[17]](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V22.md)发布。文档没有写明「available system memory」在容器里是否等于 cgroup 限额，上线前用 `node -e 'console.log(v8.getHeapStatistics().heap_size_limit/2**20)'` 在目标容器里核对一次。`heap_size_limit` 通常比 Old Space 上限略大（推断，依据是它同时计入年轻代）。
 
 ## 第 2 章 · CPython：引用计数让对象立即释放，pymalloc 与 fork 让 RSS 不跟着降
 
@@ -98,7 +95,7 @@ CPython 用引用计数管理对象，计数归零时立即释放；`gc` 模块�
 
 这个阈值在 3.13 改过：3.12.0 源码里的默认值是 700[[19]](https://github.com/python/cpython/blob/v3.12.0/Include/internal/pycore_runtime_init.h)，3.13.0 改为 2000[[20]](https://github.com/python/cpython/blob/v3.13.0/Include/internal/pycore_runtime_init.h)。最老一代的全量回收还有一个附加条件，等待进入最老一代的对象数要超过已在最老一代的对象数的 25%，以免大堆上每次都做全量扫描[[21]](https://github.com/python/cpython/blob/main/InternalDocs/garbage_collector.md)。对运维而言，3.13 起年轻代回收触发得更少，单次处理的对象更多。
 
-3.14 的回收器经历过一次回退。发行说明写道，3.14.0 到 3.14.4 带的是新的增量回收器，「due to a number of reports of significant memory pressure in production environments」，3.14.5 起回退到 3.13 的分代回收器[[22]](https://docs.python.org/3/whatsnew/3.14.html)；`gc` 文档对应记录了「Changed in version 3.14.5: Generation 1 is reintroduced to maintain GC behavior from 3.13」和 `threshold2` 恢复生效[[18]](https://docs.python.org/3/library/gc.html)。线上跑 3.14.0 到 3.14.4 的服务，内存曲线与 3.13 或 3.14.5 不可直接比较，第 5.4 节记录了这次回退的公开讨论。
+3.14 的回收器经历过一次回退。发行说明写道，3.14.0 到 3.14.4 带的是新的增量回收器，「due to a number of reports of significant memory pressure in production environments」，3.14.5 起回退到 3.13 的分代回收器[[22]](https://docs.python.org/3/whatsnew/3.14.html)。`gc` 文档对应记录了「Changed in version 3.14.5: Generation 1 is reintroduced to maintain GC behavior from 3.13」，`threshold2` 也恢复生效[[18]](https://docs.python.org/3/library/gc.html)。线上跑 3.14.0 到 3.14.4 的服务，内存曲线与 3.13 或 3.14.5 不可直接比较，第 5.4 节记录了这次回退的公开讨论。
 
 ### 2.2 pymalloc：一个存活对象就能留住整块 arena
 
@@ -196,7 +193,7 @@ $`P`$ 是单次停顿，$`T`$ 是两次 Mark-Compact 之间的间隔，$`g`$ 是
 
 ![存活堆过九成，主线程近一半时间在回收](assets/03-python-node-memory-gc/fig-06.svg)
 
-V8 自己有一条退出判据。Node v24.x 内置的 V8 中，一次 Mark-Compact 后老生代仍不低于上限的 80% 且 $`MU`$ 低于 0.4，记为一次低效回收，连续 4 次就以「Ineffective mark-compacts near heap limit」致命退出[[13]](https://github.com/nodejs/node/blob/v24.x/deps/v8/src/heap/heap.cc)。Node v26.x 内置的 V8 把大小阈值改为参数 `ineffective_gc_size_threshold`，默认 0.95，$`MU`$ 阈值仍是 0.4，开关 `detect_ineffective_gcs_near_heap_limit` 默认开启，说明是「to avoid GC storm near heap limit」[[29]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/flags/flag-definitions.h)。$`MU`$ 低于 0.4 等价于 GC 占比超过 60%，图 6 的水平线就是这条线：晋升 100 MiB/s 时，存活比例超过 93.75% 就落进去；20 MiB/s 时要到 98.68%。V8 计算 $`MU`$ 用的是自己的平滑方法，与本模型的稳态公式不同，交叉点只用来判断量级。
+V8 自己有一条退出判据。Node v24.x 内置的 V8 中，一次 Mark-Compact 后老生代仍不低于上限的 80% 且 $`MU`$ 低于 0.4，记为一次低效回收，连续 4 次就以「Ineffective mark-compacts near heap limit」中止进程[[13]](https://github.com/nodejs/node/blob/v24.x/deps/v8/src/heap/heap.cc)。Node v26.x 内置的 V8 把大小阈值改为参数 `ineffective_gc_size_threshold`，默认 0.95，$`MU`$ 阈值仍是 0.4，开关 `detect_ineffective_gcs_near_heap_limit` 默认开启，说明是「to avoid GC storm near heap limit」[[29]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/flags/flag-definitions.h)。$`MU`$ 低于 0.4 等价于 GC 占比超过 60%，图 6 的水平线就是这条线：晋升 100 MiB/s 时，存活比例超过 93.75% 就落进去；20 MiB/s 时要到 98.68%。V8 计算 $`MU`$ 用的是自己的平滑方法，与本模型的稳态公式不同，交叉点只用来判断量级。
 
 这条判据决定了线上看到的两种结局：晋升快的服务在存活约九成时就因连续低效回收退出，日志里有 `Ineffective mark-compacts near heap limit`；晋升慢的服务会长时间停在 GC 占比 20% 到 50% 的区间，进程不退，延迟与吞吐一起变差。后一种更难发现，告警阈值放在「存活 / 上限」超过 80% 与 GC 时间占比超过 25%（均为示意阈值）比等 OOM 更早。
 
@@ -220,7 +217,7 @@ EventEmitter 的监听器每个事件默认上限是 10，文档写明「This is
 
 ### 4.1 Node：external、arrayBuffers 与 Node-API 的上报
 
-`process.memoryUsage()` 返回五个字段。`external` 是「the memory usage of C++ objects bound to JavaScript objects managed by V8」；`arrayBuffers` 是 ArrayBuffer 与 SharedArrayBuffer 的内存，包括所有 Node.js Buffer，并且已经计入 `external`[[6]](https://nodejs.org/api/process.html)。`rss` 是整个进程的驻留内存；用 Worker 线程时，`rss` 是整个进程的值，其他字段只属于当前线程[[6]](https://nodejs.org/api/process.html)。
+`process.memoryUsage()` 返回五个字段。`external` 是「the memory usage of C++ objects bound to JavaScript objects managed by V8」。`arrayBuffers` 是 ArrayBuffer 与 SharedArrayBuffer 的内存，包括所有 Node.js Buffer，并且已经计入 `external`[[6]](https://nodejs.org/api/process.html)。`rss` 是整个进程的驻留内存；用 Worker 线程时，`rss` 是整个进程的值，其他字段只属于当前线程[[6]](https://nodejs.org/api/process.html)。
 
 `external` 只统计向 V8 报告过的部分。原生扩展通过 `napi_adjust_external_memory` 告诉运行时「有多少外部分配的内存由 JS 对象保持存活」，文档说这样做可能（但不保证）让全局回收更频繁[[31]](https://nodejs.org/api/n-api.html)。没有上报的扩展，其分配只出现在 RSS 里；JS 侧的包装对象很小，V8 不会因为它们背后挂着几十 MiB 原生内存而提早回收。
 
@@ -232,7 +229,7 @@ EventEmitter 的监听器每个事件默认上限是 10，文档写明「This is
 
 NumPy 是少数主动对接的扩展：文档说明 NumPy 把数据区的 CPU 内存分配放进 `np.lib.tracemalloc_domain` 这个域，可以用 `tracemalloc` 的域过滤单独查看[[32]](https://numpy.org/doc/stable/reference/c-api/data_memory.html)。没有类似对接的扩展，其分配只能从 RSS 与 `/proc/<pid>/smaps_rollup` 推断。
 
-图像处理库 sharp（Node 侧，底层是 libvips）把分配器问题写进了默认配置。安装文档说，多数基于 glibc 的 Linux 发行版上的默认分配器「unsuitable for long-running, multi-threaded processes that involve lots of small memory allocations」，所以检测到 glibc 时 sharp 会限制线程并发，并建议使用 jemalloc[[33]](https://sharp.pixelplumbing.com/install/)；API 文档给出具体值：并发默认等于 CPU 核数，在没有 jemalloc 的 glibc Linux 上默认是 1[[34]](https://sharp.pixelplumbing.com/api-utility/)。同一个镜像从 musl 基础镜像换到 glibc 基础镜像，吞吐与内存曲线都会变，这是原生扩展把分配器选择暴露给运维的例子。
+图像处理库 sharp（Node 侧，底层是 libvips）把分配器问题写进了默认配置。安装文档说，多数基于 glibc 的 Linux 发行版上的默认分配器「unsuitable for long-running, multi-threaded processes that involve lots of small memory allocations」。因此检测到 glibc 时 sharp 会限制线程并发，并建议使用 jemalloc[[33]](https://sharp.pixelplumbing.com/install/)。API 文档给出具体值：并发默认等于 CPU 核数，在没有 jemalloc 的 glibc Linux 上默认是 1[[34]](https://sharp.pixelplumbing.com/api-utility/)。同一个镜像从 musl 基础镜像换到 glibc 基础镜像，吞吐与内存曲线都会变，这是原生扩展把分配器选择暴露给运维的例子。
 
 ### 4.3 堆外增长的到达时间与在途峰值
 
@@ -250,11 +247,11 @@ $$
 
 ### 4.4 先认清谁杀的进程，再找哪一块在涨
 
-三种退出方式对应三套证据。容器状态里 `exitCode` 为 137、`reason` 为 `OOMKilled`，是内核按 cgroup 杀进程，语言运行时来不及留下任何信息，要看 RSS、PSS 与各运行时指标的曲线；Node 日志里有 `JavaScript heap out of memory` 或 `Ineffective mark-compacts near heap limit`，是 V8 按自己的上限退出，先核对第 1.3 节的默认上限，再看近上限快照；Python 抛出 `MemoryError` 则是某次分配失败，常见于设置了 `RLIMIT_AS` 或单次请求巨大的情形。
+三种退出方式对应三套证据。容器状态里 `exitCode` 为 137、`reason` 为 `OOMKilled`，是内核按 cgroup 杀进程，语言运行时来不及留下任何信息，要看 RSS、PSS 与各运行时指标的曲线。Node 日志里有 `JavaScript heap out of memory` 或 `Ineffective mark-compacts near heap limit`，是 V8 按自己的上限退出，先核对第 1.3 节的默认上限，再看近上限快照。Python 抛出 `MemoryError` 则是某次分配失败，常见于设置了 `RLIMIT_AS` 或单次请求巨大的情形。
 
 ![先认清谁杀的进程，再找哪一块在涨](assets/03-python-node-memory-gc/fig-08.svg)
 
-在 OOMKilled 这一支里，按第 1 章的式子逐项比对：`heapUsed` 在涨是 JS 对象泄漏（3.3 节）；`external` 在涨是 Buffer 或上报过的扩展（4.1 节）；只有 RSS 在涨、各运行时指标都平稳，是未上报的原生分配或分配器碎片（4.1、4.2 节与 RT-04）；多进程 Python 的 PSS 之和在涨，是 fork 后的写时复制（2.3 节）。
+在 OOMKilled 这一支里，按第 1 章的式子逐项比对：`heapUsed` 在涨是 JS 对象泄漏（3.3 节），`external` 在涨是 Buffer 或上报过的扩展（4.1 节）。只有 RSS 在涨、各运行时指标都平稳，是未上报的原生分配或分配器碎片（4.1、4.2 节与 RT-04）。多进程 Python 的 PSS 之和在涨，是 fork 后的写时复制（2.3 节）。
 
 ## 第 5 章 · 典型故障与公开事故：路由数组增长、DataLoader 复制、zlib 碎片与 GC 回退
 
@@ -264,7 +261,7 @@ $$
 
 ### 5.1 【公开事故】Netflix 2014：路由数组每小时多 10 个处理函数，延迟每小时涨 10 ms
 
-Netflix 技术博客 2014 年 11 月 19 日的文章记录了新一代网站 Node.js 应用的性能问题：部分接口的请求延迟从 1ms 起步，每小时增加 10ms，在实例重启前达到约 60 ms；CPU 使用率同步上升，团队先用滚动重启作为临时措施。按每小时 10 ms 计算，从 1 ms 涨到 60 ms 约需 5.9 h（推断，`python3 calc/03.py` 的 `netflix_latency()`）。
+Netflix 技术博客 2014 年 11 月 19 日的文章记录了新一代网站 Node.js 应用的性能问题：部分接口的请求延迟从 1ms 起步，每小时增加 10ms，在实例重启前达到约 60 ms；CPU 使用率同步上升，团队先用滚动重启作为临时措施。按每小时 10 ms 推断，从 1 ms 涨到 60 ms 约需 5.9 h，可用 `python3 calc/03.py` 的 `netflix_latency()` 复算。
 
 团队最初怀疑请求处理函数里有内存泄漏。隔离压测时把 Node.js 堆调到 32Gb，发现处理函数自身的延迟始终是 1 ms，进程堆大小稳定在约 1.2 Gb，而总延迟与 CPU 仍在上升。CPU 火焰图显示栈非常深，满是 Express.js 的 `router.handle` 与 `router.handle.next`：Express 把所有路由处理函数放在一个全局数组里，每个请求递归遍历这个数组，而且允许同一路径注册多个相同的处理函数[[35]](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4)。
 
@@ -292,7 +289,7 @@ Ben Noordhuis 次日的分析是，分配主要落在 `brk` 系统调用上，pr
 
 ### 5.4 【厂商公告】CPython 3.14.5（2026）：增量回收器因生产内存压力回退
 
-CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在较大的堆上最大停顿可降低一个数量级以上，同时代数从三代减为年轻、老两代[[22]](https://docs.python.org/3/whatsnew/3.14.html)。2026 年 4 月 16 日，核心开发者 Hugo van Kemenade 在 Python 社区论坛宣布，由于收到多份生产环境内存压力显著的报告，3.14 与 3.15 都回退到 3.13 的分代回收器；他也提到这个增量回收器没有走 PEP 流程，并且在 3.13 正式发布前就回退过一次[[37]](https://discuss.python.org/t/reverting-the-incremental-gc-in-python-3-14-and-3-15/107014)。发行说明随后写明 3.14.0 到 3.14.4 用的是增量回收器，3.14.5 及以后恢复为 3.13 的分代回收器[[22]](https://docs.python.org/3/whatsnew/3.14.html)。
+CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在较大的堆上最大停顿可降低一个数量级以上，同时代数从三代减为年轻、老两代[[22]](https://docs.python.org/3/whatsnew/3.14.html)。2026 年 4 月 16 日，核心开发者 Hugo van Kemenade 在 Python 社区论坛宣布，由于收到多份生产环境内存压力过高的报告，3.14 与 3.15 都回退到 3.13 的分代回收器；他也提到这个增量回收器没有走 PEP 流程，并且在 3.13 正式发布前就回退过一次[[37]](https://discuss.python.org/t/reverting-the-incremental-gc-in-python-3-14-and-3-15/107014)。发行说明随后写明 3.14.0 到 3.14.4 用的是增量回收器，3.14.5 及以后恢复为 3.13 的分代回收器[[22]](https://docs.python.org/3/whatsnew/3.14.html)。
 
 讨论帖里核心开发者 Neil Schemenauer 给出的数据来自一个专门制造大量引用环的合成测试：增量回收器最坏情况下进程内存高到 5 倍，某次运行中最大停顿 1.3 ms 对比分代回收器的 26 ms，但峰值 RSS 是 2.7 倍[[37]](https://discuss.python.org/t/reverting-the-incremental-gc-in-python-3-14-and-3-15/107014)。这组数字说明了取舍的方向：缩短停顿的代价是回收跟不上分配，环状垃圾积压成内存。
 
@@ -300,17 +297,17 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 
 ## 第 6 章 · Runbook：Python 与 Node.js 进程的内存、回收与堆外排查
 
-- [ ] **分清谁杀的进程**：`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`；`exitCode` 137 且 `reason` 为 `OOMKilled` → 按第 4.4 节比对 RSS、PSS 与各运行时指标；日志有 `JavaScript heap out of memory` 或 `Ineffective mark-compacts near heap limit` → 转第 3 章。
-- [ ] **核对 Node 实际的堆上限**：`node -e 'console.log(v8.getHeapStatistics().heap_size_limit/2**20)'` 在目标容器里执行；结果明显大于 limit 的 50%，或与第 1.3 节按 limit 推出的值不符 → 检查 Node 版本是否早于 20.3.0、节点是否只挂 cgroup v2，显式设置 `--max-old-space-size`。
-- [ ] **重算 Node 容器预算**：把实测的 `external` 高峰与 RSS 减去堆和 external 的余量填入 `python3 calc/03.py` 的 `container_budget()`；配置的 Old Space 上限超过算出的 $`H_{old}`$ 上限（示意算例为 1345.2 MiB）→ 下调参数或提高 limit，不要把 limit 原样写进 `--max-old-space-size`。
+- [ ] **分清谁杀的进程**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`exitCode` 为 137 且 `reason` 为 `OOMKilled` 时，按第 4.4 节比对 RSS、PSS 与各运行时指标。日志有 `JavaScript heap out of memory` 或 `Ineffective mark-compacts near heap limit` 时转第 3 章。
+- [ ] **核对 Node 实际的堆上限**：在目标容器里执行 `node -e 'console.log(v8.getHeapStatistics().heap_size_limit/2**20)'`。结果明显大于 limit 的 50%，或与第 1.3 节按 limit 推出的值不符时，检查 Node 版本是否早于 20.3.0、节点是否只挂 cgroup v2，并显式设置 `--max-old-space-size`。
+- [ ] **重算 Node 容器预算**：把实测的 `external` 高峰与 RSS 减去堆和 external 的余量填入 `python3 calc/03.py` 的 `container_budget()`。配置的 Old Space 上限超过算出的 $`H_{old}`$ 上限（示意算例为 1345.2 MiB）时，下调参数或提高 limit，不要把 limit 原样写进 `--max-old-space-size`。
 - [ ] **大容器的默认值偏小**：limit 不小于 8 GiB 且未设参数时，默认 Old Space 只有 2048 MiB 或 4096 MiB；进程以 heap out of memory 退出而容器 `memory.current` 远低于 limit → 按预算式显式调大上限。
-- [ ] **Old Space 贴近上限**：`node --trace-gc` 或监控里的 `heapUsed / heap_size_limit`；超过 80% 且 Mark-Compact 间隔缩到几秒（示意阈值）→ 先拿近上限快照（`--heapsnapshot-near-heap-limit=2`，记得为快照预留内存），确认是泄漏还是工作集本身变大，再决定修代码还是调上限。
+- [ ] **Old Space 贴近上限**：查 `node --trace-gc` 或监控里的 `heapUsed / heap_size_limit`。超过 80% 且 Mark-Compact 间隔缩到几秒（示意阈值）时，先通过 `--heapsnapshot-near-heap-limit=2` 留近上限快照并预留快照内存，确认是泄漏还是工作集变大，再决定修代码还是调上限。
 - [ ] **EventEmitter 警告**：`grep -c MaxListenersExceededWarning <日志>`；出现即说明某个长期对象上的监听器超过 10 个 → 找到对应事件，确认每次 `on()` 都有配对的 `off()`，不要只调大 `setMaxListeners`。
 - [ ] **Node 堆外增长**：每分钟采集 `process.memoryUsage()`；`external` 或 `arrayBuffers` 单调上涨 → 查 Buffer 持有方与流是否关闭；`rss - heapTotal - external` 单调上涨 → 原生分配或碎片，转 RT-04 评估 jemalloc。
 - [ ] **OOM 到达时间**：取最近 10 分钟 RSS 斜率 $`r`$，算 $`(L - RSS)/r`$；结果小于 30 分钟（示意阈值）→ 立即摘流并保留一个实例做取证，其余实例滚动重启；算例见 `offheap_oom_eta()`（1.25 MiB/s 时 918.4 s）。
-- [ ] **Python 多进程看 PSS**：`for p in $(pgrep -f gunicorn); do grep -E '^(Pss|Private_Dirty)' /proc/$p/smaps_rollup; done`；PSS 之和接近 `memory.current`，单个 worker 的 Private_Dirty 随运行时间上涨 → 写时复制失效，按第 2.4 节处理，不要用 RSS 之和告警。
+- [ ] **Python 多进程看 PSS**：执行 `for p in $(pgrep -f gunicorn); do grep -E '^(Pss|Private_Dirty)' /proc/$p/smaps_rollup; done`。PSS 之和接近 `memory.current` 且单个 worker 的 Private_Dirty 随运行时间上涨时，判定写时复制失效，按第 2.4 节处理，不要用 RSS 之和告警。
 - [ ] **preload 与 gc.freeze 的顺序**：检查是否在加载前 `gc.disable()`、`pre_fork` 里 `gc.freeze()`、`post_fork` 里 `gc.enable()`；只在 fork 前调 `gc.freeze()` → 补齐前后两步；共享数据是大量列表或字典 → 改成 NumPy 数组等少量大对象。
-- [ ] **Python 释放后 RSS 不降**：`PYTHONMALLOCSTATS=1` 启动一次批任务，或在进程里调 `sys._debugmallocstats()`；arena 数量多而使用中的块很少 → pymalloc 高水位，把大批量短命数据移到子进程处理；`tracemalloc` 快照对比也平稳 → 原生扩展或 C 分配器，转 RT-04。
+- [ ] **Python 释放后 RSS 不降**：用 `PYTHONMALLOCSTATS=1` 启动一次批任务，或在进程里调 `sys._debugmallocstats()`。arena 数量多而使用中的块很少，说明是 pymalloc 高水位，把大批量短命数据移到子进程处理；`tracemalloc` 快照对比也平稳时，转 RT-04 查原生扩展或 C 分配器。
 - [ ] **worker 定期重启兜底**：`gunicorn --max-requests 10000 --max-requests-jitter 1000`（数值为示意）；重启后 PSS 回落且随时间重新上涨 → 说明存在泄漏或写时复制，重启只是止血，按上面两条定位；确认 jitter 不为 0，避免全部 worker 同时重启。
 - [ ] **CPython 补丁号**：`python3 -c 'import sys; print(sys.version)'`；版本在 3.14.0 到 3.14.4 之间且内存明显高于 3.13 → 升级到 3.14.5 及以上，并在变更记录里写明补丁号。
 

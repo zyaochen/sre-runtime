@@ -1,18 +1,14 @@
 # RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换
 
-> **一句话**：滚动发布期间 v1 与 v2 同时在线，共用同一份 RPC 协议、缓存、消息队列和数据库，一次数据格式变更是否安全，取决于老代码能否读新数据、新代码能否读老数据，以及这种混跑状态持续多久；把破坏性变更拆成扩展、迁移、收缩三次发布，每一次都能单独回滚。
->
-> 🎯 **这篇文档解决什么问题**：① 单实例测试和预发环境全部通过，发布到一半错误率上升，全部发完后又自己消失；② 回滚之后报错反而更多，因为从回滚那一刻起，老代码开始读新代码写进缓存的数据；③ 只给枚举加了一个值，下游消费者在同一条消息上反复抛异常，整个分区停住；④ 几组节点同时开始发布，完成时间相差几十分钟，混跑窗口比任何一组的发布时间都长。
->
-> 使用方式：第 1 章算混跑窗口和跨版本交互占比；第 2 章逐类列出 Protobuf、JSON、原生序列化与枚举在混跑期的兼容规则；第 3 章把混跑期的反序列化失败折算成错误预算；第 4 章是扩展—迁移—收缩三阶段发布、回滚窗口与 Schema 门禁；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 滚动发布期间 v1 与 v2 同时在线，共用同一套 RPC 协议、缓存、消息队列和数据库。一次数据格式变更是否安全，取决于老代码能否读新数据、新代码能否读老数据，以及混跑窗口持续多久；把破坏性变更拆成扩展、迁移、收缩三次发布，每一步都能独立回滚。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **混跑是滚动发布的常态**：GitLab 的开发文档写明，一次升级不是原子操作，滚动部署时同一组节点会暂时运行不同版本，这类过渡状态在生产环境里常常持续数小时[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)；Kubernetes Deployment 的 `maxSurge` 与 `maxUnavailable` 默认都是 25%[[2]](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)，100 个副本按默认值滚动时，任一时刻最多有 125 个 Pod、最少 75 个可用，新旧版本必然并存。
-- **跨版本交互占比在 v2 过半时到 50%**：写方和读方各自独立地落在 v1 或 v2 上时，跨版本交互占比是 $`2p(1-p)`$；100 个实例、每批 10%、每批 2 分钟（示意）的 20 分钟窗口里，峰值 50.0%，时间平均 33.0%。GitLab.com 2020-07-21 的事故中，几组节点同时开始更新，API 节点 54 分钟、Sidekiq 21 分钟、K8S 8 分钟才完成，新 Sidekiq 写、旧 API 读的窗口在 33 到 46 分钟之间[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)[[3]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)。
-- **四类改动在混跑期最常出错**：Protobuf 复用字段号或修改字段类型会让解码产生无法检测的歧义，64 位整数按 `int32` 读会截断到 32 位[[4]](https://protobuf.dev/programming-guides/proto3/)；Jackson 2.x 默认遇到未知属性抛异常，遇到未知枚举值也抛异常[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)；Java 原生序列化与 Python pickle 把类定义当作格式的一部分，类一变，另一个版本就读不回来（第 2 章）。
-- **反序列化失败直接消耗错误预算**：99.9% 的 SLO 对应 0.1% 的错误预算[[6]](https://sre.google/workbook/error-budget-policy/)。示意服务 2000 req/s，v1 读到 v2 写的缓存对象时 100% 失败，20 分钟发布期累计 396,000 次错误，占 30 天预算 5,184,000 次的 7.6%；在 50% 处停 1 小时观察是 34.7%；全量后回滚、缓存 TTL 60 分钟是 69.4%，为发布期的 9.1 倍。
-- **扩展—迁移—收缩把一次破坏性变更拆成三次可回滚发布**：先让读方同时认识新旧格式，再切换写方，最后删除旧路径[[7]](https://martinfowler.com/bliki/ParallelChange.html)。Wikimedia 2021-11-05 回滚 MediaWiki 版本后，所有 wiki 上被新版本写过解析缓存的页面目录消失，因为回滚版本不认识新版本留在 ParserCache 里的目录标记；复盘把「先发一个能处理未来缓存内容的补丁」列为整改项[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
+- **混跑是滚动发布的常态**：GitLab 开发文档指出，升级并非原子操作，滚动部署时同一组节点会暂时运行不同版本，过渡状态在生产中常持续数小时[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。Kubernetes Deployment 的 `maxSurge` 与 `maxUnavailable` 默认均为 25%[[2]](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)，100 副本滚动时任一时刻最多 125 个 Pod、最少 75 个可用，新旧版本必然并存。
+- **跨版本交互占比在 v2 过半时到 50%**：写方和读方独立落到 v1 或 v2 上时，跨版本占比为 $`2p(1-p)`$。在 100 实例、每批 10%、每批 2 分钟（示意）的 20 分钟窗口里，峰值 50.0%，时间平均 33.0%。GitLab.com 2020-07-21 事故中，几组节点同时更新，API 耗时 54 分钟、Sidekiq 21 分钟、K8S 8 分钟，新 Sidekiq 写、旧 API 读的窗口达 33 到 46 分钟[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)[[3]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)。
+- **四类改动在混跑期最常出错**：Protobuf 复用字段号或改字段类型会造成无法检测的解码歧义，64 位整数按 `int32` 读会截断到 32 位[[4]](https://protobuf.dev/programming-guides/proto3/)。Jackson 2.x 默认遇到未知属性和未知枚举值都抛异常[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)。Java 原生序列化与 Python pickle 把类定义本身当作格式，类结构一变，另一版本就解不回来（第 2 章）。
+- **反序列化失败直接消耗错误预算**：99.9% SLO 对应 0.1% 错误预算[[6]](https://sre.google/workbook/error-budget-policy/)。示意服务 2000 req/s，v1 读到 v2 缓存对象时 100% 失败，20 分钟发布期累计 396,000 次错误，占 30 天预算（5,184,000 次）的 7.6%。在 50% 处停 1 小时观察占 34.7%；全量后回滚（缓存 TTL 60 分钟）占 69.4%，是发布期的 9.1 倍。
+- **扩展—迁移—收缩把一次破坏性变更拆成三次可回滚发布**：先让读方同时识别新旧格式，再切换写方，最后删掉旧路径[[7]](https://martinfowler.com/bliki/ParallelChange.html)。Wikimedia 2021-11-05 回滚 MediaWiki 后，所有被新版本写过解析缓存的页面目录消失，因为回滚版本不认识留在 ParserCache 里的目录标记。复盘将「先发能处理未来缓存内容的补丁」列为整改项[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 
 本篇落在全书「执行与幂等」维度与「连接与协议」维度的交界处。RT-11 讲单个进程怎样编解码一条载荷，RT-13 讲一条解不开的消息怎样停住消费组；本篇把时间轴拉长到一次发布：编解码规则在两个版本之间不一致的那段时间有多长，期间有多少请求跨版本，失败了消耗多少错误预算，怎样把一次不兼容的改动拆成几次各自兼容的改动。
 
@@ -45,9 +41,9 @@ $$W_{\text{compat}} = T_{\text{rollout}} + \Delta_{\text{skew}} + T_{\text{data}
 
 三项各有来源。
 
-$`T_{\text{rollout}}`$ 是单个工作负载从第一个新实例启动到最后一个旧实例退出的时间。Kubernetes Deployment 的滚动更新由两个参数控制：`maxSurge` 是允许超出期望副本数的 Pod 数，按百分比换算时向上取整；`maxUnavailable` 是更新期间允许不可用的 Pod 数，按百分比换算时向下取整；两者默认都是 25%[[2]](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)。期望 100 个副本时，任一时刻最多有 125 个 Pod、最少 75 个可用，新旧 ReplicaSet 一边扩一边缩，混跑从第一个新 Pod 就绪时就开始了。
+$`T_{\text{rollout}}`$ 是单个工作负载从第一个新实例启动到最后一个旧实例退出的时间。Kubernetes Deployment 的滚动更新由两个参数控制：`maxSurge` 允许超出期望副本数的 Pod 数（按百分比换算向上取整），`maxUnavailable` 允许更新期间不可用的 Pod 数（按百分比换算向下取整），两者默认都是 25%[[2]](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)。期望 100 个副本时，任一时刻最多有 125 个 Pod、最少 75 个可用，新旧 ReplicaSet 一边扩一边缩，混跑从第一个新 Pod 就绪即开始。
 
-$`\Delta_{\text{skew}}`$ 是不同组件之间的版本偏差。同一次发布往往要更新多个节点组：Web、API、后台任务、定时任务各自滚动，完成时间不同。GitLab 的文档列出了一个实例：一次发布中所有节点同时开始更新，API 节点 54 分钟、Sidekiq 节点 21 分钟、K8S 节点 8 分钟后完成，新版本 Sidekiq 写入、旧版本 API 读取的窗口因此在 33 到 46 分钟之间，比任何一组 Sidekiq 节点的发布时间都长[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。金丝雀阶段把偏差拉得更长：GitLab.com 的金丝雀运行下一个要部署到生产的版本，所以多个版本会长时间同时运行；文档提醒，这些过渡状态在生产环境里常常持续数小时，要像对待永久状态一样对待[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。分布式系统本身也按版本偏差来设计：Kubernetes 规定高可用集群里最新和最老的 kube-apiserver 实例相差不超过一个次版本[[10]](https://kubernetes.io/releases/version-skew-policy/)。
+$`\Delta_{\text{skew}}`$ 是不同组件之间的版本偏差。同一次发布往往要更新多个节点组，Web、API、后台任务与定时任务各自滚动，完成时间不同。GitLab 文档给过一个实例：所有节点同时开始更新，API 节点 54 分钟、Sidekiq 节点 21 分钟、K8S 节点 8 分钟完成。新版本 Sidekiq 写入、旧版本 API 读取的窗口达到 33 到 46 分钟，比任何一组 Sidekiq 节点的发布时长都长[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。金丝雀阶段会把偏差拉得更长：GitLab.com 金丝雀运行下一个待发版本，多版本长时间共存，文档提醒这类过渡状态常持续数小时，应按常态对待[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。分布式系统本身也按版本偏差设计，Kubernetes 规定高可用集群里最新和最老的 kube-apiserver 实例相差不超过一个次版本[[10]](https://kubernetes.io/releases/version-skew-policy/)。
 
 ![同时开始更新，API 节点晚 33–46 分钟才换完](assets/16-schema-api-version-compatibility/fig-02.svg)
 
@@ -84,12 +80,12 @@ $$P_{\text{cross}}(p) = 2p(1-p)$$
 这个模型有三个前提，实际系统里任何一个不成立都会改变曲线形状：
 
 - 读写独立。会话亲和（同一用户总落到同一实例）会降低 RPC 的跨版本占比，但对共享缓存和消息队列没有作用，因为那里的写方和读方本来就不是同一个请求。
-- 写方读方同属一次发布。跨服务调用时，调用方和被调方分别发布，跨版本占比取决于两边各自的进度，最坏情况是一方已经 100% 是 v2，另一方还是 100% 的 v1，此时 100% 跨版本。GitLab 文档里金丝雀前端调用主集群旧 API 的例子就是这种形态：浏览器从金丝雀节点拿到新版 JavaScript，再把带新字段的 GraphQL 请求发到旧的主节点[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
+- 写方读方同属一次发布。跨服务调用时，调用方与被调方分别发布，跨版本占比取决于两边各自进度；最坏情况是一方已 100% 为 v2、另一方仍是 v1，跨版本达 100%。GitLab 文档中的金丝雀前端调用主集群旧 API 即为此形态：浏览器从金丝雀节点拿到新版 JavaScript，再把带新字段的 GraphQL 请求发给旧主节点[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
 - 数据介质没有驻留。缓存和队列里的数据让读方看到的写方版本分布滞后于实例分布，回滚时这种滞后决定错误持续多久，见第 3 章。
 
 ### 1.4 控制面也会跨版本写数据
 
-跨版本的不只是业务实例。Azure Front Door 2025-10-29 的事后复盘写道，一组客户配置变更先后在两个不同的控制面构建版本上执行，生成了不兼容的客户配置元数据；这些变更本身合法，但元数据部署到边缘节点后触发了数据面里一个潜伏的缺陷，在异步处理中崩溃；复盘还写明，预发布验证没有覆盖所有功能在不同控制面构建版本之间的组合，整改项之一是让测试框架验证由此前各个控制面构建版本生成的配置能否向后兼容[[12]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。这起事故的扩散与恢复过程见 [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/) 第 5.3 节。对本篇而言，它说明 $`\Delta_{\text{skew}}`$ 里要算上生成数据的控制面，而不只是读数据的服务。
+跨版本的不只是业务实例。Azure Front Door 2025-10-29 复盘指出，一组客户配置变更先后在两个不同的控制面构建版本上执行，生成了不兼容的配置元数据。这些变更本身合法，但部署到边缘节点后触发了数据面里的潜伏缺陷，导致异步处理崩溃。复盘还提到，预发布验证未覆盖不同控制面构建版本间的组合，整改项之一是让测试框架验证历史控制面版本生成的配置能否向后兼容[[12]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。这起事故的扩散与恢复见 [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/) 第 5.3 节。对本篇而言，它说明 $`\Delta_{\text{skew}}`$ 必须把生成数据的控制面算进去，而不能只看读数据的服务。
 
 ## 第 2 章 · 哪些改动会在混跑期出错：字段身份、未知字段、枚举与类定义
 
@@ -105,14 +101,14 @@ Protobuf 二进制编码里每个字段以字段号和类型开头，字段名�
 - 删除字段是安全的，但同一个字段号不能再用于新字段，做法是把它放进 `reserved` 列表。复用字段号会让线路格式的解码产生歧义，Protobuf 线路格式没有办法检测一个字段是按一种定义编码、按另一种定义解码的。
 - 改字段类型大多不安全。`int32`、`uint32`、`int64`、`uint64` 与 `bool` 之间线路兼容，但效果相当于 C++ 里的强制类型转换，64 位数按 `int32` 读会截断到 32 位；`sint32` 与 `sint64` 只彼此兼容，不与其他整数类型兼容。
 
-截断是一类不报错的损坏。`int32_truncation()` 算的例子：v2 把一个 ID 字段从 `int32` 扩成 `int64` 并写入 5,000,000,000，v1 仍按 `int32` 解码，读到的是 705,032,704，既不抛异常也不打日志。官方最佳实践把这两条写成规则：永远不要复用字段号，即使认为没人在用这个字段，因为日志里可能还有旧版本序列化的消息，另一台服务器上也可能还有旧代码；几乎不要改字段类型，它和复用字段号一样会弄乱反序列化[[14]](https://protobuf.dev/best-practices/dos-donts/)。复用的危险不限于字段号。[CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](https://zyaochen.github.io/sre-control/14-progressive-delivery-controllers/) 第 5.2 节讲的 Knight Capital 2012 事故里，新代码复用了一个曾经用来激活旧功能的标志位，漏部署的那台服务器按旧含义执行，回滚又让其余 7 台也走上旧路径。
+截断是一类不报错的损坏。`int32_truncation()` 算的例子：v2 把一个 ID 字段从 `int32` 扩成 `int64` 并写入 5,000,000,000，v1 仍按 `int32` 解码，读到的是 705,032,704，既不抛异常也不打日志。官方最佳实践把这两条写成硬规矩：永远不要复用字段号，即便你以为没人再用，因为日志里可能留有旧版本消息、别的服务器上可能还跑着旧代码；也几乎不要改字段类型，它与复用字段号一样会弄乱反序列化[[14]](https://protobuf.dev/best-practices/dos-donts/)。复用的危险不限于字段号。[CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](https://zyaochen.github.io/sre-control/14-progressive-delivery-controllers/) 第 5.2 节记录的 Knight Capital 2012 事故中，新代码复用了曾用于激活旧功能的标志位，漏部署的服务器按旧含义执行，回滚后其余 7 台也跟着走上旧路径。
 
 ### 2.2 JSON：字段名是身份，未知字段的默认策略各不相同
 
 JSON 以字段名识别字段，加字段不会撞号，兼容性取决于读方怎样处理不认识的键：
 
-- ProtoJSON：官方文档写明 ProtoJSON 格式不支持未知字段，并把字段名和枚举值名写进消息，事后很难改名；删除字段是破坏性改动，会触发解析错误；解析器默认拒收未知字段，可以提供忽略未知字段的选项[[15]](https://protobuf.dev/programming-guides/json/)。所以在 ProtoJSON 上，二进制格式里安全的「新增字段」，也要等所有读方都升级或都打开忽略未知字段之后，写方才能开始写。
-- Jackson 2.x：`DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES` 默认开启，遇到没有 setter、也没有 `@JsonAnySetter` 兜底的属性时抛 `JsonMappingException`[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)，2.19 分支源码里的声明是 `FAIL_ON_UNKNOWN_PROPERTIES(true)`[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 把它改成默认关闭，源码注释写明 3.0 起默认禁用、2.x 中默认启用；同一个文件里 `FAIL_ON_NULL_FOR_PRIMITIVES` 反过来从 2.x 的默认关闭改为 3.0 的默认开启[[17]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/DeserializationFeature.java)。Spring Framework 的 `Jackson2ObjectMapperBuilder` 创建的 `ObjectMapper` 会关闭 `FAIL_ON_UNKNOWN_PROPERTIES`[[18]](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/converter/json/Jackson2ObjectMapperBuilder.html)。同一份 Java 代码，用 `new ObjectMapper()` 还是框架注入的 mapper，混跑期的行为不同。
+- ProtoJSON：官方文档写明 ProtoJSON 不支持未知字段，并把字段名与枚举值名直接写入消息，事后很难改名。删除字段是破坏性改动，会触发解析错误；解析器默认拒收未知字段，但可配置忽略选项[[15]](https://protobuf.dev/programming-guides/json/)。因此二进制格式里安全的「新增字段」，在 ProtoJSON 上也必须等所有读方升级或开启忽略未知字段后，写方才能开始写入。
+- Jackson 2.x：`DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES` 默认开启，遇无 setter 且无 `@JsonAnySetter` 兜底的属性即抛 `JsonMappingException`[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)。2.19 分支源码声明为 `FAIL_ON_UNKNOWN_PROPERTIES(true)`[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将其改为默认关闭，同时把 `FAIL_ON_NULL_FOR_PRIMITIVES` 从默认关闭改为默认开启[[17]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/DeserializationFeature.java)。Spring Framework 的 `Jackson2ObjectMapperBuilder` 会关闭 `FAIL_ON_UNKNOWN_PROPERTIES`[[18]](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/converter/json/Jackson2ObjectMapperBuilder.html)。同一份 Java 代码，用 `new ObjectMapper()` 还是框架注入的 mapper，混跑行为截然不同。
 - Go `encoding/json`：默认解码忽略结构体里没有的键；`Decoder.DisallowUnknownFields()` 在 go1.10 加入，打开后，目标是结构体且输入里有对应不上任何导出字段的键时返回错误[[19]](https://pkg.go.dev/encoding/json)。
 
 删除字段在 Jackson 2.x 上同样有风险，方向相反：v2 删掉一个字段后，v1 写出的数据里仍带着它，v2 按默认配置读这些老数据时会把它当作未知属性抛异常（推断，依据是上面 `FAIL_ON_UNKNOWN_PROPERTIES` 的定义），新读老方向也会失败。
@@ -130,15 +126,15 @@ Avro 的做法介于两者之间：读方同时拿到写方 Schema 和读方 Sch
 
 官方最佳实践建议枚举的第一个值是 `FOO_UNSPECIFIED`：新增值时，老客户端会把该字段看作未设置，getter 返回默认值[[14]](https://protobuf.dev/best-practices/dos-donts/)。有了显式的「未指定」，老代码至少能区分「对方没填」和「对方填了一个我认识的值」。
 
-JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，关闭时未知枚举值抛异常；`READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE` 从 2.8 起提供，配合 `@JsonEnumDefaultValue` 把未知值映射到一个预先定义的值，默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 把这两项移到了 `EnumFeature`，默认仍是关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。也就是说，v2 生产者往消息里写一个新枚举值，所有用默认配置 Jackson 反序列化的 v1 消费者都会抛异常，而且每次重新拉取都抛同一个异常，这就是 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节说的反序列化永远失败的记录。Go 没有内置的枚举类型，枚举通常定义成具名的整数或字符串类型，`encoding/json` 按底层类型照常解码，值是否合法由业务代码校验。Avro 的规则是：写方的枚举符号不在读方枚举里时，读方有默认值就用默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
+JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，遇未知枚举值即抛异常。2.8 起提供 `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`，可配合 `@JsonEnumDefaultValue` 将未知值映射到预设默认值，但默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将这两项迁至 `EnumFeature`，默认仍关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。因此，v2 生产者写入新枚举值后，用默认 Jackson 配置的 v1 消费者每次拉取都会反复抛异常，演变为 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节所述的反序列化毒丸。Go 无内置枚举类型，通常定义为具名整数或字符串，`encoding/json` 按底层类型照常解码，合法性交由业务校验。Avro 规定写方枚举符号不在读方集合内时，读方有默认值则取默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
 
 ### 2.4 原生序列化：类定义就是格式
 
 Java `Serializable` 与 Python pickle 不分离 Schema 和代码，类的结构本身就是格式，混跑期的风险最高。
 
-Java 用 `serialVersionUID` 校验收发两端加载的类是否兼容，接收方加载的类的 `serialVersionUID` 与发送方不同时，反序列化抛 `InvalidClassException`。不显式声明时，JVM 按类的各个细节计算默认值，这个计算对类的细节高度敏感，可能随编译器实现而变，Javadoc 因此强烈建议所有可序列化类显式声明它[[23]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html)。显式声明之后，兼容规则由序列化规范第 5 章决定：删除字段时，旧版本的类读新数据，该字段被设为默认值，这可能破坏旧版本类的不变量；改变基本类型字段的声明类型时，旧版本的类读取该字段会失败，因为流里的数据类型与字段类型不符[[24]](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/version.html)。
+Java 用 `serialVersionUID` 校验收发两端加载的类是否兼容，两端不一致时反序列化抛 `InvalidClassException`。不显式声明时，JVM 按类细节计算默认值，结果对类改动高度敏感且可能随编译器实现变化，因此 Javadoc 强烈建议显式声明[[23]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html)。显式声明后，兼容规则由序列化规范第 5 章决定：删字段时旧类读新数据会得到默认值，可能破坏旧类不变量；改基本类型字段声明类型时，因流中类型与字段类型不符，旧类读取直接失败[[24]](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/version.html)。
 
-pickle 按完整限定名记录类，类的代码和数据都不进 pickle，所以反序列化端要能导入同一个模块，并且该模块里要有同名的类，否则抛异常[[25]](https://docs.python.org/3/library/pickle.html)。把一个类从 `models.py` 挪到 `models/user.py` 这样的重构，在单个进程里完全正常，混跑期 v1 读 v2 写进缓存的对象时就找不到类。协议版本也会变：pickle 文档写明，协议版本越高，读取它所需的 Python 版本越新；协议 4 是 Python 3.8 到 3.13 的默认协议，协议 5 在 3.8 加入、从 3.14 起成为默认协议[[25]](https://docs.python.org/3/library/pickle.html)。只升级解释器、业务代码一行不改，写出的字节也变了。
+pickle 按完整限定名记录类，类代码与数据都不进 pickle。反序列化端必须能导入同一模块且找到同名类，否则抛异常[[25]](https://docs.python.org/3/library/pickle.html)。把一个类从 `models.py` 移到 `models/user.py` 在单进程中一切正常，混跑期 v1 读 v2 缓存对象时就会找不到类。协议版本也会变：pickle 文档注明协议版本越高，所需 Python 版本越新。协议 4 是 Python 3.8 至 3.13 默认协议，协议 5 于 3.8 引入并在 3.14 成为默认协议[[25]](https://docs.python.org/3/library/pickle.html)。哪怕业务代码一行未动，仅升级解释器也会改变写出的字节。
 
 ## 第 3 章 · 混跑期的反序列化失败会耗掉多少错误预算
 
@@ -164,7 +160,7 @@ $$E = R \cdot \int f\big(p(t)\big)\,dt$$
 
 - 情形 A，20 分钟正常发布：20 分钟共 2,400,000 次请求，乘以平均失败率 16.5%，累计 396,000 次错误，占月度预算的 7.6%。
 - 情形 B，在 50% 处暂停 1 小时观察：渐进发布控制器常在中途停下看指标，停在 $`p = 0.5`$ 恰好是失败率最高的位置，1 小时内 $`0.25 \times 2000 \times 3600`$ = 1,800,000 次错误，占 34.7%。观察期越长，消耗越多。
-- 情形 C，全量发布后发现别的问题而回滚：所有读方变回 v1，缓存里此时 100% 是 v2 格式；若 v1 把解码失败当作错误返回，不重新回源写入，v2 条目只能等 TTL 过期，按 TTL 60 分钟（示意）、条目均匀过期，v2 占比从 1 线性降到 0，平均 0.5，1 小时内 3,600,000 次错误，占 69.4%，是情形 A 的 9.1 倍。
+- 情形 C，全量发布后发现别的问题而回滚：所有读方变回 v1，缓存里此时 100% 是 v2 格式。若 v1 将解码失败直接返回错误而不回源覆写，v2 条目只能等 TTL 过期。按 60 分钟 TTL（示意）均匀过期算，v2 占比从 1 线性降到 0、均值 0.5，1 小时内产生 3,600,000 次错误，占月度预算 69.4%，是情形 A 的 9.1 倍。
 - 情形 D，与 A 相同的发布，但 v1 把解不开的缓存条目当作未命中：错误数为 0，代价是同样数量的请求改为回源，20 分钟多出 396,000 次源站读，平均 330 次/s，峰值在 $`p = 0.5`$ 时为 500 次/s。
 
 ![回滚耗掉的错误预算是发布期的 9.1 倍](assets/16-schema-api-version-compatibility/fig-05.svg)
@@ -175,11 +171,11 @@ $$E = R \cdot \int f\big(p(t)\big)\,dt$$
 
 情形 A 里还有一个容易被忽视的细节：报错的是 v1 实例，v2 实例一个错也没有。按 `canary_attribution()` 的示意，金丝雀阶段 v2 占 5% 时，v1 实例的错误率是 5.0%（它们读到 v2 条目的概率），v2 实例是 0.0%，全站是 4.75%。
 
-渐进发布控制器通常比较金丝雀（v2）与基线（v1）的错误率，金丝雀不比基线差就继续推进。在这个场景里，基线比金丝雀差，比较的结论是「新版本更健康」（推断，依据是上述错误归属；具体判据取决于控制器的分析模板，见 [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](https://zyaochen.github.io/sre-control/14-progressive-delivery-controllers/)）。混跑期的兼容故障适合用全站错误率和按「写方版本 × 读方版本」拆分的错误率判断，而不是只比较两个版本各自的错误率。
+渐进发布控制器通常比较金丝雀（v2）与基线（v1）的错误率，金丝雀不比基线差就继续推进。在这个场景里，基线反而比金丝雀差，比较结论会误判为「新版本更健康」。这一推断基于上述错误归属，具体判据取决于控制器分析模板，详见 [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](https://zyaochen.github.io/sre-control/14-progressive-delivery-controllers/)。混跑期的兼容故障应看全站错误率与「写方版本 × 读方版本」拆分指标，而不应只对比两个版本各自错误率。
 
 ### 3.4 换成未命中之后：把错误变成负载
 
-情形 D 是缓存场景里最便宜的护栏：读方解码失败时，记一个计数器，删掉或忽略这个条目，按未命中回源。它把错误变成源站负载，峰值 500 次/s 的额外读取需要源站有余量；如果源站本身容量紧张，额外回源会把一个兼容问题变成过载问题，缓存击穿与回源保护见 [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约护栏](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)。
+情形 D 是缓存场景里成本最低的兜底手段：读方解码失败时记录计数器，删除或忽略该条目，按未命中回源。这把错误转为源站负载，峰值 500 次/s 的额外读需要源站有余量。若源站容量紧张，回源会把兼容问题演变为过载，缓存击穿与回源保护见 [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约护栏](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)。
 
 更省事的做法是让格式进入缓存键：键里带上格式版本号，v1 和 v2 各读各写，互不干扰，代价是发布期间缓存命中率下降、内存占用暂时翻倍。Wikimedia 的复盘提到，DiscussionTools 此前把自己写入的内容放在一个单独键的 ParserCache 里，在一次发布里改变键就能保证新旧内容不混在一起，这是一种最基本的版本化；后来为了运维需要合并了缓存，同样的回滚风险随之出现[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 
@@ -187,11 +183,11 @@ $$E = R \cdot \int f\big(p(t)\big)\,dt$$
 
 ## 第 4 章 · 扩展—迁移—收缩：把一次不兼容的改动拆成三次兼容的发布
 
-一个改动不兼容时，通常不必让它变兼容，而是把它拆开。Martin Fowler 网站上 Danilo Sato 2014 年的文章把这种做法称为 Parallel Change，也叫 expand and contract：把对接口的不兼容改动拆成扩展、迁移、收缩三个阶段，扩展阶段让接口同时支持新旧两种形式，迁移阶段逐个把使用方切到新形式，所有使用方迁移完之后收缩，删掉旧形式[[7]](https://martinfowler.com/bliki/ParallelChange.html)。
+一个改动不兼容时，通常不必让它变兼容，而是把它拆开。Martin Fowler 网站上 Danilo Sato 2014 年的文章把这种做法称为 Parallel Change，也叫 expand and contract。它把接口的不兼容改动拆成扩展、迁移、收缩三阶段：扩展阶段同时支持新旧两种形式，迁移阶段逐个切走使用方，全部迁完后收缩并删除旧形式[[7]](https://martinfowler.com/bliki/ParallelChange.html)。
 
 ### 4.1 三个阶段各做什么，为什么不能合并
 
-GitLab 的开发文档把这个模式作为零停机升级的规则：每个破坏性改动都拆成扩展、迁移、收缩三个阶段，三个阶段放在不同的里程碑[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。它给的 Sidekiq 例子说明了为什么不能合并前两步：给后台任务加一个参数时，扩展阶段让 worker 接受带默认值的新参数，迁移阶段让所有调用方传入新参数，收缩阶段去掉默认值；把扩展和迁移放进同一个里程碑看起来没问题，但如果 Puma（Web 进程）先于 Sidekiq 重启，Puma 入队的任务带着旧 Sidekiq 处理不了的额外参数，就会造成故障[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。这正是 1.2 节的 $`\Delta_{\text{skew}}`$：写方先升级、读方后升级，中间的窗口里新数据只有老读方。
+GitLab 开发文档把这一模式定为零停机升级规则：每个破坏性改动都拆为扩展、迁移、收缩三个阶段，落在不同里程碑中[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。文档里的 Sidekiq 例子解释了前两步为何不能合并：给后台任务新增参数时，扩展阶段让 worker 接收带默认值的新参数，迁移阶段让调用方传入新参数，收缩阶段再删默认值。若把扩展和迁移塞进同一里程碑，一旦 Puma（Web 进程）早于 Sidekiq 重启，入队任务带上旧 Sidekiq 无法识别的新参数就会直接报错[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。这正是 1.2 节的 $`\Delta_{\text{skew}}`$：写方先升、读方后升，窗口期里新数据只面对老读方。
 
 套到数据格式上，三个阶段是：
 
@@ -199,9 +195,9 @@ GitLab 的开发文档把这个模式作为零停机升级的规则：每个破�
 2. 迁移：所有读方都已具备新格式的解析能力后，打开开关，让写方开始写新格式，可以按比例分几步打开；需要时回填存量数据。
 3. 收缩：旧格式的数据全部消失后，发布删除旧格式读写路径的版本。
 
-Rails 的升级指南对缓存格式给出了同样的两步做法。Rails 7.0 引入更快、更紧凑的缓存序列化格式，Rails 6.1 读不了它，所以要先以 `cache_format_version = 6.1` 发布 Rails 7.0 升级，等所有 Rails 进程都更新完再改成 7.0；Rails 7.0 能读两种格式，升级期间缓存不会失效。7.1 格式同理：要做滚动发布，第一次发布保持缓存格式不变，下一次发布再启用 7.1 格式[[26]](https://guides.rubyonrails.org/upgrading_ruby_on_rails.html)。
+Rails 的升级指南对缓存格式给出了同样的两步做法。Rails 7.0 引入更紧凑的缓存序列化格式，Rails 6.1 无法读取，因此须先以 `cache_format_version = 6.1` 发布 7.0 升级，等全部进程更新完再切到 7.0。Rails 7.0 能读两种格式，升级期缓存不会失效；7.1 格式同理，滚动发布时首轮保持旧格式，下一轮再启用 7.1[[26]](https://guides.rubyonrails.org/upgrading_ruby_on_rails.html)。
 
-### 4.2 时间与回滚窗口矩阵
+### 4.2 时间与回滚窗口对照表
 
 三个阶段的日历时间由最慢的数据介质决定。`expand_contract_matrix()` 的示意参数是：每次发布 20 分钟，扩展后观察 24 小时，迁移开关分 4 步、每步 30 分钟，缓存 TTL 60 分钟，消息保留期取 Kafka 默认的 168 小时[[11]](https://kafka.apache.org/44/configuration/broker-configs/)。
 
@@ -241,7 +237,7 @@ Wikimedia 2021-11 复盘的整改项写的就是第一步：给 ParserCache 内�
 
 ### 4.4 CI 门禁与混跑测试
 
-Protobuf 侧可以在 CI 里用 Buf 对比当前分支与主干的 Schema。Buf 的破坏性变更规则分四类，从严到松依次是 FILE、PACKAGE、WIRE_JSON、WIRE，FILE 是默认值；WIRE_JSON 检测会破坏二进制线路编码或 JSON 编码的改动，文档称 JSON 在各种传输中都很常见，所以把它作为推荐的最低级别[[28]](https://buf.build/docs/breaking/rules/)。与本篇相关的规则包括 `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`（删除字段时要保留字段号）、`FIELD_SAME_TYPE` 与 `FIELD_WIRE_COMPATIBLE_TYPE`[[28]](https://buf.build/docs/breaking/rules/)。`--against` 参数接受 Git 输入，可以指定分支、标签等引用[[29]](https://buf.build/docs/breaking/quickstart/)：
+Protobuf 侧可以在 CI 里用 Buf 对比当前分支与主干的 Schema。Buf 破坏性变更规则从严到松分为 FILE、PACKAGE、WIRE_JSON、WIRE 四类，默认为 FILE。WIRE_JSON 检测破坏二进制线路编码或 JSON 编码的改动，文档将其列为推荐最低级别[[28]](https://buf.build/docs/breaking/rules/)。相关规则包括 `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`（删字段须保留字段号）、`FIELD_SAME_TYPE` 与 `FIELD_WIRE_COMPATIBLE_TYPE`[[28]](https://buf.build/docs/breaking/rules/)。`--against` 参数接受 Git 输入，可指定分支或标签[[29]](https://buf.build/docs/breaking/quickstart/)：
 
 ```bash
 # compare the working tree with the main branch; non-zero exit on breaking changes
@@ -264,24 +260,24 @@ GitLab 基础设施团队的生产事故单标题是「2020-07-21: Pipelines usi
 RuntimeError: PartialBuild: If you want to enable parallel builds, please use exactly 9 parallel jobs. (CI_NODE_TOTAL='{:number=>9, :total=>9}')
 ```
 
-GitLab 的多版本兼容文档复述了经过[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)：用户推送提交后，已经是新代码的 Sidekiq 创建流水线和构建，新代码里 `build.options[:parallel]` 是一个 Hash；Runner 向一个仍运行旧版本的 API 节点请求作业，旧代码没有处理这种结构的逻辑，返回 `CI_NODE_TOTAL` 时发出的是序列化的 Hash `{:number=>9, :total=>9}`，而不是整数 9。
+GitLab 多版本兼容文档复述了经过[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)：用户推送提交后，已升级的 Sidekiq 创建流水线和构建，新代码里 `build.options[:parallel]` 是一个 Hash。随后 Runner 向仍运行旧版本的 API 节点请求作业，旧代码没有处理该结构的逻辑，返回 `CI_NODE_TOTAL` 时发出了序列化的 Hash `{:number=>9, :total=>9}` 而非整数 9。
 
 ![新 Sidekiq 写、旧 API 读，CI 变量变成了 Hash](assets/16-schema-api-version-compatibility/fig-09.svg)
 
-时间线（UTC）按事故单原文[[3]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)：19:14 宣布事故，19:19 定位到有问题的合并请求，19:29 关闭特性开关，问题看起来解除。文档补充了窗口的来历：所有节点同时开始更新，API 54 分钟、Sidekiq 21 分钟、K8S 8 分钟完成，由于 K8S 上也运行 Sidekiq Pod，窗口最长 46 分钟、最短 33 分钟；文档的结论是，如果有一个在部署完成之后才打开的特性开关，这次故障不会发生[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
+时间线（UTC）按事故单原文[[3]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)：19:14 宣布事故，19:19 定位到有问题的合并请求，19:29 关闭特性开关，问题缓解。文档补充了窗口来历：所有节点同时更新，API 54 分钟、Sidekiq 21 分钟、K8S 8 分钟完成；因 K8S 也运行 Sidekiq Pod，窗口最长 46 分钟、最短 33 分钟。文档结论是，如果配有部署完成后才开启的特性开关，这次故障就不会发生[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
 
 对照本篇的机制：
 
 - 这是一次数据库里的跨版本交互，写方是新 Sidekiq，读方是旧 API。新代码改变了 `options[:parallel]` 的结构，这在单个版本内部是一致的。
 - 窗口由 $`\Delta_{\text{skew}}`$ 决定，与单组节点的发布时长无关，33 到 46 分钟都长于 Sidekiq 自身 21 分钟的发布时间。
 - 止血手段是特性开关，它就是 4.1 节的迁移开关：新代码先上线、新结构的写入后打开，扩展与迁移分开。
-- 同一篇文档还列了几起同类问题：改变一个 GraphQL 字段的数据类型后，新服务器上打开的页面把请求发到旧服务器，类型不匹配让侧边栏无法加载；提升 Markdown 缓存版本后，不同版本的用户会在后台把同一份缓存刷新成另一个版本，编辑时生成的 HTML 不正确[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
+- 同一篇文档还列了几起同类问题：改变 GraphQL 字段类型后，新页面把请求发到旧服务器，类型不匹配导致侧边栏无法加载；提升 Markdown 缓存版本后，不同版本用户在后台把同一份缓存来回覆写，导致编辑生成的 HTML 异常[[1]](https://docs.gitlab.com/development/multi_version_compatibility/)。
 
 ### 5.2 【公开事故】Wikimedia 2021-11-05：回滚版本读不懂新版本写进解析缓存的目录标记
 
-Wikimedia 的事故报告记录了一次 MediaWiki 版本列车（train）的问题[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。一个修改页面目录（Table of Contents）生成方式的补丁随 1.38.0-wmf.7 上线后，在启用多种语言变体的 wiki 上（中文维基百科等），目录没有按读者选择的语言变体转换。11 月 5 日 20:17 UTC，列车在全部三组 wiki 上回滚到 1.38.0-wmf.6，问题随之扩大：任何被新版本写入解析缓存的页面在回滚后完全没有目录，至少要等到页面被手动清除缓存，原因是回滚版本的 MediaWiki 不知道怎样处理新版本留在 ParserCache 内容里的目录标记。
+Wikimedia 事故报告记录了一次 MediaWiki 版本列车（train）故障[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。一个修改页面目录（Table of Contents）生成方式的补丁随 1.38.0-wmf.7 上线后，在多语言变体 wiki（如中文维基百科）上，目录未按读者所选语言变体转换。11 月 5 日 20:17 UTC，列车在三组 wiki 上全部回滚到 1.38.0-wmf.6，问题反而扩大：被新版本写入解析缓存的页面回滚后完全失去目录，直到手动清缓存，因为旧版 MediaWiki 读不懂留在 ParserCache 里的目录标记。
 
-报告记载的处置：22:19 到 22:32 UTC 列车重新前滚到 wmf.7，报告称之为两害相权取其轻；11 月 6 日 01:43 UTC 部署修复补丁，解决了语言变体问题。11 月 5 日 20:17 到 22:32 UTC 之间，所有 wiki 项目的目录都消失了，例外是 11 月 3 日以来一直留在 ParserCache 里、没被编辑或清除过的页面。中文维基百科等 Wikipedia 项目的目录变体显示错误从 11 月 4 日 19:29 UTC 持续到 11 月 6 日 01:43 UTC。检测方面，问题首先由中文维基百科的用户发现，没有自动监控；回滚导致的目录消失同样没有被任何监控发现[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
+报告记载的处置：22:19 到 22:32 UTC 列车重新前滚到 wmf.7（两害相权取其轻），11 月 6 日 01:43 UTC 上线修复补丁解决语言变体问题。11 月 5 日 20:17 至 22:32 UTC 间，除 11 月 3 日以来未编辑过缓存的页面外，所有 wiki 项目目录均消失。中文维基百科等项目的目录变体错误从 11 月 4 日 19:29 UTC 持续到 11 月 6 日 01:43 UTC。检测上，问题先由中文维基百科用户发现，回滚引发的目录消失同样没有任何监控告警[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 
 报告的分析与本篇机制直接对应：
 
@@ -308,7 +304,7 @@ Wikimedia 的事故报告记录了一次 MediaWiki 版本列车（train）的问
 
 一个订单服务把状态变更写进消息主题，下游有 6 个消费服务，都用 Jackson 2.x 默认配置把 JSON 反序列化成带 `OrderStatus` 枚举字段的对象。v2 在 `OrderStatus` 里加了 `PARTIALLY_REFUNDED`，生产者按 1.3 节的节奏滚动发布，消费者没有任何改动。
 
-- 发布开始后，第一条带 `PARTIALLY_REFUNDED` 的消息到达。消费者在反序列化时抛异常（未知枚举值，`READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)）。按 RT-13 第 3.2 节的机制，如果反序列化发生在框架的 poll 循环里，每次重新拉取都抛同一个异常，该分区的位点不再前进。
+- 发布开始后，第一条带 `PARTIALLY_REFUNDED` 的消息到达。由于 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)，消费者反序列化未知枚举值时直接抛异常。按 RT-13 第 3.2 节机制，若反序列化在框架 poll 循环内执行，每次重拉都抛同一异常，该分区位点不再前进。
 - 生产者的错误率为 0，发布看板上 v2 一切正常；告警来自下游的消费积压，往往在发布完成之后才触发。
 - 生产者回滚无济于事：已经写进主题的那条消息还在，消费者依然卡在它上面。止血要在消费端做：跳过或隔离这条消息（死信队列），或者紧急发布一个打开 `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE` 并加上 `@JsonEnumDefaultValue UNKNOWN` 的消费者版本。
 
@@ -316,18 +312,18 @@ Wikimedia 的事故报告记录了一次 MediaWiki 版本列车（train）的问
 
 ## 第 6 章 · Runbook：发布前、混跑中与回滚前的兼容性检查
 
-- [ ] **算兼容窗口**：`kubectl rollout status deploy/<name>` 记录每个工作负载的发布时长，再列出同一次发布涉及的所有节点组；按 $`W_{\text{compat}} = T_{\text{rollout}} + \Delta_{\text{skew}} + T_{\text{data}}`$ 用 `python3 calc/16.py` 估算；窗口长于 30 分钟（示意阈值）时，把格式变更改为由特性开关在全部发布完成后打开。
-- [ ] **列出所有读方及其解码配置**：对改动涉及的消息、缓存对象和接口，列出每个读方服务、语言、解码库版本和未知字段 / 未知枚举策略（Jackson 的 `FAIL_ON_UNKNOWN_PROPERTIES`、`READ_UNKNOWN_ENUM_VALUES_*`，Go 的 `DisallowUnknownFields`）；有任何一个读方对未知字段或未知枚举值抛异常 → 先发读方。
+- [ ] **算兼容窗口**：用 `kubectl rollout status deploy/<name>` 记录各工作负载发布时长，并列出本次涉及的全部节点组。按 $`W_{\text{compat}} = T_{\text{rollout}} + \Delta_{\text{skew}} + T_{\text{data}}`$ 用 `python3 calc/16.py` 估算，窗口超 30 分钟（示意阈值）时，把格式变更改为特性开关控制并在全量后再开。
+- [ ] **列出所有读方及其解码配置**：针对涉及的消息、缓存与接口，逐一列出读方服务、语言、解码库版本及未知字段/枚举策略，包括 Jackson `FAIL_ON_UNKNOWN_PROPERTIES`、`READ_UNKNOWN_ENUM_VALUES_*` 与 Go `DisallowUnknownFields`。只要存在任一读方对未知字段或枚举抛异常 → 先发读方。
 - [ ] **Protobuf 静态检查**：`buf breaking --against '.git#branch=main'`；退出码非 0 → 阻断合并；类别至少设为 WIRE_JSON（Buf 文档推荐的最低级别），删除的字段号要放进 `reserved`。
-- [ ] **Schema Registry 预检**：`curl -s -m 20 -X POST -H 'Content-Type: application/vnd.schemaregistry.v1+json' --data @schema.json "$SR/compatibility/subjects/<subject>/versions/latest?verbose=true"`；`is_compatible` 为 false → 不注册，按返回的原因修改；兼容模式为 BACKWARD 时确认消费者已先升级。
+- [ ] **Schema Registry 预检**：用 `curl -s -m 20 -X POST -H 'Content-Type: application/vnd.schemaregistry.v1+json' --data @schema.json` 提交。目标路径为 `$SR/compatibility/subjects/<subject>/versions/latest?verbose=true`；若 `is_compatible` 为 false → 拒绝注册并按原因修改，BACKWARD 模式下确认消费者已先升级。
 - [ ] **混跑样本测试**：CI 里用 v2 读路径解析 v1 黄金样本、用 v1 读路径解析 v2 黄金样本，两个方向都跑；任一方向失败 → 按扩展—迁移—收缩拆分改动，不要放进同一次发布。
 - [ ] **类型与字段号审查**：diff 中出现字段号复用、整数宽度变化（`int32` ↔ `int64`）、`sint` 与 `int` 互换 → 视为不兼容；64 位值经 `int32` 读会截断（5,000,000,000 读成 705,032,704），不会报错，只能靠审查发现。
-- [ ] **原生序列化排查**：`grep -rn 'implements Serializable' src/ | xargs grep -L serialVersionUID` 列出没有显式声明 UID 的类；Python 侧检查进缓存或队列的对象是否用 pickle、是否显式指定 `protocol`；有改动的类出现在跨进程数据里 → 换成带 Schema 的格式，或先发能读两种结构的版本。
-- [ ] **框架与解释器升级的默认值差异**：对照升级说明列出序列化相关默认值（Rails `cache_format_version`、pickle 默认协议、Jackson 3.0 的 `FAIL_ON_UNKNOWN_PROPERTIES` 与 `FAIL_ON_NULL_FOR_PRIMITIVES`）；有变化 → 第一次发布锁住旧值，全部实例升级后再切换。
-- [ ] **按版本对拆分错误率**：发布期间看板按「读方版本 × 写方版本」拆分反序列化错误；若无法拆分，至少按实例版本拆分；v1 实例错误率随 v2 占比上升（金丝雀 5% 时约 5.0%）而 v2 为 0 → 判为老读新失败，暂停或回退前先看 3.2 节的回滚代价。
+- [ ] **原生序列化排查**：用 `grep -rn 'implements Serializable' src/ | xargs grep -L serialVersionUID` 查出缺显式 UID 的类；Python 侧检查进缓存或队列的对象是否用 pickle 及是否指定 `protocol`。跨进程数据中的类有改动时 → 改用带 Schema 的格式，或先发双读版本。
+- [ ] **框架与解释器升级的默认值差异**：对照升级说明核对序列化默认值，重点查 Rails `cache_format_version`、pickle 默认协议以及 Jackson 3.0 的 `FAIL_ON_UNKNOWN_PROPERTIES` 与 `FAIL_ON_NULL_FOR_PRIMITIVES`。默认值有变时 → 首轮发布锁住旧值，全量升级后再切换。
+- [ ] **按版本对拆分错误率**：发布看板按「读方版本 × 写方版本」拆分反序列化错误，至少按实例版本拆分。若 v1 错误率随 v2 占比上升（金丝雀 5% 时约 5.0%）而 v2 为 0 → 判为老读新失败，暂停或回退前先评估 3.2 节的回滚代价。
 - [ ] **暂停的代价**：发布在中途暂停观察时，按 $`p(1-p)`$ 估算失败率，在 $`p = 0.5`$ 暂停 1 小时（示意 2000 req/s）消耗 34.7% 月度预算；兼容故障已确认时不要停在 50% 观察，向前完成或按下一条判断回滚。
-- [ ] **回滚前检查前向兼容**：回滚前确认 v1 能否读 v2 已写出的缓存、消息和行；不能且 v1 把解码失败当错误时，回滚 1 小时（TTL 60 分钟示意）消耗 69.4% 月度预算 → 优先前滚修复、关特性开关，或先清除 / 换键 v2 写出的缓存条目再回滚。
-- [ ] **收缩前确认旧数据已消失**：`kafka-consumer-groups.sh --bootstrap-server <broker> --describe --all-groups` 确认所有消费组位点越过迁移开始时的位点，并核对主题保留期（Kafka 默认 168 小时）与缓存 TTL；任一消费组仍可能读到旧格式 → 推迟收缩。
+- [ ] **回滚前检查前向兼容**：回滚前确认 v1 能否读 v2 已写出的缓存、消息与表行。若不能且 v1 把解码失败当错误，回滚 1 小时（示意 TTL 60 分钟）将耗掉 69.4% 月度预算 → 优先前滚修复、关特性开关，或先清除/换键 v2 缓存条目再回滚。
+- [ ] **收缩前确认旧数据已消失**：运行 `kafka-consumer-groups.sh --bootstrap-server <broker> --describe --all-groups`，确认全部消费组位点已越过迁移起始位点，并核对主题保留期（Kafka 默认 168 小时）与缓存 TTL。若任一消费组仍可能读到旧格式 → 推迟收缩。
 
 ## 延伸阅读
 

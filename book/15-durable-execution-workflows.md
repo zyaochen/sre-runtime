@@ -1,22 +1,18 @@
 # RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进
 
-> **一句话**：持久执行引擎把工作流的每一步写成一条只追加的事件历史，Worker 崩溃或换机后靠重跑工作流代码恢复状态。它在线上的三类故障都出在「代码重放出的命令」与「历史里的事件」的比对上：代码改了调度顺序，或用了系统时间、随机数、map 遍历，重放对不上，执行卡在原地反复重试；长循环不做 Continue-As-New，历史在 51,200 条事件或 50 MiB 处被服务端终止；粘性缓存未命中时每个工作流任务都从第 1 条事件重放，Worker CPU 随历史长度上涨。对应的做法是用补丁或 Worker Versioning 发版、按服务端的续新建议切分历史、按缓存命中率和历史长度给 Worker 定规格。
->
-> 🎯 **这篇文档解决什么问题**：① 发布新版本 Worker 后，几千个运行中的工作流同时报 `[TMPRL1100] nondeterministic workflow`，新启动的却全部正常；② 一个每 5 分钟轮询一次的工作流跑到第 16 天被服务端终止，事件历史最后一条写着 `Workflow history count exceeds limit.`；③ 滚动重启 Worker 之后 CPU 涨了十几倍，`temporal_sticky_cache_miss` 一起上涨；④ 改一行工作流代码要不要加 `GetVersion`，旧分支什么时候能删，Pinned 和 Auto-Upgrade 怎么选。
->
-> 使用方式：第 1 章讲长流程为什么要把进度落在事件历史里，并算无状态重试与持久检查点的差距；第 2 章讲确定性破坏的来源、爆炸半径和 CI 里的拦截；第 3 章算历史增长、Continue-As-New 的切分和重放代价；第 4 章讲补丁、Worker Versioning 与 Worker 的缓存规格；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 持久执行引擎把工作流的每一步记录为只追加的事件历史，Worker 崩溃或换机后通过重放代码恢复状态。线上的三类故障都源于代码重放与事件历史的比对偏差、长循环未做 Continue-As-New 撞上 51,200 条/50 MiB 上限，以及粘性缓存未命中引发的全量重放 CPU 飙升；对应做法是借助补丁或 Worker Versioning 发版、按服务端建议切分历史，并按命中率与历史长度规划 Worker 规格。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **事件历史有硬上限，到了就终止**：Temporal 服务端默认在 10,240 条事件时告警，超过 51,200 条或 50 MiB 时终止执行[[1]](https://docs.temporal.io/workflow-execution/event)[[2]](https://github.com/temporalio/temporal/blob/main/common/dynamicconfig/constants.go)；AWS Step Functions 标准工作流的上限是 25,000 条，到了执行直接失败[[3]](https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html)。每 5 分钟轮询一次、每步 11 条事件（实测），第 4,655 步、第 16.16 天撞上 51,200 条；实测一个不带定时器的活动循环在第 51,201 条事件处被服务端终止，原因是 `Workflow history count exceeds limit.`（`python3 calc/15.py`）。
-- **每 1,000 步续新一次仍然越过告警线**：带定时器的轮询每 1,000 步做一次 Continue-As-New，每个 run 有 11,005 条事件，超过 10,240；要压在服务端 4,096 条的续新建议线以下，每个 run 至多 371 步，更稳的做法是读 SDK 暴露的续新建议[[2]](https://github.com/temporalio/temporal/blob/main/common/dynamicconfig/constants.go)[[4]](https://docs.temporal.io/workflow-execution/continue-as-new)。
+- **事件历史有硬上限，到了就终止**：Temporal 服务端默认在 10,240 条事件时告警，超过 51,200 条或 50 MiB 时终止执行[[1]](https://docs.temporal.io/workflow-execution/event)[[2]](https://github.com/temporalio/temporal/blob/main/common/dynamicconfig/constants.go)。AWS Step Functions 标准工作流的上限是 25,000 条，超限即直接失败[[3]](https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html)。每 5 分钟轮询一次、每步 11 条事件（实测），第 4,655 步（第 16.16 天）会撞上 51,200 条。实测无定时器的活动循环在第 51,201 条事件处被服务端终止，原因为 `Workflow history count exceeds limit.`（`python3 calc/15.py`）。
+- **每 1,000 步续新一次仍然越过告警线**：带定时器的轮询每 1,000 步做一次 Continue-As-New，每个 run 有 11,005 条事件，超过 10,240。要压在服务端 4,096 条续新建议线以下，每个 run 至多 371 步；更稳妥的做法是直接读取 SDK 暴露的续新建议[[2]](https://github.com/temporalio/temporal/blob/main/common/dynamicconfig/constants.go)[[4]](https://docs.temporal.io/workflow-execution/continue-as-new)。
 - **重放代价随历史长度超线性上涨**：实测重放 6,005 条事件用 14.7 ms，48,005 条用 236.7 ms，事件多 8 倍、时间多 16.1 倍；解码后的历史在 Go 堆里约 792 B/条，是序列化体积的 6.7 倍。关掉粘性缓存后，同一个 1,000 步工作流的 Worker CPU 从 1.88 s 涨到 25.10 s，多 13.4 倍。
-- **一次 map 遍历让 200 次重放失败 176 次**：Go 规范不保证 map 的遍历顺序[[5]](https://go.dev/ref/spec)，Temporal Go SDK 文档把「用 range 遍历 map」列为工作流代码的禁忌[[6]](https://github.com/temporalio/sdk-go/blob/main/workflow/doc.go)，Azure Durable Functions 的 Go 文档也写了同一条[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。Go SDK 默认的 BlockWorkflow 策略下，非确定性错误不会让执行失败，服务端会一直重试工作流任务，直到代码修好或工作流超时[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)。
-- **代码演进有两条路**：补丁（Go 的 `GetVersion`）在同一份代码里保留新旧分支，旧执行全部离开保留期后才能删旧分支[[9]](https://docs.temporal.io/develop/go/versioning)；Worker Versioning 让 Pinned 工作流整个生命周期都留在同一个 Worker 部署版本上，代价是旧版本 Worker 要一直留到它排空[[10]](https://docs.temporal.io/worker-versioning)。
+- **一次 map 遍历让 200 次重放失败 176 次**：Go 规范不保证 map 的遍历顺序[[5]](https://go.dev/ref/spec)。Temporal Go SDK 文档把「用 range 遍历 map」列为工作流代码禁忌[[6]](https://github.com/temporalio/sdk-go/blob/main/workflow/doc.go)，Azure Durable Functions Go 文档也写有同一条[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。Go SDK 默认的 BlockWorkflow 策略下，非确定性错误不会让执行失败，服务端会一直重试工作流任务，直到代码修好或工作流超时[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)。
+- **代码演进有两条路**：补丁（Go 的 `GetVersion`）在同一份代码里保留新旧分支，须等旧执行全部离开保留期后再删旧分支[[9]](https://docs.temporal.io/develop/go/versioning)。Worker Versioning 让 Pinned 工作流整个生命周期都留在同一 Worker 部署版本上，代价是旧版本 Worker 必须留到排空[[10]](https://docs.temporal.io/worker-versioning)。
 
-本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关心至少一次投递怎样不变成重复的副作用，典型量是幂等键、租约超时、DLQ 积压、排空窗口和 Replay 确定性。上一篇 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲单个任务的租约和幂等键，本篇讲由几十上百个任务串成、要跑几小时到几十天的流程：进度怎样落在事件历史里，代码怎样在历史上重放，以及重放带来的确定性、历史长度和发版问题。Saga 补偿与跨服务事务见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)；Agent 场景的步数与 token 预算、工具调用循环属于系列规划中的姊妹书范围，本篇只写通用的持久执行引擎。
+本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，核心度量包括幂等键、租约超时、DLQ 积压、排空窗口和 Replay 确定性。上一篇 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲单个任务的租约与幂等键。本篇转向由几十上百个任务串成、运行数小时到数十天的长流程，拆解事件历史、重放确定性、历史膨胀和发版问题。Saga 补偿与跨服务事务见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)；Agent 场景的步数、token 预算与工具调用循环属于姊妹书范围，本篇只讨论通用持久执行引擎。
 
-文中的例子以 Temporal 为主，因为它的上限、默认值和指标都能在源码里逐个核对；Cadence、Azure Durable Functions、Restate 和 AWS Step Functions 用同一套机制，差别在上限的数值。实测环境在这里写一次：Apple M4 Pro、macOS 15（Darwin 24.6.0）、Go 1.26.1、Temporal Go SDK v1.53.0、Temporal CLI 1.10.2 内置的开发服务器（Server 1.32.3，内存 SQLite），单个 Worker 进程。复测入口是 `python3 calc/15.py --measure`，它会生成 Go 测试程序并对着本地开发服务器重跑全部测量，结果随机器不同会有出入。
+文中的例子以 Temporal 为主，因为它的上限、默认值和指标都能在源码里逐个核对；Cadence、Azure Durable Functions、Restate 和 AWS Step Functions 用同一套机制，差别在上限的数值。实测环境统一如下：Apple M4 Pro、macOS 15（Darwin 24.6.0）、Go 1.26.1、Temporal Go SDK v1.53.0、Temporal CLI 1.10.2 内置开发服务器（Server 1.32.3，内存 SQLite），单 Worker 进程。复测入口是 `python3 calc/15.py --measure`，它会生成 Go 测试程序并对着本地开发服务器重跑全部测量，具体数值随机器不同会有出入。
 
 下图把三类故障画在同一条处理链路上：Worker 拿到一个工作流任务，缓存命中时只处理新事件，未命中时从第 1 条事件重放，两条路都要让代码产出的命令和历史对上。
 
@@ -55,7 +51,7 @@
 
 持久执行引擎换了一种保存进度的方式。事件溯源的定义是把应用状态的每一次变化记录成一串事件，状态可以从事件序列重建[[11]](https://martinfowler.com/eaaDev/EventSourcing.html)。Temporal 把它用在工作流上：服务端为每个工作流执行保存一份只追加的事件历史，活动被调度、开始、完成，定时器启动、触发，信号到达，各是一条事件[[1]](https://docs.temporal.io/workflow-execution/event)。
 
-Worker 拿到一个工作流任务时，从头运行工作流代码。代码每次调用 `ExecuteActivity`、`Sleep` 这类 API，SDK 产出一条命令；如果历史里已经有对应的事件，SDK 不再真正执行，直接把历史里记下的结果交还给代码，代码就这样「快进」到上次中断的位置，再往后执行新的步骤[[12]](https://docs.temporal.io/workflow-definition)。Cadence 把这种性质称为 fault-oblivious stateful workflow：工作流代码的局部变量和它创建的线程，不受进程和服务端故障影响[[13]](https://cadenceworkflow.io/docs/concepts/workflows)。Restate 用 journal 记录每一步及其结果，崩溃后重放 journal、跳过已完成的步骤[[14]](https://docs.restate.dev/concepts/durable_execution)；Azure Durable Functions 的编排函数同样用事件溯源，每次从头重放[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。
+Worker 拿到一个工作流任务时，从头运行工作流代码。代码每次调用 `ExecuteActivity`、`Sleep` 这类 API，SDK 产出一条命令。若历史里已有对应事件，SDK 不再实际执行，而是直接返回记录结果，让代码「快进」到上次中断的位置再继续往后走[[12]](https://docs.temporal.io/workflow-definition)。Cadence 把这种性质称为 fault-oblivious stateful workflow：工作流代码的局部变量及其线程不受进程和服务端故障影响[[13]](https://cadenceworkflow.io/docs/concepts/workflows)。Restate 用 journal 记录每一步及结果，崩溃后重放 journal 并跳过已完成步骤[[14]](https://docs.restate.dev/concepts/durable_execution)。Azure Durable Functions 的编排函数同样基于事件溯源，每次从头重放[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。
 
 这套机制对工作流代码提出一个硬要求：同样的历史喂进去，代码要产出同样的命令序列。Temporal 的文档写得很直接，工作流定义要是确定性的才能支持重放[[12]](https://docs.temporal.io/workflow-definition)；Azure 的说法是编排函数会被重放多次，每次都要产出相同的结果[[7]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints)。第 2 章讲这个要求被打破时会发生什么。
 
@@ -94,7 +90,7 @@ Worker 重放时，SDK 把代码产出的每一条命令和历史里对应位置
 (ActivityId:5, ActivityType:(Name:e) ...)
 ```
 
-这个比对的粒度有限。Temporal 的 Go 版本控制文档说明，Go SDK 的运行时检查只覆盖增加、删除、调换 `ExecuteActivity`、`NewTimer`、`SideEffect` 等调用，不检查活动的输入参数和定时器时长，各 SDK 的实现也不一样，不能代替重放测试[[9]](https://docs.temporal.io/develop/go/versioning)。sdk-go 有一个 2026-11-19 提交、到 12 月仍未关闭且没有维护者回复的 issue：Worker 重启后加载了调换两个活动顺序的代码，等在最后一个活动上的执行没有报非确定性错误，而是把两个活动的结果对调后完成了，报告者称 Java、Python SDK 在同样步骤下会报错[[15]](https://github.com/temporalio/sdk-go/issues/2908)。这条尚未被确认，但它说明运行时检查只是兜底。
+这个比对的粒度有限。Temporal Go 版本控制文档指出，Go SDK 运行时检查只覆盖增删或调换 `ExecuteActivity`、`NewTimer`、`SideEffect` 等调用，不检查活动入参和定时器时长；各 SDK 实现也不同，不能代替重放测试[[9]](https://docs.temporal.io/develop/go/versioning)。sdk-go 有一个 2026-11-19 提交、截至 12 月仍未关闭且无维护者回复的 issue：Worker 重启后加载了调换两项活动顺序的代码，等在最后活动上的执行未报非确定性错误，反而把两个活动的结果对调后完成。报告者称 Java 与 Python SDK 在同样步骤下会报错[[15]](https://github.com/temporalio/sdk-go/issues/2908)。该 issue 尚未获确认，但它说明运行时检查只能作兜底。
 
 ### 2.2 时间、随机数和 map 遍历
 
@@ -110,19 +106,19 @@ map 的影响可以直接量出来。实测工作流用 `for k := range m` 遍�
 
 ### 2.3 执行卡在原地，不会自己失败
 
-非确定性错误在线上的表现是「卡住」。Go SDK 的 Worker 选项 `WorkflowPanicPolicy` 默认是 BlockWorkflow，源码注释写的是默认行为会阻塞工作流执行，直到问题被修复[[17]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_worker.go)；处理这一分支的代码注释进一步说明，第一次返回的错误会变成 WorkflowTaskFailed，之后的尝试被忽略、引发工作流任务超时，服务端会一直重试，直到问题修复或工作流超时[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)。另一个选项 FailWorkflow 会直接让执行失败。
+非确定性错误在线上的表现是「卡住」。Go SDK 的 Worker 选项 `WorkflowPanicPolicy` 默认是 BlockWorkflow，源码注释说明默认行为会阻塞工作流执行，直到问题修复[[17]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_worker.go)。该分支处理代码进一步注释：首次报错会生成 WorkflowTaskFailed，后续尝试被忽略并引发工作流任务超时，服务端将持续重试，直到问题修复或工作流超时[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)。另一个选项 FailWorkflow 会直接让执行失败。
 
-BlockWorkflow 的好处是可以修：回滚代码或补上版本分支，卡住的执行在下一次重试时就能继续。代价是爆炸半径大且没有自然的终点。按 `python3 calc/15.py` 的示意参数，20,000 个在途执行均匀分布在一个 10 步流程的各步上，发版改动了第 3 步之后产出的命令：已经走过第 3 步的执行，历史里有旧命令对应的事件，重放全部对不上，占 70%，即 14,000 个执行卡住；还没走到的 30% 不受影响，新启动的执行也全部正常。这就是开头第 ① 个问题的现象：报错只出现在老执行上，新执行的指标一片正常。
+BlockWorkflow 的好处是可以修复：回滚代码或补上版本分支后，卡住的执行在下一次重试即可恢复。代价是爆炸半径大且没有自然终点。按 `python3 calc/15.py` 的示意参数，20,000 个在途执行均匀分布在 10 步流程各步上，发版改动了第 3 步之后的命令：已走过第 3 步的执行历史中留有旧事件，重放全部对不上，占 70%（14,000 个执行）全部卡住。未走到第 3 步的 30% 不受影响，新启动的执行也全部正常。因此报错只出现在老执行上，新执行的指标一片正常。
 
-发版本身会放大它。滚动重启清空了每个 Worker 的粘性缓存，所有在途执行的下一个工作流任务都要从头重放，比对在同一时间段集中发生；缓存命中的执行只处理新事件，代码改动要等它被换出缓存才暴露，于是同一个问题在发版后的几小时里陆续冒出来。
+发版本身会放大这一问题。滚动重启清空了每个 Worker 的粘性缓存，所有在途执行的下一个工作流任务都要从头重放，比对在同一时段集中发生。缓存命中的执行只处理新事件，代码改动要等它被换出缓存才暴露，所以同一故障往往在发版后数小时内陆续冒出来。
 
 ### 2.4 在 CI 里拦：重放测试和静态检查
 
 能在发版前拦住非确定性问题的只有两样东西。
 
-第一是重放测试。Temporal 的 Go 测试文档给出的做法是：从生产导出一批真实的事件历史（`temporal workflow show --workflow-id <id> --output json`），在 CI 里用 `WorkflowReplayer` 加载新代码逐个重放，重放出错就让 CI 失败[[18]](https://docs.temporal.io/develop/go/testing-suite)。历史要覆盖每种工作流类型、各个分支和各个阶段，尤其是长时间等待在某一步上的执行，它们最可能在发版时撞上改动。
+第一是重放测试。Temporal Go 测试文档的做法是：用 `temporal workflow show --workflow-id <id> --output json` 从生产导出一批真实事件历史，在 CI 中通过 `WorkflowReplayer` 加载新代码逐个重放，出错即让 CI 失败[[18]](https://docs.temporal.io/develop/go/testing-suite)。样本历史要覆盖每种工作流类型、各分支和各阶段，尤其是长期停在某一步等待的执行，它们最容易在发版时撞上改动。
 
-第二是静态检查。sdk-go 附带的 `workflowcheck` 分析工作流函数的调用图，标出 map 遍历、`time.Now`、直接起 goroutine 这类调用；README 写明它抓不到全局变量修改之类的所有情况，只是辅助[[19]](https://github.com/temporalio/sdk-go/tree/main/contrib/tools/workflowcheck)。实测它对 map 遍历的报告是 `rt15bench.MapFanout is non-deterministic, reason: iterates over map`；先排序再遍历的版本同样被报出来，这是误报，确认无误后可以用 `//workflowcheck:ignore` 注释压掉。静态检查发现的是代码模式，重放测试发现的是对真实历史的破坏，两者互补。
+第二是静态检查。sdk-go 附带的 `workflowcheck` 会分析工作流调用图，标出 map 遍历、`time.Now` 与直接起 goroutine 等问题；README 注明它抓不到全局变量修改等所有情况，仅作辅助[[19]](https://github.com/temporalio/sdk-go/tree/main/contrib/tools/workflowcheck)。实测对 map 遍历会报 `rt15bench.MapFanout is non-deterministic, reason: iterates over map`。先排序再遍历的版本也会被报出，属误报，确认安全后可用 `//workflowcheck:ignore` 压掉。静态检查抓代码模式，重放测试抓对真实历史的破坏，两者互补。
 
 ## 第 3 章 · 历史膨胀：5 分钟轮询一次的工作流在第 16 天被服务端终止
 
@@ -140,16 +136,16 @@ Temporal 服务端的默认限制在 `constants.go` 里按命名空间配置，�
 
 文档的说法是服务端在 10,240 条事件后记告警，超过 51,200 条事件或 50 MB 时终止执行[[1]](https://docs.temporal.io/workflow-execution/event)[[20]](https://docs.temporal.io/self-hosted-guide/defaults)。单位说明：源码里的大小写作 `50*1024*1024` 字节，本篇统一写 MiB（1 MiB = 1,048,576 B），事件数指 `temporal workflow describe` 返回的 `historyLength`。
 
-其他引擎的上限不同，机制相同。AWS Step Functions 标准工作流单个执行至多 25,000 条历史事件，到了执行直接失败[[3]](https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html)；Cadence 文档举的例子是单个工作流跑不了 10 万个活动，建议用子工作流分片[[13]](https://cadenceworkflow.io/docs/concepts/workflows)；Azure Durable Functions 说一个永远循环、不做 continue-as-new 的编排，历史会随每个调度的任务累积，最终导致性能问题和过度的内存占用[[21]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-eternal-orchestrations)。
+其他引擎的上限不同，机制相同。AWS Step Functions 标准工作流单执行至多 25,000 条历史事件，超限即失败[[3]](https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html)。Cadence 文档以单工作流无法跑 10 万个活动为例，建议用子工作流分片[[13]](https://cadenceworkflow.io/docs/concepts/workflows)。Azure Durable Functions 同样指出，永不结束且不做 continue-as-new 的编排会不断累积历史，最终引发性能退化与过高内存占用[[21]](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-eternal-orchestrations)。
 
 ### 3.2 算例：每 5 分钟轮询一次，跑 30 天
 
-设一个工作流每 5 分钟调用一次活动查询外部状态，查完用定时器等下一次（示意场景），计划跑 30 天。每一步在历史里留下 11 条事件：活动的调度、开始、完成 3 条，定时器的启动、触发 2 条，活动完成和定时器触发各唤醒一次工作流任务，每次 3 条（调度、开始、完成）。实测 100 步的历史正好是 1,105 条，即每步 11 条、外加开头结尾固定的 5 条。（开发服务器上的定时器按约 1 s 粒度触发，所以这项实测用的是 100 步，30 天的数字由每步事件数推算。）
+设一个工作流每 5 分钟调用一次活动查询外部状态，查完用定时器等下一次（示意场景），计划跑 30 天。每步在历史里留下 11 条事件：活动的调度、开始、完成占 3 条，定时器的启动、触发占 2 条，活动完成和定时器触发各唤醒一次工作流任务，每次 3 条（调度、开始、完成）。实测 100 步的历史正好是 1,105 条，即每步 11 条外加首尾固定的 5 条。开发服务器上的定时器按约 1 s 粒度触发，因此这项实测跑了 100 步，30 天数字由每步事件数推算。
 
 `python3 calc/15.py` 的结果：
 
 - 每天 288 次，30 天 8,640 步、95,045 条事件，是终止线 51,200 的 1.86 倍。
-- 第 372 步（第 1.29 天，31.0 h）越过 4,096 条的续新建议线；第 931 步（第 3.23 天，77.6 h）越过 10,240 条的告警线；第 4,655 步（第 16.16 天，387.9 h）越过 51,200 条，执行被终止。第 10 天时历史约 31,685 条，第 30 天计划值 95,045 条。
+- 第 372 步（第 1.29 天，31.0 h）越过 4,096 条的续新建议线。第 931 步（第 3.23 天，77.6 h）越过 10,240 条的告警线。第 4,655 步（第 16.16 天，387.9 h）越过 51,200 条，执行被终止。第 10 天时历史约 31,685 条，第 30 天计划值 95,045 条。
 - 实测载荷 64 B 时每步约 1,127.7 B，到第 4,655 步历史只有 5.01 MiB，先撞上的是事件数。每步载荷超过约 11.0 KiB 时，50 MiB 的大小限制会先到；第 5 章的公开事故就是这一种。
 - 同样的事件数若放在 Step Functions 上，第 2,273 步就到 25,000 条。
 
@@ -184,7 +180,7 @@ Continue-As-New 让工作流在某一步主动结束当前 run，同时用新参
 | 4,000 步，24,005 条 | 2.73 MiB（119 B/条） | 18.1 MiB（791 B/条） | 82.9 ms（3.45 µs/条） | 422 MiB |
 | 8,000 步，48,005 条 | 5.50 MiB（120 B/条） | 36.3 MiB（792 B/条） | 236.7 ms（4.93 µs/条） | 1,570 MiB |
 
-口径说明：「序列化大小」是服务端报告的 `historySizeBytes`；「解码后的 Go 堆」是把历史反序列化成对象后、两次 GC 之后 `runtime.MemStats.HeapAlloc` 的增量，不是进程 RSS；「累计分配」是重放过程中的 `TotalAlloc`，表示分配压力，不是驻留峰值；耗时是 5 次中的最小值，不是分位数。
+口径说明：「序列化大小」指服务端报告的 `historySizeBytes`。「解码后的 Go 堆」指反序列化成对象并经两次 GC 后 `runtime.MemStats.HeapAlloc` 的增量，非进程 RSS。「累计分配」指重放期间的 `TotalAlloc`，反映分配压力而非驻留峰值；耗时取 5 次运行的最小值，非分位数。
 
 从 6,005 条到 48,005 条，事件多 8.0 倍，解码后的堆也多 8.0 倍，是线性的；重放时间多 16.1 倍，累计分配多 45.9 倍，是超线性的。每条事件的重放成本从 2.45 µs 涨到 4.93 µs。超线性的具体来源本篇没有定位，累计分配的增长说明重放过程中有随历史长度变长的中间结构。对运维的含义是：同样的事件总数，切成短 run 重放更便宜；一份历史在 Go 堆里大约是序列化体积的 6.7 倍，估内存时不能拿 `historySizeBytes` 直接用。
 
@@ -219,22 +215,22 @@ if v == workflow.DefaultVersion {
 
 第二种方式把版本放到 Worker 部署上。每个 Worker 部署版本由部署名加 Build ID 标识[[10]](https://docs.temporal.io/worker-versioning)，工作流类型声明自己的版本行为：
 
-- Pinned：工作流保证在同一个 Worker 部署版本上跑完[[10]](https://docs.temporal.io/worker-versioning)。代码可以随意改，不用补丁；代价是旧版本的 Worker 要一直留着，直到钉在它上面的执行全部结束。版本在这期间处于 Draining 状态，全部关闭后变为 Drained；文档还提醒，已关闭的执行在保留期内被查询时，仍可能在该版本的 Worker 上重跑部分代码[[10]](https://docs.temporal.io/worker-versioning)。
+- Pinned：工作流保证在同一个 Worker 部署版本上跑完[[10]](https://docs.temporal.io/worker-versioning)。代码可以自由改动而无需补丁，代价是旧版本 Worker 必须留到钉在上面的执行全部结束。期间该版本处于 Draining 状态，全部关闭后变为 Drained。文档还提醒，已关闭的执行在保留期内被查询时，仍可能在该版本的 Worker 上重跑部分代码[[10]](https://docs.temporal.io/worker-versioning)。
 - Auto-Upgrade：工作流跟随当前版本迁移到新 Worker 上，不受单一版本限制，要靠补丁手动保持重放安全[[10]](https://docs.temporal.io/worker-versioning)。
 
 新版本可以先作为 Ramping Version 接一部分新工作流，比例在 0 到 100 之间[[10]](https://docs.temporal.io/worker-versioning)。可见性里有 `TemporalWorkerDeploymentVersion` 这类搜索属性，用来查某个版本上还有多少执行[[24]](https://docs.temporal.io/search-attribute)。
 
-怎么选取决于执行时长。几分钟到几小时的工作流用 Pinned，旧版本很快排空，发版几乎不需要补丁；跑几十天的工作流用 Pinned，就意味着每发一次版就多一组要留几十天的旧 Worker，这时 Auto-Upgrade 配合补丁通常更省资源。确实要把钉住的执行挪到新版本时，文档给的入口是 `temporal workflow update-options`[[10]](https://docs.temporal.io/worker-versioning)，挪过去之前同样要过重放测试。两种方式都需要第 2.4 节的重放测试兜底。
+怎么选取决于执行时长。几分钟到几小时的工作流适合 Pinned，旧版本很快排空，发版基本无需补丁；跑几十天的工作流若用 Pinned，每次发版都会多出一组需留存几十天的旧 Worker，此时 Auto-Upgrade 加补丁更省资源。确需将钉住的执行迁往新版本时，可用 `temporal workflow update-options`[[10]](https://docs.temporal.io/worker-versioning)，迁移前同样要过重放测试。两种方式都需要第 2.4 节的重放测试兜底。
 
 ### 4.3 缓存命中率决定 CPU，历史长度决定重放时的内存
 
-Worker 会把执行中的工作流状态缓存在内存里，后续的工作流任务优先派给同一个 Worker，Worker 只需处理新事件[[25]](https://docs.temporal.io/sticky-execution)。这就是粘性执行。Worker 如果没有在 5 s（默认）内从自己的粘性队列取走任务，服务端就关闭这个执行的粘性，把任务放回普通队列，任何 Worker 都可以取走，取走的 Worker 要从头重放[[25]](https://docs.temporal.io/sticky-execution)。Go SDK 的缓存默认容纳 10,000 个执行[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)[[26]](https://github.com/temporalio/sdk-go/blob/main/worker/worker.go)，单个 Worker 默认最多并发处理 1,000 个工作流任务[[17]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_worker.go)。
+Worker 会把执行中的工作流状态缓存在内存里，后续的工作流任务优先派给同一个 Worker，只需处理新事件[[25]](https://docs.temporal.io/sticky-execution)。这就是粘性执行。若 Worker 未在 5 s（默认）内从粘性队列取走任务，服务端会关闭该执行的粘性并将任务放回普通队列，由其他 Worker 取走并从头重放[[25]](https://docs.temporal.io/sticky-execution)。Go SDK 缓存默认容纳 10,000 个执行[[8]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_task_handlers.go)[[26]](https://github.com/temporalio/sdk-go/blob/main/worker/worker.go)，单 Worker 默认最多并发处理 1,000 个工作流任务[[17]](https://github.com/temporalio/sdk-go/blob/main/internal/internal_worker.go)。
 
 实测分三部分：
 
 - 缓存里的执行占多少内存：让 100 个执行各跑 10、100、500 步后停在等信号上，测每个执行的堆加栈。结果是 28.8 KiB、47.2 KiB、32.2 KiB，在这个范围内波动，没有随历史长度增长。从测量看，缓存里留下的是工作流的协程和局部状态，历史处理完没有常驻。按默认 10,000 个的容量，缓存占 282–461 MiB。
 - 一次全量重放占多少内存：按实测的 792 B/条，重放一份 51,200 条的历史，解码后的对象约 38.7 MiB；同时有 20 个执行在重放（示意），约 773 MiB。这部分是瞬时的，和历史长度、并发重放数成正比。
-- 未命中让 CPU 涨多少：同一个 1,000 步工作流，缓存开着时 Worker 进程 CPU 1.88 s，缓存容量设为 1（每个工作流任务都从头重放）时 25.10 s，多 13.4 倍；墙钟时间从 50.03 s 到 63.03 s。这期间共重放了 3,006,003 条事件，折合每条事件多花约 7.7 µs CPU。
+- 未命中让 CPU 涨多少：同一个 1,000 步工作流，缓存开启时 Worker 进程 CPU 为 1.88 s；缓存容量设为 1（每次任务都全量重放）时涨至 25.10 s，增至 13.4 倍，墙钟时间从 50.03 s 增至 63.03 s。期间共重放 3,006,003 条事件，折合每条事件多消耗约 7.7 µs CPU。
 
 把这三部分合起来，Worker 的规格可以这样估：
 
@@ -262,25 +258,25 @@ $$
 
 经过：2026-10-20 10:48 PDT，Temporal 的 history service 终止了缩略图回填工作流 `thumbnail-backlog-20261020`（v0.19.0），原因是 `Workflow history size exceeds limit.`。这时它已经记录了约 15,000 张缩略图，运行了约 50 分钟，还有约 50,000 张没有做[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。
 
-原因：这个工作流在单个执行里按页处理一个租户积压的渲染任务，每页活动的输入和结果都带着至多 500 个预签名 GET 和 PUT URL，每个约 600 个字符；每一页的载荷都留在同一份历史里，issue 估计每页让历史增长约 1 MB 或更多，直到撞上大小上限[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。对照第 3.2 节，这是「每步载荷超过约 11.0 KiB 时，大小限制先到」的情形：终止原因写的是 history size，不是 history count，约 30 页的载荷先撞上了大小上限。同一个仓库里的另一个回填流程把每个任务放进各自的子工作流，父工作流的历史只存小的结果报告，没有这个问题。
+原因：该工作流在单个执行里按页处理租户积压的渲染任务，每页活动的输入和结果最多带 500 个预签名 GET 和 PUT URL，每个约 600 字符。每页载荷都留在同一份历史中，issue 估计每页让历史增长约 1 MB 或更多，直至撞上大小上限[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。对照第 3.2 节，这正是「每步载荷超过约 11.0 KiB 时大小限制先到」的情况：终止原因是 history size 而非 history count，约 30 页载荷先触顶。同一仓库的另一个回填流程把每个任务放进各自的子工作流，父工作流历史只存小体积结果报告，因此没有触发上限。
 
-处置：当天的临时办法是手动重启回填（`thumbnail-backlog-20261020-2`，…），它跳过已经记录的缩略图，每次能再做约 15,000 张[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。修复 PR 于 2026-10-21 06:08 UTC 合入：每处理 10 页（`PAGES_PER_RUN = 10`）调用一次 `continue_as_new`，把剩余租户、已有报告和是否已唤醒下游处理器放进 carry 对象传给新 run；这个切换放在 `workflow.patched("thumbnail-backlog-continue-as-new")` 后面，让已经在跑的 run 能正常重放[[29]](https://github.com/UCSD-E4E/fishsense-services/pull/205)。PR 描述里写，完成 67,431 张缩略图之前要靠手动重启循环推进；测试覆盖了一个 23 页加另一个租户的积压跨越至少 3 个 run、每个 run 至多 12 页[[29]](https://github.com/UCSD-E4E/fishsense-services/pull/205)。
+处置：当天的临时办法是手动重启回填（`thumbnail-backlog-20261020-2` 等），跳过已记录缩略图，每次再处理约 15,000 张[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。修复 PR 于 2026-10-21 06:08 UTC 合入：每处理 10 页（`PAGES_PER_RUN = 10`）调用一次 `continue_as_new`，将剩余租户、已有报告和下游唤醒标志放入 carry 对象传给新 run。该切换位于 `workflow.patched("thumbnail-backlog-continue-as-new")` 分支内，保证在途 run 仍能正常重放[[29]](https://github.com/UCSD-E4E/fishsense-services/pull/205)。PR 注明此前完成 67,431 张缩略图需靠人工循环重启；测试覆盖了 23 页加另一租户积压跨至少 3 个 run、每 run 至多 12 页的场景[[29]](https://github.com/UCSD-E4E/fishsense-services/pull/205)。
 
 ![一次回填在 15,000 张处被终止](assets/15-durable-execution-workflows/fig-08.svg)
 
-从这起事故里能带走三点。大载荷不进历史，传对象存储的键或在活动里现取，历史大小和每步载荷成正比；续新按页数切的同时，也可以按 `get_current_history_size()` 切，issue 里列了这两种做法[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)；修复本身也是一次工作流代码改动，它和续新一起放在补丁后面，避免修复引发第二轮非确定性错误。
+从这起事故里能带走三点。大载荷不要进历史，应传对象存储键或在活动内现取，因为历史大小与每步载荷成正比。续新既可按页数切，也可按 `get_current_history_size()` 切，issue 列出了两种方案[[28]](https://github.com/UCSD-E4E/fishsense-services/issues/169)。修复本身也是一次工作流代码改动，与续新一起放入补丁分支，能避免引发第二轮非确定性错误。
 
 ### 5.2 【公开事件·审计报告】Temporal TypeScript 与 Python SDK 2026-09：升级 SDK 后，新记录的历史在同一版本上重放失败
 
 这是两个 SDK 仓库里由用户提交、维护者修复的 issue。
 
-TypeScript SDK：2026-09-28，一位用户报告从 1.22.0 升级到 1.23.0 及以上后，由 1.23.0 及以上版本的 Worker 写下的工作流历史，无法被同样 1.23.0 及以上版本的 Worker 重放，报错是 `[TMPRL1100] Nondeterminism error: Activity type of scheduled event 'EXTRACT_FOO' does not match activity type of activity command 'GENERATE_BAR'`[[30]](https://github.com/temporalio/sdk-typescript/issues/2455)。最小复现是两个并发的本地活动，各自完成后再调度一个普通活动；后调度的本地活动先完成，并且它的分支在调度下一个活动前多一次微任务跳转，生产代码里这次跳转来自并发限制器 p-limit。报告者认为问题来自 sdk-rust 的一个改动，issue 注明部分内容由 AI 协助撰写[[30]](https://github.com/temporalio/sdk-typescript/issues/2455)。
+TypeScript SDK：2026-09-28，一位用户报告从 1.22.0 升到 1.23.0 及以上后，由 1.23.0+ Worker 写下的历史无法被同版本 Worker 重放。报错信息为 `[TMPRL1100] Nondeterminism error: Activity type of scheduled event 'EXTRACT_FOO' does not match activity type of activity command 'GENERATE_BAR'`[[30]](https://github.com/temporalio/sdk-typescript/issues/2455)。最小复现为两个并发本地活动各自完成后再调度普通活动：后调度的本地活动先完成，其分支在调度前多了一次微任务跳转（生产中来自并发限制器 p-limit）。报告者认为问题源自 sdk-rust 改动，并注明 issue 部分内容由 AI 协助撰写[[30]](https://github.com/temporalio/sdk-typescript/issues/2455)。
 
-Python SDK：更早的 2026-09-17，另一位用户报告 1.32.0 和 1.33.0 上，一个启动多个本地活动、等待其中最先完成者的工作流，历史在记录它的同一 SDK 版本上重放失败：一个本地活动记录下的结果被交给了另一个本地活动的句柄，类型不符而报错；1.31.0 上重放正常[[31]](https://github.com/temporalio/sdk-python/issues/1881)。
+Python SDK：更早的 2026-09-17，另一位用户报告在 1.32.0 和 1.33.0 上，启动多个本地活动并等待最先完成者的工作流，其历史在同一 SDK 版本上重放失败。一个本地活动的结果被交给了另一个本地活动的句柄，因类型不符报错；而 1.31.0 上重放正常[[31]](https://github.com/temporalio/sdk-python/issues/1881)。
 
-修复在共享的 Rust Core 里：sdk-rust PR #1616 于 2026-09-30 合入，在本地活动的标记里记录每个结果是在哪一次激活里交付的，重放时保持同样的分组；PR 写明无法回溯修复在此之前产生的历史，只能防止以后的工作流出问题[[32]](https://github.com/temporalio/sdk-rust/pull/1616)。TypeScript SDK v1.25.0（2026-10-27）的发行说明写的是：对新记录的历史，重放会保留哪些本地活动结果是一起交付的，旧的标记保持原有行为[[33]](https://github.com/temporalio/sdk-typescript/releases/tag/v1.25.0)。
+修复在共享的 Rust Core 中落地：sdk-rust PR #1616 于 2026-09-30 合入，在本地活动标记里记录各结果所属的激活批次，重放时沿用相同分组。PR 注明无法回溯修复此前已产生的历史，仅能防止后续工作流出错[[32]](https://github.com/temporalio/sdk-rust/pull/1616)。TypeScript SDK v1.25.0（2026-10-27）发行说明也写道，新记录的历史在重放时会保留本地活动结果分组，旧标记维持原行为[[33]](https://github.com/temporalio/sdk-typescript/releases/tag/v1.25.0)。
 
-这起事件和第 2 章的区别是，用户的工作流代码没有改，改的是 SDK 内部把事件分组交给代码的方式，结果和改代码一样：命令和事件对不上。可操作的结论有两条：升级 SDK 也是一次发版，重放测试要包含「新版本 SDK 写下的历史在新版本上重放」；修复只对新历史生效，升级前写下的、受影响版本写下的历史要单独确认能否重放，必要时用 `temporal workflow reset` 处理。
+这起事件与第 2 章的区别在于用户工作流代码未动，变的是 SDK 内部交付事件分组的方式，后果同样是命令与事件对不上。两条可操作结论：升级 SDK 等同于发版，重放测试必须涵盖「新 SDK 写下的历史在新 SDK 上重放」；修复仅对新历史生效，受影响版本此前写下的历史需单独核验能否重放，必要时用 `temporal workflow reset` 处理。
 
 ### 5.3 【示意】发版引入 map 遍历，滚动重启后 14,000 个执行卡住、Worker CPU 打满
 
@@ -301,18 +297,18 @@ Python SDK：更早的 2026-09-17，另一位用户报告 1.32.0 和 1.33.0 上�
 
 ![先看失败原因，再决定重置还是补丁](assets/15-durable-execution-workflows/fig-09.svg)
 
-- [ ] **非确定性错误计数**：看 `temporal_workflow_task_execution_failed{failure_reason="NonDeterminismError"}`（Prometheus 导出时计数器名可能带 `_total` 后缀）；发版后 10 min 内从 0 变为持续增长 → 判为代码与历史不符，先回滚 Worker，再查改动，不要先重置执行。
-- [ ] **确认卡住的执行和报错位置**：`temporal workflow describe --workflow-id <id> --output json` 看 `pendingWorkflowTask.attempt`，`temporal workflow show --workflow-id <id> --output json` 导出历史；报错里 `history event is ...` 与 `replay command is ...` 不同 → 按 2.1 节的报错定位改动的代码行。
-- [ ] **按版本圈定爆炸半径**：`temporal workflow list --query "ExecutionStatus='Running' AND WorkflowType='<type>'"` 统计在途执行；用了 Worker Versioning 时加 `TemporalWorkerDeploymentVersion='<deployment>:<build-id>'` 条件 → 受影响的执行数超过在途数的 1%（示意阈值）时按事故处理。
-- [ ] **重置已写坏的执行**：回滚后仍报错的执行（已在新代码上记录了新事件），先用 `temporal workflow describe --workflow-id <id> --reset-points true` 看自动重置点，再 `temporal workflow reset --workflow-id <id> --type LastWorkflowTask --reason <text>`；批量用 `--query`，批量时只能用 FirstWorkflowTask、LastWorkflowTask 或 BuildId 类型 → 先对 1 个执行试，确认后再批量。
-- [ ] **历史长度巡检**：对长时间运行的类型抽查 `temporal workflow describe --workflow-id <id> --output json` 的 `historyLength` 与 `historySizeBytes`（`HistoryLength` 搜索属性只对已关闭的执行可用）；超过 10,240 条或 10 MiB → 加续新；超过 4,096 条或 4 MiB 而代码里没有读续新建议 → 改为按 `GetContinueAsNewSuggested()` 续新。
+- [ ] **非确定性错误计数**：检查 `temporal_workflow_task_execution_failed{failure_reason="NonDeterminismError"}`（Prometheus 导出可能带 `_total` 后缀）。发版后 10 min 内从 0 变为持续增长 → 判为代码与历史不符，先回滚 Worker 再查改动，不要先重置执行。
+- [ ] **确认卡住的执行和报错位置**：运行 `temporal workflow describe --workflow-id <id> --output json` 看 `pendingWorkflowTask.attempt`。再用 `temporal workflow show --workflow-id <id> --output json` 导出历史，若 `history event is ...` 与 `replay command is ...` 不符 → 按 2.1 节定位改动的代码行。
+- [ ] **按版本圈定爆炸半径**：运行 `temporal workflow list --query "ExecutionStatus='Running' AND WorkflowType='<type>'"` 统计在途执行。启用 Worker Versioning 时加 `TemporalWorkerDeploymentVersion='<deployment>:<build-id>'`。受影响执行数超在途数 1%（示意阈值）按事故处理。
+- [ ] **重置已写坏的执行**：对回滚后仍报错的执行，先用 `temporal workflow describe --workflow-id <id> --reset-points true` 查自动重置点。再跑 `temporal workflow reset --workflow-id <id> --type LastWorkflowTask --reason <text>`。批量用 `--query`，但仅支持 FirstWorkflowTask、LastWorkflowTask 或 BuildId；先试 1 个确认再批量。
+- [ ] **历史长度巡检**：对长周期类型抽查 `temporal workflow describe --workflow-id <id> --output json` 中的 `historyLength` 与 `historySizeBytes`（`HistoryLength` 搜索属性仅对已关闭执行可用）。超过 10,240 条或 10 MiB → 加续新；超过 4,096 条或 4 MiB 且未读续新建议 → 改为按 `GetContinueAsNewSuggested()` 续新。
 - [ ] **续新间隔核对**：用 `python3 calc/15.py` 的 `can_plan()` 代入每步事件数和计划步数；每个 run 的事件数超过 4,096 → 缩短续新间隔；每步载荷超过 11.0 KiB → 大小限制先到，大载荷改存对象存储，历史里只放键。
-- [ ] **被终止的执行**：`temporal workflow list --query "ExecutionStatus='Terminated' AND CloseTime > '<ISO 时间>'"`，逐个看最后一条事件的原因；原因是 `Workflow history count exceeds limit.` 或 `Workflow history size exceeds limit.` → 判为历史膨胀，补续新后从中断位置重新启动，已完成的外部动作靠活动的幂等键跳过。
-- [ ] **粘性缓存命中率**：`temporal_sticky_cache_miss / (temporal_sticky_cache_hit + temporal_sticky_cache_miss)` 稳态超过 5%（示意阈值），或 `temporal_sticky_cache_total_forced_eviction` 持续增长 → 缓存容量小于活跃执行数，调大 `worker.SetStickyWorkflowCacheSize()` 或加 Worker；用 4.3 节的公式估 CPU。
+- [ ] **被终止的执行**：运行 `temporal workflow list --query "ExecutionStatus='Terminated' AND CloseTime > '<ISO 时间>'"`，逐个核对末尾事件原因。若为 `Workflow history count exceeds limit.` 或 `Workflow history size exceeds limit.` → 判为历史膨胀，补续新后从中断处重启，已完成外部动作靠活动幂等键跳过。
+- [ ] **粘性缓存命中率**：计算 `temporal_sticky_cache_miss / (temporal_sticky_cache_hit + temporal_sticky_cache_miss)`。稳态超过 5%（示意阈值）或 `temporal_sticky_cache_total_forced_eviction` 持续上升 → 缓存容量小于活跃执行数，调大 `worker.SetStickyWorkflowCacheSize()` 或扩容 Worker，并按 4.3 节公式估算 CPU。
 - [ ] **重放耗时**：看 `temporal_workflow_task_replay_latency` 的 P99；P99 超过 1 s（示意阈值）→ 查对应工作流类型的历史长度，长历史的类型优先续新；发版期间上涨属于预期，发版后 30 min 仍不回落 → 查是否有执行在反复重试（上一条非确定性检查）。
 - [ ] **工作流任务排队**：`temporal_workflow_task_schedule_to_start_latency` P99 超过 1 s（示意阈值）→ Worker 处理不过来，对照默认 1,000 的并发工作流任务上限和 CPU 使用率，加 Worker 或错开滚动发布的批次。
 - [ ] **发版前门禁**：CI 里跑 `WorkflowReplayer` 重放从生产导出的历史，每种工作流类型、每个长等待阶段至少一份；跑 `workflowcheck ./...`（sdk-go `contrib/tools/workflowcheck`）；任一失败 → 不发版；SDK 升级同样走这道门禁。
-- [ ] **补丁清理**：列出代码里的 `GetVersion` 调用及其引入日期；某个补丁的旧分支对应的执行已全部关闭、且关闭时间早于命名空间保留期 → 先把最小版本改成 1 发一版，观察一个保留期无报错后再删旧分支；用 Pinned 时看旧部署版本是否已 Drained，Drained 后再下线旧 Worker。
+- [ ] **补丁清理**：列出代码里的 `GetVersion` 调用及引入日期。当旧分支对应执行已全部关闭且早于命名空间保留期 → 先把最小版本升至 1 发版，观察一个保留期无报错后再删旧分支。采用 Pinned 时，确认旧部署版本进入 Drained 后再下线旧 Worker。
 
 ## 延伸阅读
 
