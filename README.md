@@ -22,6 +22,7 @@
 - [SRE-Facility](https://zyaochen.github.io/sre-facility/)：机房供电、制冷与硬件机群的物理面
 - [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/)：GPU 池化调度、万卡训练、在线推理与 Agent 平台
 - [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC、CI/CD、多集群治理、混沌工程与区域级冷启动
+- [SRE-Edge](https://zyaochen.github.io/sre-edge/)：全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps
 
 ## 目录结构
 
