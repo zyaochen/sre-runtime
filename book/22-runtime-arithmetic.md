@@ -1,17 +1,13 @@
 # RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式
 
-> **一句话**：全书 20 篇正文里用于容量边界、GC 停顿、排队过载、载荷放大、消费反压、幂等存储、停机排空与活体取证的算式，统一收拢为 `tools/arith.py` 里的 39 个子命令；每个子命令列出数学表达式、适用条件、失效边界与可复跑的真实终端输出。
->
-> 🎯 **这篇文档解决什么问题**：评审在线服务运行时配置时常见四个反直觉现象。4 GiB 容器跑 250 个 JVM 线程，扣除固定非堆、GC 元数据与 10% 余量后安全 `-Xmx` 只有 2109 MiB（占限额 51.5%）；500 req/s 的单事件循环只要混入 1% 耗时 50 ms 的同步阻塞任务，均值等待时间就从 0.500 ms 抬到 25.48 ms（51.0 倍）；任务执行时间中位数 20 s、租约设 30 s 时，对数正态长尾下仍有 34.3% 的任务被重投，带来 3.49 倍工作量放大；把 16 GiB 堆转储写进 20 GiB 容器的内存盘，会直接超出 cgroup 限额 14.4 GiB。
->
-> 使用方式：第 1 章交代 `tools/arith.py` 的调用约定、参数签名总表与常见前提误用；第 2 章按 39 个子命令逐一给出公式、适用条件与终端复算样例；上线前和事故评审直接翻到第 3 章的 12 条核对清单。文中公开资料核对于 2026 年 12 月。
+> 本卷将前 20 篇正文用于容量边界、GC 停顿、排队过载、载荷放大、消费反压、幂等存储、停机排空与活体取证的算式统一收拢为 `tools/arith.py` 的 39 个子命令。每个子命令均列出数学表达式、适用条件、失效边界与可复跑的真实终端输出。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **内存与回收按容器硬限额倒推，不只看语言堆**：JVM 4 GiB 容器 250 线程的安全 `-Xmx` 为 2109 MiB[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)；Go `GOGC=100` 下 1024 MiB 存活堆配合 64 MiB 根与 256 MiB/s 分配率每 4.25 s 回收一次[[2]](https://go.dev/doc/gc-guide)，`GOMEMLIMIT=4096` 扣 128 MiB 非堆后目标堆 3849.0 MiB[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)；8 个 Python Worker 预加载 600 MiB 共享底座若触发一次全量 GC，内存会从 1800 MiB 涨到 5160 MiB[[5]](https://github.com/python/cpython/issues/75739)。
-- **并发与协议瓶颈多呈非线性突变**：USL 参数 $`\alpha=0.05`$、$`\beta=0.001`$ 在 30.8 核达到峰值 9.04 倍，64 核反而回落到 7.82 倍[[8]](https://www.perfdynamics.com/Manifesto/USLscalability.html)；HTTP/2 65535 B 窗口在 40 ms RTT 下单流封顶 13.11 Mbit/s[[10]](https://www.rfc-editor.org/rfc/rfc9113.html)；Kubernetes `ndots:5` 下外部域名 1 次查询会变成 8 次[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；病态正则 `^(a+)+$` 每多 5 个字符，回溯时间放大 32 倍[[13]](https://swtch.com/~rsc/regexp/regexp1.html)。
-- **异步与工作流的边界由长尾和混跑决定**：Kafka 500 条一批、单条退化到 1.5 s 需要 750 s，击穿 300 s `max.poll.interval.ms`，安全批上限是 100 条[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)；5,000 TPS 保留 7 天的幂等表占 563.3 GiB 数据与 112.7 GiB 索引；每 5 分钟轮询的 Temporal 工作流第 16.2 天（第 4,655 步）即撞穿 51,200 事件上限[[16]](https://docs.temporal.io/workflow-execution/event)。
-- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)；16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[19]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)。
+- **内存与回收按容器硬限额倒推，不只看语言堆**：JVM 4 GiB 容器 250 线程的安全 `-Xmx` 为 2109 MiB[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。Go `GOGC=100` 下 1024 MiB 存活堆配合 64 MiB 根与 256 MiB/s 分配率每 4.25 s 回收一次[[2]](https://go.dev/doc/gc-guide)，`GOMEMLIMIT=4096` 扣 128 MiB 非堆后目标堆 3849.0 MiB[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)。8 个 Python Worker 预加载 600 MiB 共享内存若触发一次全量 GC，总占用会从 1800 MiB 涨至 5160 MiB[[5]](https://github.com/python/cpython/issues/75739)。
+- **并发与协议瓶颈多呈非线性突变**：USL 参数 $`\alpha=0.05`$、$`\beta=0.001`$ 在 30.8 核达到峰值 9.04 倍，64 核反而回落至 7.82 倍[[8]](https://www.perfdynamics.com/Manifesto/USLscalability.html)。HTTP/2 65535 B 窗口在 40 ms RTT 下单流封顶 13.11 Mbit/s[[10]](https://www.rfc-editor.org/rfc/rfc9113.html)。Kubernetes `ndots:5` 下外部域名 1 次查询变成 8 次[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；病态正则 `^(a+)+$` 每多 5 个字符，回溯时间放大 32 倍[[13]](https://swtch.com/~rsc/regexp/regexp1.html)。
+- **异步与工作流的边界由长尾和混跑决定**：Kafka 500 条一批、单条退化到 1.5 s 需 750 s，超出 300 s `max.poll.interval.ms`，安全批上限为 100 条[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)。5,000 TPS 保留 7 天的幂等表占 563.3 GiB 数据与 112.7 GiB 索引；每 5 分钟轮询的 Temporal 工作流第 16.2 天（第 4,655 步）即撞上 51,200 事件上限[[16]](https://docs.temporal.io/workflow-execution/event)。
+- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[19]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)。
 
 全书四条维度在 `tools/arith.py` 中一一落到可执行算式：内存与回收（2.1–2.7 与 2.34–2.35）、并发与调度（2.8–2.13）、连接与协议（2.14–2.18）、执行与幂等（2.19–2.33 与 2.36–2.39）。
 
@@ -106,7 +102,7 @@ $$\text{goal}_0 = L_{\text{mem}} - M_{\text{nonheap}}, \qquad H_{\text{goal}} = 
 
 出处：Go Soft Memory Limit 设计提案与 `runtime/mgcpacer.go`[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)；正文见 [RT-02](./02-go-runtime-gc-scheduler.md) 第 2 章。
 
-适用条件：反映 Go 1.19+ pacer 计算出的软目标堆上限；仅靠该值无法消除慢泄漏——当存活堆贴近 $`H_{\text{goal}}`$ 时，GC 周期急剧缩短直到撞上 50% CPU 限流器，进程在被 OOMKilled 前可能长时间处于高 CPU 降级状态。
+适用条件：反映 Go 1.19+ pacer 计算出的软目标堆上限，但仅靠该值无法消除慢泄漏。当存活堆贴近 $`H_{\text{goal}}`$ 时，GC 周期急剧缩短直到撞上 50% CPU 限流器，进程在被 OOMKilled 前可能长时间处于高 CPU 降级状态。
 
 ```text
 $ python3 tools/arith.py memlimit 4096 128
@@ -297,7 +293,7 @@ $$Q = \begin{cases} 2 & \text{if } d \ge \text{ndots} \\ 2(S_{\text{search}} + 1
 
 出处：Kubernetes Pod DNS 文档（默认 `ndots:5`，3 个搜索域）[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；正文见 [RT-10](./10-client-dns-tls-keepalive.md) 第 1 章。
 
-适用条件：双栈（A + AAAA，即 2 个地址族）且解析外部域名时未在末尾加 `.`（FQDN）。高频短连接或外部 API 解析叠加 `ndots:5`，极易把 CoreDNS 或云厂商 VPC 解析器推到每接口包速率上限。
+适用条件：双栈（A + AAAA，即 2 个地址族）且解析外部域名时未在末尾加 `.`（FQDN）。高频短连接或外部 API 解析叠加 `ndots:5`，会把 CoreDNS 或云厂商 VPC 解析器推到每接口包速率上限。
 
 ```text
 $ python3 tools/arith.py ndots 1 5 3
@@ -306,7 +302,7 @@ $ python3 tools/arith.py ndots 5 5 3
 2 queries for one external lookup
 ```
 
-### 2.17 `bomb`：高压缩比解压炸弹的内存击穿请求数
+### 2.17 `bomb`：高压缩比解压炸弹的内存耗尽请求数
 
 $$M_{\text{dec}} = M_{\text{wire}} \cdot r, \qquad N_{\text{oom}} = \left\lceil \frac{L - B}{M_{\text{dec}}} \right\rceil, \qquad N_{\text{cap}} = \left\lfloor \frac{L - B}{4\text{ MiB}} \right\rfloor$$
 
@@ -325,7 +321,7 @@ $$P(n) = 2^n, \qquad T(n) = P(n)\cdot t_{\text{path}} \times 10^{-9}\text{ s}$$
 
 出处：Russ Cox 正则引擎原理[[13]](https://swtch.com/~rsc/regexp/regexp1.html)；正文见 [RT-12](./12-regex-parsers-cpu-dos.md) 第 1 章。
 
-适用条件：适用于 NFA 回溯引擎（PCRE、Java `java.util.regex`、JS `RegExp`、Python `re`）面对嵌套量词与末尾失配字符的最坏情形；线性时间引擎（RE2、Go `regexp`、Rust `regex`）保持 $`O(n)`$，不遵循本式。
+适用条件：适用于 PCRE、Java `java.util.regex`、JS `RegExp`、Python `re` 等 NFA 回溯引擎面对嵌套量词与末尾失配字符的最坏情形；线性时间引擎（RE2、Go `regexp`、Rust `regex`）保持 $`O(n)`$，不遵循本式。
 
 ```text
 $ python3 tools/arith.py backtrack 20 10
@@ -344,7 +340,7 @@ $ python3 tools/arith.py backtrack 35 10
 
 $$T_{\text{batch}} = R \cdot t_{\text{rec}}, \qquad R_{\text{safe}} = \left\lfloor \frac{0.5 \cdot I_{\text{poll}}}{t_{\text{rec}}} \right\rfloor$$
 
-出处：Apache Kafka Consumer 配置文档（`max.poll.records` 默认 500，`max.poll.interval.ms` 默认 300 s）[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)；正文见 [RT-13](./13-message-consumer-rebalance.md) 第 1 章。CLI 内置 50% 余量系数。
+出处：Apache Kafka Consumer 配置文档[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)，默认 `max.poll.records=500`、`max.poll.interval.ms=300 s`；正文见 [RT-13](./13-message-consumer-rebalance.md) 第 1 章。CLI 内置 50% 余量系数。
 
 适用条件：单线程串行处理 `poll()` 返回的一整批消息。当 $`T_{\text{batch}} > I_{\text{poll}}`$ 时，消费者会被踢出组并触发连续再均衡死循环；若切到多线程解耦消费，需另行处理乱序位点提交。
 
@@ -501,7 +497,7 @@ $$N_{\text{lost}} = \frac{\lambda_{\text{pod}} \cdot T_{\text{conv}}}{2}$$
 
 出处：[RT-17](./17-graceful-shutdown-startup-probes.md) 第 1 章线性收敛三角形近似。
 
-适用条件：Pod 收到 `SIGTERM` 瞬间关闭监听且未设 `preStop`，而前端转发方在 $`T_{\text{conv}}`$ 秒内将发往该 Pod 的流量从 $`\lambda_{\text{pod}}`$ 近似线性降到 0。
+适用条件：Pod 收到 `SIGTERM` 立刻关闭监听且未设 `preStop`，而前端转发方在 $`T_{\text{conv}}`$ 秒内将发往该 Pod 的流量从 $`\lambda_{\text{pod}}`$ 近似线性降到 0。
 
 ```text
 $ python3 tools/arith.py naiveclose 200 10
@@ -551,7 +547,7 @@ worst case 10,000 broken builds from one unbounded dep
 
 $$V_{\text{file}} = 1.028\,H, \qquad T_{\text{stw}} = 0.54\,H, \qquad T_{\text{stw,gz}} = 3.29\,H, \qquad T_{\text{write}} = \frac{1024\,V_{\text{file}}}{250}$$
 
-出处：Oracle `jcmd` 堆转储机制[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 3 章实测基准斜率（明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s）。
+出处：Oracle `jcmd` 堆转储机制[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 3 章实测基准斜率：明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s。
 
 适用条件：用于全量 `HeapDump` 行动前的量级估测，不同硬件磁盘吞吐与存活对象指针密度会让系数上下浮动；执行前仍应先将 Pod 摘流。
 
@@ -590,7 +586,7 @@ $ python3 tools/arith.py fdestimate 6 2086 15500
 
 $$N_{\text{exit}} = \lfloor N \cdot f_{\text{brake}} \rfloor, \qquad N_{\text{kept}} = N - N_{\text{exit}}$$
 
-出处：[RT-20](./20-service-degradation-self-healing.md) 第 1 章副本组级自愈护栏。
+出处：[RT-20](./20-service-degradation-self-healing.md) 第 1 章副本组级自愈约束。
 
 适用条件：多个副本同时遇到共模故障触发自检失败时，租约或协调层最多放行 $`N_{\text{exit}}`$ 个副本自杀重启，剩余 $`N_{\text{kept}}`$ 个只摘 Readiness 等待人工研判，避免看门狗把全集群重启空。
 
@@ -632,7 +628,7 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 下面 12 条把 `tools/arith.py` 接入上线前评审与故障后参数校准，全部阈值均为起点建议。
 
 - [ ] **1. JVM 容器堆边界核对**：代入容器 `MiB` 限额与峰值线程数跑 `python3 tools/arith.py jvmheap <limit> <threads>`；配置 `-Xmx` 超过输出值时下调堆或提高限额（2.1 节）。
-- [ ] **2. Go GC 周期与软上限核对**：跑 `python3 tools/arith.py gogc <live> <roots> <alloc> <GOGC>` 与 `memlimit <limit> <nonheap>`；存活堆超过 `heap goal` 的 85% 或 GC 核数超过配额 25% 时先加内存或降分配（2.2、2.3 节）。
+- [ ] **2. Go GC 周期与软上限核对**：跑 `python3 tools/arith.py gogc <live> <roots> <alloc> <GOGC>` 与 `memlimit <limit> <nonheap>`。若存活堆超 `heap goal` 85% 或 GC 核数超配额 25%，先加内存或降分配（2.2、2.3 节）。
 - [ ] **3. Node.js 与 Python 多进程内存核对**：Node 跑 `v8old <limit>` 对照 `--max-old-space-size`；Python `preload_app` 跑 `cow <shared> <private> <workers>`，核对 `gc_full` 最坏值不超容器限额（2.4、2.5 节）。
 - [ ] **4. 线程池与无界队列评审**：用 `little <lambda> <W>` 核对池大小，用 `overflow` 与 `burst` 核算 5%–10% 短期超载时的队列填满与首超时时长；无界队列一律改有界（2.8、2.10、2.13 节）。
 - [ ] **5. 单事件循环与多核锁上限核对**：异步服务跑 `pk <rate> <normal> <share> <block>`，均值等待放大超过 5 倍时将同步阻塞移出事件循环；多核压测后跑 `usl`，并发配置不超过拐点 $`N^*`$（2.11、2.12 节）。
@@ -641,17 +637,17 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 - [ ] **8. Kafka 批大小与永远失败记录追平评审**：按退化后单条耗时跑 `poll <records> <s_per_rec> <interval>`，批处理时间大于间隔一半时下调 `max.poll.records`；跑 `poison` 验证追平余量（2.19、2.20 节）。
 - [ ] **9. 任务租约、定时散列与幂等表容量**：跑 `lease` 使重投率低于 5% 或启用 `renew` 心跳；整点定时跑 `herd` 散列峰值；跑 `idemtable` 确认数据与唯一索引留足 2 倍冗余（2.21–2.24 节）。
 - [ ] **10. 工作流续新与滚动混跑预算**：长周期轮询工作流跑 `history` 确定 `Continue-As-New` 步数（留足 51,200 事件余量）；破坏前向兼容的变更跑 `skewbudget`，预算消耗超 10% 时改扩展-迁移-收缩两阶段发布（2.25–2.27 节）。
-- [ ] **11. 优雅停机与启动探针核对**：跑 `shutdown <converge> <drain> <flush>` 与 `startprobe <worst> 10 1.5`，确认 YAML 中的 `preStop`、`terminationGracePeriodSeconds` 与 `startupProbe.failureThreshold` 不低于输出值（2.28、2.31 节）。
+- [ ] **11. 优雅停机与启动探针核对**：跑 `shutdown <converge> <drain> <flush>` 与 `startprobe <worst> 10 1.5`。确认 YAML 中 `preStop`、`terminationGracePeriodSeconds` 与 `startupProbe.failureThreshold` 均不低于输出值（2.28、2.31 节）。
 - [ ] **12. 活体取证与看门狗刹车核对**：大堆转储前必跑 `dumpbudget` 与 `tmpfsdump`，超限为正时改写磁盘卷；自动重启看门狗跑 `watchdog` 确认保底副本数满足峰值可用性，并核对 `crashdelay` 退避节奏（2.34、2.35、2.37、2.39 节）。
 
 ## 延伸阅读
 
-- 📎 [RT-21｜索引｜应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md)：249 项六组 Runbook 总表、59 个公开案例编号清单与进程级排障决策树。
-- 📎 [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：`jvmheap` 的完整拆解与 LinkedIn/hsperfdata 案例。
-- 📎 [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)：`shutdown`、`envoy`、`naiveclose` 与 `startprobe` 的推导与实测。
-- 📎 [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：SLO 错误预算、串并联可用性与通用尾延迟算术。
-- 📎 [SYS-22｜索引｜Linux 与容器系统算术速查](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CFS 配额、页表、PSI 与存储 IO 算术。
-- 📎 [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)：跨服务重试预算、自适应限流、HPA 与金丝雀样本量算术。
+- [RT-21｜索引｜应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md)：249 项六组 Runbook 总表、59 个公开案例编号清单与进程级排障决策树。
+- [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：`jvmheap` 的完整拆解与 LinkedIn/hsperfdata 案例。
+- [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)：`shutdown`、`envoy`、`naiveclose` 与 `startprobe` 的推导与实测。
+- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：SLO 错误预算、串并联可用性与通用尾延迟算术。
+- [SYS-22｜索引｜Linux 与容器系统算术速查](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CFS 配额、页表、PSI 与存储 IO 算术。
+- [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)：跨服务重试预算、自适应限流、HPA 与金丝雀样本量算术。
 
 ## 参考文献
 

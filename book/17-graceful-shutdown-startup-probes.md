@@ -1,18 +1,14 @@
 # RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱
 
-> **一句话**：发版和缩容时的 502 毛刺集中在进程启停的两个窗口里：新 Pod 报告就绪时 JIT、连接池和缓存还是冷的，旧 Pod 收到 `SIGTERM` 时代理还在往它转发请求。把「端点收敛、在途排空、遥测刷出」串成一条落在 `terminationGracePeriodSeconds` 之内的预算式，让新 Pod 按预热速度爬坡接流，再让三种探针只回答各自的问题，这两个窗口都可以算清楚。
->
-> 🎯 **这篇文档解决什么问题**：① 每次滚动发布都出现几秒到几十秒的 502 或 `connection refused`，新旧版本单独压测却都正常；② 新 Pod 刚进入 Ready 的一两分钟里超时集中，之后自己恢复；③ 配了 `preStop` 和优雅停机，日志里却找不到停机日志，容器总在第 30 s 被杀；④ 数据库只抖了 45 s，服务却中断了一分半，所有 Pod 的 `RESTARTS` 同时加 1。
->
-> 使用方式：第 1 章拆停机时序和预算式；第 2 章讲进程收到 `SIGTERM` 之后怎样停接新请求、送走在途请求、刷出遥测；第 3 章讲 JIT 预热与慢启动；第 4 章讲三种探针的语义和 liveness 的级联重启；第 5 章是公开事故与示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 发版和缩容期的 502 毛刺集中在进程启停的两个窗口：新 Pod 就绪时 JIT、连接池和缓存仍处于冷态，旧 Pod 收到 `SIGTERM` 时转发代理尚未摘完流量。将端点收敛、在途排空与遥测刷出串联落入 `terminationGracePeriodSeconds` 预算，让新 Pod 按预热节奏慢启动接流，并严格隔离三种探针语义，即可把这两个窗口算清楚。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **SIGTERM 与摘流同时出发，preStop 也占 grace**：kubelet 开始优雅停机的同时，控制面评估是否把这个 Pod 从 EndpointSlice 里摘掉[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)；grace 倒计时在 `preStop` 执行之前就开始[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，默认 30 s。示意算例里最慢代理的收敛时间 P99 为 10 s，`preStop` 下界取 12 s，加上排空 5 s、遥测刷出 3 s，串联 20 s，默认 30 s 还余 10 s。
-- **应用框架的停机默认值会和 Pod 的默认值叠加**：Go 的 `Server.Shutdown` 第一步就关闭全部监听[[3]](https://pkg.go.dev/net/http)；Spring Boot 的优雅停机默认开启[[4]](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)，每个停机阶段默认最多等 30 s[[5]](https://docs.spring.io/spring-boot/appendix/application-properties/index.html)，与 Pod 默认 grace 相同。叠上 12 s 的 `preStop` 后最坏要 45 s，超出的 15 s 由 `SIGKILL` 截断。
-- **就绪不等于跑得动**：HotSpot 从解释执行经 C1 到 C2 要走启动、预热、峰值三个阶段[[6]](https://openjdk.org/jeps/544)。示意算例里新 Pod 冷容量只有稳态的 30%，瞬时接满 80 req/s 会过载 42.9 s、6.9% 的请求超时；60 s 线性慢启动把失败降到 0，但慢启动窗口短于 120 s 的预热时长时仍有 2.2%，而且全部端点都是新的时 Envoy 的慢启动不起作用[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。
-- **liveness 只回答「这个进程要不要重启」**：Kubernetes 文档写明设计不当的 liveness 探针会导致级联故障[[8]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)，Spring Boot 文档写明 liveness 不该依赖外部系统的健康检查[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。示意算例里 liveness 查数据库，把 45 s 的数据库中断拉长到 89.3 s，丢失请求是只查自身时的 1.44 倍。
-- **两类失败在公开复盘里都出现过**：GitLab Pages 在每次部署、缩容和 Pod 终止时都返回 502，根因是 Dockerfile 用 shell 形式的 `CMD`，Workhorse 收不到 `SIGTERM`，第 30 s 被 `SIGKILL`[[10]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)；NRE Labs 的 etcd 静态 Pod 因 liveness 探针失败被反复重启，累计 183 次[[11]](https://keepingitclassless.net/2018/12/december-4-nre-labs-outage-post-mortem/)。
+- **SIGTERM 与摘流同时出发，preStop 也占 grace**：kubelet 启动优雅停机时，控制面并行评估是否将 Pod 从 EndpointSlice 摘除[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。grace 倒计时在 `preStop` 执行前就开始，默认 30 s[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。示意算例中，最慢代理收敛 P99 为 10 s，`preStop` 下界取 12 s，加排空 5 s 与遥测刷出 3 s 共串联 20 s，默认 30 s 仍余 10 s。
+- **应用框架的停机默认值会和 Pod 的默认值叠加**：Go `Server.Shutdown` 第一步即关闭全部监听[[3]](https://pkg.go.dev/net/http)。Spring Boot 默认开启优雅停机[[4]](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)，每阶段默认最多等 30 s[[5]](https://docs.spring.io/spring-boot/appendix/application-properties/index.html)，与 Pod 默认 grace 相同。叠上 12 s 的 `preStop` 后最坏达 45 s，超出的 15 s 会被 `SIGKILL` 截断。
+- **就绪不等于跑得动**：HotSpot 从解释执行经 C1 到 C2 依次走过启动、预热与峰值三阶段[[6]](https://openjdk.org/jeps/544)。示意算例中新 Pod 冷容量为稳态 30%，瞬时接满 80 req/s 会过载 42.9 s、6.9% 请求超时。60 s 线性慢启动能将失败降至 0，但慢启动短于 120 s 预热时仍有 2.2% 失败；且全部端点同为新实例时，Envoy 慢启动不生效[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。
+- **liveness 只回答「这个进程要不要重启」**：Kubernetes 文档写明设计不当的 liveness 探针会引发级联故障[[8]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)，Spring Boot 文档也写明 liveness 不应依赖外部系统健康检查[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。示意算例中 liveness 查数据库把 45 s 数据库中断拉长到 89.3 s，丢请求数是只查自身时的 1.44 倍。
+- **两类失败在公开复盘里都出现过**：GitLab Pages 在每次部署、缩容和 Pod 终止时均返回 502，根因是 Dockerfile 用了 shell 形式 `CMD`，Workhorse 收不到 `SIGTERM` 并在第 30 s 被 `SIGKILL`[[10]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)。NRE Labs 的 etcd 静态 Pod 因 liveness 探针失败被反复重启，累计达 183 次[[11]](https://keepingitclassless.net/2018/12/december-4-nre-labs-outage-post-mortem/)。
 
 本篇落在全书「执行与幂等」维度的「有效排空窗口」上。RT-13 把这个窗口用在消息消费者的再均衡上，本篇把它用在每一次发版和缩容上：进程退出前要把手上的请求、连接和遥测处理完，进程启动后要等运行时和缓存热起来再接满流量。窗口算错的后果与幂等缺失相同，都是一次例行变更变成一串用户可见的错误。
 
@@ -37,19 +33,19 @@
 
 先统一本章口径。时间单位用 s；分位数写成 P99、P99.9，指 100 次、1000 次里只有 1 次超过该值；「收敛时间」指从 Pod 进入终止状态到最后一个转发方（kube-proxy、Ingress 控制器、Service Mesh 边车、外部负载均衡）不再向它发新请求的时间，取各转发方中最慢者的 P99。
 
-Kubernetes 文档描述的终止过程是：API Server 把 Pod 标记为终止，kubelet 看到后开始本地停机，先执行 `preStop`，再向每个容器里的 1 号进程发 `TERM` 信号；在 kubelet 开始优雅停机的同时，控制面评估是否把这个 Pod 从 EndpointSlice 中摘除[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。grace 到期时仍有容器在运行，容器运行时发 `SIGKILL`；`preStop` 在 grace 到期时还没跑完，kubelet 会一次性多给 2 s[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。生命周期钩子文档补了两处细节：grace 的倒计时在 `PreStop` 执行之前开始，`PreStop` 要执行完才会发 `TERM`[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。所以 `preStop` 的时长从 grace 里扣，没有额外的时间。
+Kubernetes 文档描述的终止过程是：API Server 把 Pod 标记为终止，kubelet 看到后开始本地停机，先执行 `preStop`，再向容器内 1 号进程发 `TERM` 信号。与此同时，控制面评估是否将该 Pod 从 EndpointSlice 中摘除[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。grace 到期仍有容器运行时，运行时直接发 `SIGKILL`；若 `preStop` 到期仍未结束，kubelet 仅一次性多给 2 s[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。生命周期钩子文档补充了两处细节：grace 倒计时在 `PreStop` 执行前就开始，而 `PreStop` 执行完才会发 `TERM`[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。因此 `preStop` 时长直接从 grace 中扣除，没有额外时间。
 
-摘流这条链也有版本差异。终止中的端点在 EndpointSlice 里的 `ready` 恒为 `false`，这是为了兼容 1.26 之前的版本；需要在终止期继续排空流量的转发方，可以读 `serving` 条件判断它实际是否还能服务[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。提供 `terminating` 与 `serving` 字段的特性门 `EndpointSliceTerminatingCondition` 在 1.26 进入 GA，kube-proxy 在 `externalTrafficPolicy=Local` 时处理终止中端点的 `ProxyTerminatingEndpoints` 在 1.28 进入 GA[[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)。kube-proxy、IPVS 与 eBPF 数据面怎样消费这些字段，见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/)；本篇只关心应用进程这一侧。
+摘流这条链也有版本差异。终止中的端点在 EndpointSlice 中的 `ready` 恒为 `false`，这是为兼容 1.26 之前的版本。需要在终止期继续排空流量的转发方，可读取 `serving` 条件判断它是否仍能服务[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。提供 `terminating` 与 `serving` 字段的特性门 `EndpointSliceTerminatingCondition` 于 1.26 进入 GA；kube-proxy 处理终止中端点的 `ProxyTerminatingEndpoints` 于 1.28 进入 GA[[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)。kube-proxy、IPVS 与 eBPF 数据面消费这些字段的细节见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/)，本篇只聚焦应用进程侧。
 
 ![SIGTERM 与端点摘除同时出发，代理收敛前新请求照样到达](assets/17-graceful-shutdown-startup-probes/fig-02.svg)
 
-公开资料对这件事的描述并不一致。Google Cloud 博客 2018 年的「terminating with grace」把终止过程写成顺序列表，第 1 步写 Pod 被摘除后不再接收新流量，同一篇文章又写明 grace 倒计时与 `preStop`、`SIGTERM` 并行，Kubernetes 不会等 `preStop` 跑完[[13]](https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace)。按 2026 年的官方文档[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)，第 1 步的「不再接收新流量」只有在全部转发方收敛之后才成立。Learnk8s 2024 年的文章直接写删除 Pod 后各个事件并行开始，建议在开头留出 15 s 照常服务，让端点移除传播到 kube-proxy、Ingress 控制器和 CoreDNS，必要时加到 20 到 25 s，并提醒这段等待也计入 30 s 的 grace[[14]](https://learnk8s.io/graceful-shutdown)。Ravelin 的一位工程师在 2019 年记录了 API 层迁进 GKE 后集成测试偶发 502 的排查：Ingress 比 Service 收敛慢，Pod 在 Ingress 摘除之前就收到了 `SIGTERM`[[15]](https://philpearl.github.io/post/k8s_ingress/)。
+公开资料对这件事的描述并不一致。Google Cloud 博客 2018 年的「terminating with grace」把终止过程写成顺序列表，第 1 步写 Pod 摘除后不再收新流量；但同篇又写明 grace 倒计时与 `preStop`、`SIGTERM` 并行，Kubernetes 不等 `preStop` 跑完[[13]](https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace)。按 2026 年官方文档[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)，第 1 步的「不再收新流量」仅在全部转发方收敛后才成立。Learnk8s 2024 年文章直接指出删除 Pod 后各事件并行开始，建议开头留 15 s 照常服务，让端点移除传遍 kube-proxy、Ingress 控制器与 CoreDNS，必要时加到 20–25 s，且这段等待计入 30 s grace[[14]](https://learnk8s.io/graceful-shutdown)。Ravelin 工程师在 2019 年也记录了 API 层迁入 GKE 后偶发 502 的排查：Ingress 收敛慢于 Service，Pod 在 Ingress 摘除前已收到 `SIGTERM`[[15]](https://philpearl.github.io/post/k8s_ingress/)。
 
 ### 1.2 一收到 SIGTERM 就关监听会怎样
 
-Go 标准库的 `Server.Shutdown` 文档写得很直接：它先关闭全部打开的监听，再关闭全部空闲连接，然后无限期等待连接回到空闲再关闭[[3]](https://pkg.go.dev/net/http)。在信号处理函数里直接调用它，监听套接字在第 0 s 就没了，还没收敛的转发方发来的新连接拿到的是 `connection refused`，代理把它翻译成 502 或 503。同一份文档还提醒：调用 `Shutdown` 后 `ListenAndServe` 立即返回 `ErrServerClosed`，主函数要等 `Shutdown` 返回再退出，否则在途请求也会被截断[[3]](https://pkg.go.dev/net/http)。
+Go 标准库的 `Server.Shutdown` 文档写得很直接：它先关闭全部打开的监听，再关闭全部空闲连接，然后无限期等待活跃连接变空闲再关闭[[3]](https://pkg.go.dev/net/http)。在信号处理函数里直接调用它，监听套接字在第 0 s 即关闭，未收敛转发方发来的新连接收到 `connection refused`，代理将其译为 502 或 503。同一文档还提醒：调用 `Shutdown` 后 `ListenAndServe` 立即返回 `ErrServerClosed`，主函数必须等待 `Shutdown` 返回再退出，否则在途请求也会被截断[[3]](https://pkg.go.dev/net/http)。
 
-Spring Boot 的情况类似。Actuator 文档的停机阶段表写明，进入优雅停机后 Readiness 状态变为 `REFUSING_TRAFFIC`，新请求被拒绝，在途请求继续处理[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)；Jetty、Reactor Netty 和 Tomcat 在网络层停止接受新请求[[4]](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)。所以框架的「优雅停机」只解决在途请求，解决不了收敛窗口，收敛窗口要靠 `preStop` 在信号到达之前补上。
+Spring Boot 的情况类似。Actuator 文档停机阶段表明确，进入优雅停机后 Readiness 变为 `REFUSING_TRAFFIC`，新请求被拒，在途请求继续处理[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。Jetty、Reactor Netty 与 Tomcat 会在网络层停止接受新请求[[4]](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)。因此框架的「优雅停机」只管在途请求，管不了收敛窗口，收敛窗口必须靠 `preStop` 在信号前补足。
 
 立即关监听会丢多少请求，可以粗算。设单个 Pod 承接 $`\lambda_{pod}`$ = 200 req/s（req/s 指每秒请求数），各转发方在 0 到 $`T_{converge}`$ = 10 s 之间均匀完成摘除，尚未收敛的比例从 1 线性降到 0：
 
@@ -57,7 +53,7 @@ $$
 N_{fail} \approx \lambda_{pod}\int_0^{T_{converge}}\Big(1-\frac{t}{T_{converge}}\Big)dt = \frac{\lambda_{pod}\,T_{converge}}{2} = \frac{200\times 10}{2} = 1000
 $$
 
-单个 Pod 终止丢约 1000 个请求，20 个副本滚动一轮约 20000 个（示意参数，`python3 calc/17.py` 的 `naive_close_errors()`）。实际分布取决于最慢转发方，Ingress 和外部负载均衡通常拖在最后（推断，依据是上面 Ravelin 与 Learnk8s 的描述）。
+单个 Pod 终止丢约 1000 个请求，20 个副本滚动一轮约 20000 个（示意，见 `calc/17.py` 的 `naive_close_errors()`）。实际分布取决于最慢转发方，Ingress 和外部负载均衡通常拖在最后（推断，依据是上面 Ravelin 与 Learnk8s 的描述）。
 
 ### 1.3 停机预算式：三段串联落进同一个 grace
 
@@ -76,11 +72,11 @@ $$
 
 场景 A 在默认 30 s 下还余 10 s。场景 B 的串联已经超过 30 s，不调大 grace 时，最长的那批上传请求会在第 30 s 被 `SIGKILL` 截断。
 
-框架默认值叠加的问题出在场景 A 上。Spring Boot 的 `spring.lifecycle.timeout-per-shutdown-phase` 默认 30 s[[5]](https://docs.spring.io/spring-boot/appendix/application-properties/index.html)，它是框架愿意等在途请求的上限。`preStop` 睡 12 s 之后框架才收到信号，若真有请求拖满这个上限，最坏耗时是 12 + 30 + 3 = 45 s，比默认 grace 多出 15 s；框架实际能用的排空窗口只有 30 − 12 = 18 s（`spring_default_overrun()`）。时间线上看，从第 12 s 开始的排空要到 12 + 30 = 42 s 才会被框架自己放弃，第 30 s 的 `SIGKILL` 先到。可行的做法是把框架的排空上限设成 $`T_{drain,P99.9}`$，再按上式反推 grace，让三个数（`preStop`、框架超时、grace）出自同一条式子。
+框架默认值叠加的问题出在场景 A 上。Spring Boot 的 `spring.lifecycle.timeout-per-shutdown-phase` 默认 30 s[[5]](https://docs.spring.io/spring-boot/appendix/application-properties/index.html)，即框架愿意等待在途请求的上限。`preStop` 睡 12 s 后框架才收到信号，若真有请求拖满上限，最坏耗时达 12 + 30 + 3 = 45 s，超出默认 grace 15 s；框架实际可用的排空窗口只有 30 − 12 = 18 s（`spring_default_overrun()`）。从时间线看，第 12 s 开始的排空要到第 42 s 才会被框架放弃，第 30 s 的 `SIGKILL` 会先到。可行做法是把框架排空上限设成 $`T_{drain,P99.9}`$，再按上式反推 grace，让三个参数出自同一条式子。
 
 ![preStop 12 s、排空 5 s、flush 3 s 串联，落在默认 30 s 之内](assets/17-graceful-shutdown-startup-probes/fig-03.svg)
 
-`preStop` 本身的写法也有版本边界。`sleep` 动作由 kubelet 执行，暂停容器指定的时长[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，不依赖镜像里有没有 `sleep` 可执行文件；特性门 `PodLifecycleSleepAction` 在 1.29 为 Alpha，1.30 起 Beta 并默认开启，1.34 进入 GA[[16]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)。钩子的投递语义是至少一次[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，`exec` 形式的 `preStop` 若带副作用（例如向注册中心注销），要能重复执行。缩容场景下 grace 与 HPA 稳定窗口、节点缩容的配合，见 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](https://zyaochen.github.io/sre-control/09-autoscaling-loops/)。
+`preStop` 写法也有版本边界。`sleep` 动作由 kubelet 执行，不依赖镜像内是否有 `sleep` 二进制[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。特性门 `PodLifecycleSleepAction` 在 1.29 为 Alpha，1.30 起 Beta 默认开启，1.34 进入 GA[[16]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)。钩子投递语义为至少一次[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，`exec` 形式的 `preStop` 若带副作用（如向注册中心注销）必须支持重入。缩容期 grace 与 HPA 稳定窗口、节点缩容的配合见 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](https://zyaochen.github.io/sre-control/09-autoscaling-loops/)。
 
 ## 第 2 章 · 排空：停接新请求、送走在途请求、刷出遥测
 
@@ -106,9 +102,9 @@ gRPC-Go 把这两种行为分成两个方法：`GracefulStop` 停止接受新连
 
 ### 2.3 刷出遥测、关闭连接池，并确认进程收得到信号
 
-排空之后还有第三段：把内存里的遥测数据发出去，关闭数据库和下游连接池。OpenTelemetry 规范里，批处理 Span 处理器的 `scheduledDelayMillis` 默认 5000、`exportTimeoutMillis` 默认 30000、`maxQueueSize` 默认 2048；处理器的 `Shutdown` 要包含 `ForceFlush` 的效果，并且应在某个超时内完成或放弃[[21]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。两个默认值放在一起看：进程退出时最多有约 5 s 的 Span 还在队列里，导出一次最长可以等 30 s，恰好等于默认 grace。导出端不可达时，flush 会吃掉整个 grace（推断，依据是上述默认值）。所以 $`T_{flush}`$ 宜在 SDK 里显式设成几秒的上限，超时就放弃，不让遥测拖住进程退出。SDK 有界队列与导出器的细节见 [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/)。消息消费者的排空顺序（先停拉取、再提交位点、再离组）见 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)。
+排空之后还有第三段：把内存里的遥测数据发出去，关闭数据库和下游连接池。OpenTelemetry 规范中，批处理 Span 处理器的 `scheduledDelayMillis` 默认 5000、`exportTimeoutMillis` 默认 30000、`maxQueueSize` 默认 2048。处理器的 `Shutdown` 应包含 `ForceFlush` 效果，并在超时内完成或放弃[[21]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。结合两个默认值看：进程退出时队列中最多滞留约 5 s 的 Span，而单次导出最长可等 30 s，恰好等于默认 grace。导出端不可达时，flush 会吃光整个 grace（推断，依据上述默认值）。因此 $`T_{flush}`$ 应在 SDK 里显式设为几秒，超时直接放弃，避免遥测拖死退出。SDK 有界队列与导出器见 [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/)；消息消费者排空顺序见 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)。
 
-以上所有步骤有一个前提：应用进程收得到 `SIGTERM`。kubelet 让容器运行时把 `TERM` 发给容器里的 1 号进程[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。Dockerfile 参考文档写明，shell 形式的 `ENTRYPOINT` 以 `/bin/sh -c` 的子命令启动，`sh` 不转发信号，可执行文件不是 1 号进程，收不到 Unix 信号[[22]](https://docs.docker.com/reference/dockerfile/)。启动脚本里没有用 `exec` 替换自身也是同样的结果。这时应用写得再好的优雅停机都不会执行，进程在 grace 的最后一刻被杀，第 5.1 节的 GitLab 复盘就是这个情形。检查方法是在容器里看 `ps -o pid,cmd`：1 号进程是 `sh -c ...` 或一个启动脚本，而应用是它的子进程，就改成 exec 形式。
+以上步骤都有一个前提：应用进程必须收得到 `SIGTERM`。kubelet 让容器运行时将 `TERM` 发给容器内 1 号进程[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。Dockerfile 文档明确指出，shell 形式的 `ENTRYPOINT` 会通过 `/bin/sh -c` 启动子命令，`sh` 不转发信号，应用不是 1 号进程，因此收不到 Unix 信号[[22]](https://docs.docker.com/reference/dockerfile/)。启动脚本未用 `exec` 替换自身也会导致相同结果。此时应用写的优雅停机根本不会执行，进程会在 grace 耗尽时被强杀，第 5.1 节 GitLab 复盘即是典型。检查方法是进容器执行 `ps -o pid,cmd`：若 1 号进程是 `sh -c ...` 或启动脚本，立即改为 exec 形式。
 
 ## 第 3 章 · 启动与预热：就绪不等于跑得动
 
@@ -118,9 +114,9 @@ gRPC-Go 把这两种行为分成两个方法：`GracefulStop` 停止接受新连
 
 JEP 544 对 HotSpot 的描述是：Java 应用依次经过启动、预热、峰值三个阶段。启动期由字节码解释器执行，解释器顺带统计方法调用和循环次数，热点方法先交给 C1 编译，生成的代码只做了适度优化；预热期继续采集更丰富的剖析数据，最终把最热的方法交给 C2 编译成高度优化的代码[[6]](https://openjdk.org/jeps/544)。这套分层编译在 Java SE 7 引入并默认开启，开启后代码缓存的默认大小乘以 5[[23]](https://docs.oracle.com/en/java/javase/21/vm/java-hotspot-virtual-machine-performance-enhancements.html)。JEP 515 写得更直白：预热期间应用跑得更慢，直到 JIT 把热点方法编译成本地代码[[24]](https://openjdk.org/jeps/515)。
 
-近几个 JDK 版本在把这段时间往前挪。JEP 483（JDK 24 交付）用 AOT 缓存提前加载和链接类，Spring PetClinic 加载约 21000 个类，启动从 4.486 s 降到 2.604 s，缩短 42%[[25]](https://openjdk.org/jeps/483)。JEP 515（JDK 25 交付）把方法剖析数据也放进缓存，示例程序从 90 ms 降到 73 ms，缩短 19%[[24]](https://openjdk.org/jeps/515)。JEP 544（状态为 Completed，标注 Release 28，JDK 28 尚未正式发布）再把 AOT 编译的代码放进缓存；它在双核系统上测，用来模拟微服务环境，不带 AOT 代码时启动时间缩短约 50% 到 70%，带 AOT 代码时缩短约 65% 到 80%；javac 基准里带 AOT 代码的缓存到第 4 轮迭代已接近稳态[[6]](https://openjdk.org/jeps/544)。这些数字说明两件事：在 CPU 配额小的容器里，JIT 自己就在和业务争 CPU；AOT 缓存缩短的是启动和预热，并不消除预热。CodeCache 增长期的 JVM 内存口径见 [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)。
+近几个 JDK 版本在把这段时间往前挪。JEP 483（JDK 24 交付）用 AOT 缓存提前加载和链接类，Spring PetClinic 加载约 21000 个类，启动从 4.486 s 降到 2.604 s，缩短 42%[[25]](https://openjdk.org/jeps/483)。JEP 515（JDK 25 交付）把方法剖析数据也放进缓存，示例程序从 90 ms 降到 73 ms，缩短 19%[[24]](https://openjdk.org/jeps/515)。JEP 544（状态为 Completed，标注 Release 28，JDK 28 尚未正式发布）进一步把 AOT 编译代码放进缓存。它在双核微服务模拟环境下测得：不带 AOT 代码时启动缩短约 50% 到 70%，带 AOT 代码时缩短约 65% 到 80%；javac 基准中带 AOT 代码的缓存到第 4 轮迭代已近稳态[[6]](https://openjdk.org/jeps/544)。这说明两点：在 CPU 配额偏小的容器里，JIT 本身就在和业务抢核；AOT 缓存只能缩短启动与预热，不能消除预热。CodeCache 增长期的 JVM 内存口径见 [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)。
 
-V8 也是分层的：Ignition 解释器、2021 年加入的基线编译器 Sparkplug、Chrome M117 引入的 Maglev，以及峰值优化编译器 TurboFan，Maglev 位于 Sparkplug 和 TurboFan 之间[[26]](https://v8.dev/blog/maglev)。实测环境为 Apple M4 Pro，Node v26.7.0（同一环境另有 Go 1.26.1 与 Python 3.9.6，未安装 Java，因此本篇 JVM 数字全部引自 JEP 原文）。两种小负载（一个解析查询串、排序的请求处理函数，一个整数循环）各跑 60 批、每批 500 次调用，重复 5 次取中位数：只用解释器（`--jitless`）时的吞吐是稳态的 33% 到 43%，冷进程第 1 批的吞吐是稳态的 44% 到 72%，多次复测在这个区间内波动，复测入口是 `python3 calc/17.py --measure`。这两个函数很小，V8 在几毫秒内就完成分层；真实服务的热点代码多得多，冷期会更长（推断，依据是分层编译按方法逐个触发）。下文算例里「冷容量为稳态 30%」是示意参数，量级与解释执行的实测比例相近，实际值以自家服务压测为准。V8 堆与内存的运维见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md)。
+V8 同样是分层架构：Ignition 解释器、2021 年加入的基线编译器 Sparkplug、Chrome M117 引入的 Maglev，以及峰值优化编译器 TurboFan，Maglev 位于 Sparkplug 和 TurboFan 之间[[26]](https://v8.dev/blog/maglev)。实测环境为 Apple M4 Pro、Node v26.7.0；该环境另含 Go 1.26.1 与 Python 3.9.6、未装 Java，因此本篇 JVM 数据全部引自 JEP 原文。两种小负载（解析查询串并排序的处理函数、整数循环）各跑 60 批、每批 500 次调用并重复 5 次取中位数：仅用解释器（`--jitless`）时吞吐为稳态的 33%–43%，冷进程第 1 批吞吐为稳态的 44%–72%，多次复测在该区间波动（复测入口 `python3 calc/17.py --measure`）。这两个函数很小，V8 在数毫秒内即可完成分层；真实服务热点代码多得多，冷期会更长（推断，依据分层编译按方法逐个触发）。下文算例中「冷容量为稳态 30%」为示意参数，量级接近解释执行实测比例，实际值以自家服务压测为准。V8 堆与内存运维见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md)。
 
 冷的不只是 JIT。Kubernetes 文档在介绍 readiness 探针时举的例子就是建立网络连接、加载文件和预热缓存[[8]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)。连接池在第一批请求到来时才建连，每次建连要付 TCP 与 TLS 握手；本地缓存命中率从 0 开始爬升，未命中的请求全部落到下游。客户端握手风暴见 [RT-10｜客户端与协议｜客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏](./10-client-dns-tls-keepalive.md)；冷启动时线程池排队的放大见 [RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)。
 
@@ -201,13 +197,13 @@ liveness 在两份官方文档里都有明确的警告。Kubernetes 文档写明
 
 ![liveness 查数据库，把 45 s 的数据库中断拉长到 89.3 s](assets/17-graceful-shutdown-startup-probes/fig-08.svg)
 
-按丢失的请求数算，配置 A 丢 90718 个，配置 B 丢 63000 个，前者是后者的 1.44 倍。曲线上第 90 s 的容量是 1417 req/s，第 105 s 是 1767 req/s，第 120 s 回到 2000 req/s。这还是乐观的情形。冷启动期间 Pod 过载、响应变慢，若 liveness 的 1 s 超时也落在同一个被打满的线程池或事件循环上，探针会再次失败，触发第二轮重启（推断，依据是探针请求与业务请求共用处理线程）；容器反复退出后 kubelet 按 10 s、20 s、40 s 指数退避重启，上限 300 s，连续正常运行 10 分钟后退避才重置[[28]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)，每多一轮，恢复就晚一截。
+按丢失的请求数算，配置 A 丢 90718 个，配置 B 丢 63000 个，前者是后者的 1.44 倍。曲线上第 90 s 容量为 1417 req/s，第 105 s 为 1767 req/s，第 120 s 回到 2000 req/s。这还是乐观情形。冷启动期 Pod 过载变慢，若 liveness 的 1 s 超时也落在同一个打满的线程池或事件循环上，探针会再次失败并触发第二轮重启（推断，依据是探针与业务共用处理线程）。容器反复退出后 kubelet 按 10 s、20 s、40 s 指数退避重启（上限 300 s），连续正常运行 10 分钟后才重置退避[[28]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)，每多一轮恢复就更晚一截。
 
 ### 4.3 liveness 太弱也会出事，修法本身也可能制造重启风暴
 
-liveness 也不能只检查「进程还活着」。Cloudflare 在 2023 年 1 月的工程博文里写到，传统的 liveness 只检查与 Broker 的连接，而他们的 Kafka 消费者会报告健康、实际却闲置：重平衡时没有确认分区已被收回的消费者，会一直等待已不属于自己的分区。他们改成检查已提交位点是否前进，没前进就让 liveness 失败。上线后又出现新问题：分区被重新分配后，实例内存里的分区表过期，误判自己不健康，liveness 失败引发重启，重启又触发新一轮重平衡，让其他副本遇到同样的问题[[29]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)。这个案例在 RT-13 里有完整展开，这里只取它对探针设计的含义：liveness 宜检查进程自己的进展（死锁、事件循环卡死、工作线程全部阻塞），检查逻辑要在进程自身状态变化（重平衡、重连、配置热加载）时仍然判断正确。
+liveness 也不能只检查「进程还活着」。Cloudflare 在 2023 年 1 月的工程博文里写到，传统 liveness 只查与 Broker 的连接，但他们的 Kafka 消费者会报告健康却实际闲置：重平衡时未确认分区已被收回的消费者，会一直等待已不属于自己的分区。他们改成检查已提交位点是否前进，不前进即判 liveness 失败。上线后却出现新问题：分区重分配后实例内存中的分区表过期，导致误判自己不健康、触发重启，重启又引发新一轮重平衡并波及其他副本[[29]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)。该案例在 RT-13 已完整展开，这里提炼探针设计要点：liveness 应检查进程自身进展（死锁、事件循环卡死、工作线程全阻塞），且在重平衡、重连或配置热加载等状态切换期不能误判。
 
-另一类误判来自停顿。超时 1 s 的探针碰上一次超过 1 s 的 GC 停顿就会失败一次；按默认值要连续失败 3 次才重启，单次停顿通常不会触发，持续的 GC 抖动或 CPU 限流会（推断，依据是上面的默认阈值）。GC 停顿见 RT-01，kubelet 退出码与资源归因见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)；进程级看门狗与防群体共振的重启策略见 [RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)。
+另一类误判来自停顿。超时 1 s 的探针碰上超过 1 s 的 GC 停顿就会失败一次；按默认值连续失败 3 次才重启，单次停顿一般不触发，但持续 GC 抖动或 CPU 限流会触发（推断，依据默认阈值）。GC 停顿见 RT-01，kubelet 退出码与资源归因见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。进程级看门狗与防群体共振重启见 [RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)。
 
 ## 第 5 章 · 典型故障与公开事故：PID 1 收不到 SIGTERM、探针重启循环与冷启动过载
 
@@ -257,17 +253,17 @@ kubeadm 生成的 etcd 清单里有一个 `exec` 形式的 liveness 探针，用
 
 - [ ] **确认 1 号进程是应用本身**：`kubectl exec <pod> -c <container> -- cat /proc/1/cmdline | tr '\0' ' '`；输出是 `/bin/sh -c ...` 或启动脚本 → Dockerfile 改 exec 形式 `CMD ["..."]`，脚本最后一行用 `exec` 启动应用。
 - [ ] **确认进程收到了 SIGTERM**：删除一个 Pod 后在日志里找框架的停机日志；没有停机日志且容器恰好在 grace 到期（默认 30 s）时退出 → 按上一条处理。
-- [ ] **测最慢转发方的收敛时间**：删除一个 Pod，在 Ingress 或网关访问日志里找这个 Pod IP 收到的最后一个新请求，与 `kubectl get pod -w` 看到的 `Terminating` 时刻相减，重复 10 次取最大值；`preStop` 的 sleep 短于它的 1.2 倍 → 调大 `preStop`。
-- [ ] **重算停机预算**：把收敛 P99、请求时长 P99.9、遥测导出上限填进 `python3 calc/17.py` 的 `shutdown_budget()`；结果大于 `kubectl get pod <pod> -o jsonpath='{.spec.terminationGracePeriodSeconds}'` → 调大 grace。
-- [ ] **对齐框架排空上限**：Spring Boot 查 `spring.lifecycle.timeout-per-shutdown-phase`（默认 30 s），Go 查传给 `Shutdown` 的 context 超时，gRPC 查 `GracefulStop` 外的计时器；`preStop` + 框架上限 + flush 大于 grace → 把框架上限降到请求时长 P99.9。
-- [ ] **确认 preStop 的写法**：`kubectl get pod <pod> -o jsonpath='{.spec.containers[*].lifecycle.preStop}'`；`exec` 调用镜像里的 `sleep`，而镜像不含 shell 工具，或 `kubectl get events` 出现 `FailedPreStopHook` → 集群 1.30 及以上改用 `sleep` 动作。
-- [ ] **长连接排空**：在排空期抓终止中 Pod 的响应头；HTTP/1.1 没有 `Connection: close`，或 HTTP/2 没有先发最后流标识为 $`2^{31}-1`$ 的 `GOAWAY` → 在停机路径里补上；终止后同一客户端持续出现 `connection reset` → 查客户端连接复用。
+- [ ] **测最慢转发方的收敛时间**：删除一个 Pod，在 Ingress 或网关访问日志里找到该 Pod IP 收到的最后一个新请求，与 `kubectl get pod -w` 看到的 `Terminating` 时刻相减，重复 10 次取最大值。若 `preStop` 的 sleep 短于该值的 1.2 倍 → 调大 `preStop`。
+- [ ] **重算停机预算**：把收敛 P99、请求时长 P99.9、遥测导出上限填入 `python3 calc/17.py` 的 `shutdown_budget()`。若结果大于 `kubectl get pod <pod> -o jsonpath='{.spec.terminationGracePeriodSeconds}'` → 调大 grace。
+- [ ] **对齐框架排空上限**：Spring Boot 查 `spring.lifecycle.timeout-per-shutdown-phase`（默认 30 s），Go 查传给 `Shutdown` 的 context 超时，gRPC 查 `GracefulStop` 外的计时器。若 `preStop` + 框架上限 + flush 大于 grace → 把框架上限降到请求时长 P99.9。
+- [ ] **确认 preStop 的写法**：执行 `kubectl get pod <pod> -o jsonpath='{.spec.containers[*].lifecycle.preStop}'`。若 `exec` 调用镜像内 `sleep` 而镜像不含 shell，或事件出现 `FailedPreStopHook` → 集群 1.30+ 改用 `sleep` 动作。
+- [ ] **长连接排空**：排空期抓取终止中 Pod 的响应头。若 HTTP/1.1 缺 `Connection: close`，或 HTTP/2 未先发最后流标识为 $`2^{31}-1`$ 的 `GOAWAY` → 在停机路径补齐；若终止后同一客户端持续出现 `connection reset` → 查客户端连接复用。
 - [ ] **代理与后端的空闲超时**：对比代理的上游空闲超时与后端 keep-alive 超时（Node.js 默认 5000 ms）；代理一侧大于或等于后端 → 把代理一侧调小，让关闭由代理先发起。
 - [ ] **遥测导出上限**：查 OpenTelemetry SDK 的 `exportTimeoutMillis` 与 `Shutdown` 超时；仍为默认 30000 ms → 设成几秒（示意 3 s），并确认停机路径里调用了 `Shutdown` 或 `ForceFlush`。
-- [ ] **新 Pod 冷启动超时**：把网关按上游 Pod 分组的 P99 与 Pod 的 Ready 时刻对齐；就绪后 120 s 内的 P99 是稳态的 2 倍以上（示意阈值）→ 配置慢启动，窗口取压测得到的预热时长，用 `slow_start_vs_instant()` 估算收益；冷容量比例用 `python3 calc/17.py --measure` 的方法在自家服务上量。
-- [ ] **慢启动是否生效**：查负载均衡策略与 `kubectl get deploy <name> -o jsonpath='{.spec.strategy}'`；策略不是 Round Robin、Least Request 或客户端加权轮询，或 `maxSurge` 让新 Pod 在端点里占多数 → 降低 `maxSurge`，或改为进程内预热后再置 readiness。
-- [ ] **探针检查范围**：读 liveness 与 readiness 指向的接口实现；liveness 里出现数据库、缓存、下游 HTTP 调用 → 移出 liveness，用 `liveness_storm()` 估算放大倍数；readiness 里出现所有实例共享的下游 → 评估全部实例同时摘流的后果后再决定是否保留。
-- [ ] **探针引起的重启**：`kubectl get pods` 的 `RESTARTS` 在非发版时段增长，`kubectl describe pod` 有 `Liveness probe failed` 事件，`lastState.terminated.reason` 不是 `OOMKilled` → 先看失败时刻的 GC 停顿与 CPU 限流，再看探针超时（默认 1 s）是否过短；启动期被杀 → 配置 startupProbe，`failureThreshold × periodSeconds` 取最坏启动时间的 1.5 倍。
+- [ ] **新 Pod 冷启动超时**：把网关按上游 Pod 分组的 P99 与 Pod 的 Ready 时刻对齐。若就绪后 120 s 内 P99 超稳态 2 倍（示意阈值）→ 配置慢启动，窗口取压测预热时长并用 `slow_start_vs_instant()` 估算收益；冷容量比例参照 `python3 calc/17.py --measure` 在本服务实测。
+- [ ] **慢启动是否生效**：查负载均衡策略与 `kubectl get deploy <name> -o jsonpath='{.spec.strategy}'`。若策略不是 Round Robin、Least Request 或客户端加权轮询，或 `maxSurge` 使新 Pod 在端点中占多数 → 调低 `maxSurge`，或改用进程内预热后再置 readiness。
+- [ ] **探针检查范围**：读 liveness 与 readiness 对应接口实现。若 liveness 含数据库、缓存或下游 HTTP 调用 → 移出 liveness 并用 `liveness_storm()` 估算放大倍数；readiness 含共享下游时，先评估全实例同时摘流的影响再决定是否保留。
+- [ ] **探针引起的重启**：非发版时段 `RESTARTS` 增长、`kubectl describe pod` 见 `Liveness probe failed` 且退出原因非 `OOMKilled` → 先查失败时刻的 GC 停顿与 CPU 限流，再看探针超时（默认 1 s）是否过短。启动期被杀 → 配置 startupProbe，使 `failureThreshold × periodSeconds` 达最坏启动时间的 1.5 倍。
 
 ## 延伸阅读
 

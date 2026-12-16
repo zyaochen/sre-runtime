@@ -1,17 +1,14 @@
 # RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍
 
-> **一句话**：进程为一个请求付出的内存，是线上字节依次乘上压缩比、解码放大倍数和 GC 余量之后的结果；网关按线上字节限长，进程按解码后的对象树付内存，两者之间差出的倍数就是本篇要算清楚的载荷放大。
->
-> 🎯 **这篇文档解决什么问题**：① 网关把请求体限在 10 MiB，50 个并发请求仍然让 4 GiB 的 Python 容器 OOMKilled；② 换成 Protobuf 以后字节少了，服务端却在 4 MiB 处开始报 `ResourceExhausted`，或者反过来发出 MaxInt32 级别的响应；③ 开了 gzip 后吞吐没涨，P99 反而变长；④ 1 MiB 的上传限额挡不住一个解压后上 GB 的请求体。
->
-> 使用方式：第 1 章算 JSON 解码的内存放大和并发上限；第 2 章对照 Protobuf、gRPC 与 JSON 库的默认上限；第 3 章算压缩的 CPU 与带宽拐点；第 4 章拆解压炸弹和每层上限各管什么；第 5 章是公开事故、厂商公告与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 进程为一个请求付出的内存，是线上字节依次乘以压缩比、解码放大倍数与 GC 余量后的结果；网关按线上字节限长，进程按解码后的对象树付内存，两者之间的倍数差决定了容器承载上限。
+> 本文拆解 JSON 解码堆放大、Protobuf/gRPC 默认上限不对称、压缩的带宽与载荷拐点，以及解压炸弹四层上限，给出可复算算术与值班排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **10 MiB 的 JSON 解码后占 24 到 82 MiB**：同一份 10 MiB 的 JSON，在 1.2 节的实测环境里，Python `json.loads` 的堆峰值是输入的 7.2 倍，Go 解码到 `any` 是 4.9 倍，解码到结构体是 1.4 倍；响应侧也一样，Kubernetes 在 v1.33 引入流式 LIST 之前，10 个并发、各返回 1GB 的 LIST 请求要用 70–80GB 内存，流式编码后降到 3GB[[1]](https://kubernetes.io/blog/2025/05/09/kubernetes-v1-33-streaming-list-responses/)。
+- **10 MiB 的 JSON 解码后占 24 到 82 MiB**：同一份 10 MiB 的 JSON，在 1.2 节的实测环境里，Python `json.loads` 的堆峰值是输入的 7.2 倍，Go 解码到 `any` 是 4.9 倍，解码到结构体是 1.4 倍。响应侧也一样，Kubernetes 在 v1.33 引入流式 LIST 之前，10 个并发、各返回 1GB 的 LIST 请求要用 70–80GB 内存，流式编码后降到 3GB[[1]](https://kubernetes.io/blog/2025/05/09/kubernetes-v1-33-streaming-list-responses/)。
 - **并发 50 个就超出 4 GiB**：把实测倍数代进预算公式，Python 需要 4612 MiB，超出 4096 MiB 的容器 516 MiB；Go 解码到 `any` 时还要乘上 `GOGC=100` 的堆目标系数[[2]](https://go.dev/doc/gc-guide)，需要 6924 MiB，并发上限只剩 26 个。
-- **编解码与压缩是机群级的固定开销**：对一个大型机群的剖析显示，包括 Protocol Buffers 处理、RPC、压缩在内的「数据中心税」可占全部 CPU 周期的近 30%[[3]](https://research.google/pubs/profiling-a-warehouse-scale-computer/)；主编方向里「15%–40%」这类单服务口径没有找到出处，本篇只用这个机群口径。
-- **压缩只在慢链路和大载荷上划算**：按 lzbench 公布的单核速度，10 MB 载荷在 1 Gbps 链路上不压缩传输 80.0 ms，zlib -1 串行做完压缩、传输、解压要 175.2 ms，zstd -1 是 59.4 ms[[4]](https://raw.githubusercontent.com/inikep/lzbench/master/README.md)；对小块 JSON 实测，1 Gbps 上 gzip 要到 1048 B 与 2107 B 之间才开始省时间，10 Gbps 上测到的范围内都不划算。
+- **编解码与压缩是机群级的固定开销**：对一个大型机群的剖析显示，包括 Protocol Buffers 处理、RPC、压缩在内的「数据中心税」可占全部 CPU 周期的近 30%[[3]](https://research.google/pubs/profiling-a-warehouse-scale-computer/)；常被引用的「15%–40%」单服务经验口径缺少公开可核验出处，本篇只采用上述机群口径。
+- **压缩只在慢链路和大载荷上划算**：按 lzbench 公布的单核速度，10 MB 载荷在 1 Gbps 链路上不压缩传输 80.0 ms，zlib -1 串行做完压缩、传输、解压要 175.2 ms，zstd -1 是 59.4 ms[[4]](https://raw.githubusercontent.com/inikep/lzbench/master/README.md)。对小块 JSON 实测，1 Gbps 上 gzip 要到 1048 B 与 2107 B 之间才开始省时间，10 Gbps 上测到的范围内都不划算。
 - **上限要卡在解压之后**：DEFLATE 的压缩比最高约 1032:1[[5]](https://www.bamsoftware.com/hacks/zipbomb/)，1 MiB 线上字节按 1000:1 解开是 1000 MiB，4 个请求就填满 3584 MiB 的余量；gRPC 的 4 MiB 默认接收上限按解压后的大小计[[6]](https://raw.githubusercontent.com/grpc/grpc-java/master/core/src/main/java/io/grpc/internal/GrpcUtil.java)，urllib3 在 2025-12 到 2026-05 之间三次发版补流式解压的绕过路径[[7]](https://github.com/urllib3/urllib3/security/advisories/GHSA-2xpw-w6gg-jr37)。
 
 本篇落在全书「连接与协议」维度上，观测量是载荷放大倍数：进程为一个请求付出的峰值内存除以它在线上的字节数。RT-09 和 RT-10 讲连接本身怎样失衡和泄漏，本篇讲连接上搬运的字节进了进程以后会变成多大；同一条路径上的 CPU 耗尽问题（正则回溯、深嵌套）在 RT-12，跨版本的 Schema 兼容在 RT-16。
@@ -60,7 +57,7 @@ Go 的 `json.Decoder` 还有一个容易误读的地方：文档写明解码器�
 
 ### 1.3 预算公式：每个请求的 F、GC 系数 g 与并发上限
 
-一个 S MiB 的请求体在解码完成的瞬间同时持有原始字节和对象树：
+一个 S MiB 的请求体在解码完成时同时持有原始字节和对象树：
 
 $$F = S \times (1 + k)$$
 
@@ -97,15 +94,15 @@ Python 那一行里，50 个请求的对象树合计 4100 MiB，单这一项就�
 
 Go 1.25 以 `GOEXPERIMENT=jsonv2` 提供了新的 JSON 实现，发布说明写的是编码性能与旧实现持平、解码明显更快[[10]](https://go.dev/doc/go1.25)。它改变的是速度，上面的预算公式依然适用：只要还是把整个文档解码成一棵树，F 就由数据形状决定。
 
-## 第 2 章 · 二进制格式省字节不省上限：Protobuf、gRPC 与 JSON 库的默认护栏
+## 第 2 章 · 二进制格式省字节不省上限：Protobuf、gRPC 与 JSON 库的默认边界
 
 换成二进制格式能减少线上字节和解析 CPU，但各框架的默认上限多半管的是嵌套深度和单个值，很少管一次请求的总量；有几项默认值干脆是「不限」。
 
 ### 2.1 机群视角：编解码与压缩占了多少 CPU
 
-主编方向里「序列化常占微服务 15%–40% CPU」的说法没有找到可核实的出处。能找到的一手数据来自机群剖析：ISCA 2015 的论文对一个仓储级计算机连续剖析，把 Protocol Buffers 处理、RPC、哈希、压缩、内存分配与数据搬运归为「数据中心税」，摘要写这部分可占全机群作业周期的近 30%[[3]](https://research.google/pubs/profiling-a-warehouse-scale-computer/)；正文里 11 个月的观察是这部分稳定在全部执行周期的 22–27%，其中约四分之一花在压缩和解压上。
+常被提及的「序列化占微服务 15%–40% CPU」经验口径缺少公开可核验出处。能找到的一手数据来自机群剖析：ISCA 2015 的论文对一个仓储级计算机连续剖析，把 Protocol Buffers 处理、RPC、哈希、压缩、内存分配与数据搬运归为「数据中心税」，摘要写这部分可占全机群作业周期的近 30%[[3]](https://research.google/pubs/profiling-a-warehouse-scale-computer/)；正文里 11 个月的观察是这部分稳定在全部执行周期的 22–27%，其中约四分之一花在压缩和解压上。
 
-MICRO 2021 的论文专门剖析了同一机群的 Protocol Buffers 用法，开篇判断是序列化框架带来显著的计算开销，并据此设计了硬件加速器，相对作为基线的 RISC-V SoC 平均快 6.2–11.2 倍，相对 Xeon 服务器平均快 3.8 倍[[11]](https://research.google/pubs/a-hardware-accelerator-for-protocol-buffers/)。这两篇给的是机群总量，落到单个服务上可能高得多，也可能低得多；判断本服务的比例，用持续剖析看编解码函数的 CPU 占比，方法见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
+MICRO 2021 的论文专门剖析了同一机群的 Protocol Buffers 用法，开篇判断序列化框架带来高占比的计算开销，并据此设计了硬件加速器，相对作为基线的 RISC-V SoC 平均快 6.2–11.2 倍，相对 Xeon 服务器平均快 3.8 倍[[11]](https://research.google/pubs/a-hardware-accelerator-for-protocol-buffers/)。这两篇给的是机群总量，落到单个服务上可能高得多，也可能低得多；判断本服务的比例，用持续剖析看编解码函数的 CPU 占比，方法见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
 
 ### 2.2 Protobuf：大消息、2 GiB 与反射编解码
 
@@ -131,7 +128,7 @@ Python 的 orjson 在数组或对象嵌套到 1024 层时抛 `JSONDecodeError`�
 
 ![默认上限多半限深度和单值，很少限总量](assets/11-serialization-payload-amplification/fig-04.svg)
 
-把这些默认值放在一起看：限深度、限单个字符串的护栏主要防的是解析器 CPU 和栈耗尽，那部分在 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；限总量的那一道，多数库默认留给调用方，需要在读请求体的地方自己设。
+把这些默认值放在一起看：限深度、限单个字符串的约束主要防的是解析器 CPU 和栈耗尽，那部分在 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；限总量的那一道，多数库默认留给调用方，需要在读请求体的地方自己设。
 
 ## 第 3 章 · 压缩是用 CPU 换带宽：1 Gbps 上的拐点与小载荷的反效果
 
@@ -147,7 +144,7 @@ $`T_{comp} < T_{raw}`$ 的条件整理后是：
 
 $$B < B^{*} = \frac{1 - 1/r}{1/C_c + 1/C_d}$$
 
-`calc/11.py` 的 `compress_crossover()` 用 lzbench 2.4 README 的数据代入。这组数据是 AMD EPYC 9555P 单线程压 Silesia 语料（211,947,520 字节）：zlib 1.3.2 -1 压缩 89.0 MB/s、解压 297 MB/s、压缩后为原大小的 36.45%；zlib -6 是 26.8 MB/s、314 MB/s、32.19%；zstd 1.5.7 -1 是 411 MB/s、1351 MB/s、34.53%[[4]](https://raw.githubusercontent.com/inikep/lzbench/master/README.md)。zstd 自己的 README 在另一台机器（i7-9700K）上给出相近的排序：zstd 1.5.7 -1 压缩比 2.896、压缩 510 MB/s、解压 1550 MB/s，brotli 1.1.0 -1 是 2.883、290 MB/s、425 MB/s，zlib 1.3.1 -1 是 2.743、105 MB/s、390 MB/s[[19]](https://raw.githubusercontent.com/facebook/zstd/dev/README.md)。
+`calc/11.py` 的 `compress_crossover()` 用 lzbench 2.4 README 的数据代入。这组数据是 AMD EPYC 9555P 单线程压 Silesia 语料（211,947,520 字节）：zlib 1.3.2 -1 压缩 89.0 MB/s、解压 297 MB/s、压缩后为原大小的 36.45%。同组测试里 zlib -6 为 26.8 MB/s、314 MB/s、32.19%，zstd 1.5.7 -1 为 411 MB/s、1351 MB/s、34.53%[[4]](https://raw.githubusercontent.com/inikep/lzbench/master/README.md)。zstd 自己的 README 在另一台机器（i7-9700K）上给出相近的排序：zstd 1.5.7 -1 压缩比 2.896、压缩 510 MB/s、解压 1550 MB/s，brotli 1.1.0 -1 是 2.883、290 MB/s、425 MB/s，zlib 1.3.1 -1 是 2.743、105 MB/s、390 MB/s[[19]](https://raw.githubusercontent.com/facebook/zstd/dev/README.md)。
 
 10 MB 载荷的结果：
 
@@ -166,7 +163,7 @@ $$B < B^{*} = \frac{1 - 1/r}{1/C_c + 1/C_d}$$
 
 ### 3.2 小载荷：固定成本让压缩得不偿失
 
-第 3.1 节按每字节成本计算，没有固定成本。小载荷上固定成本占主导：gzip 格式的头和尾合计 18 字节（10 字节头加 8 字节的 CRC32 与 ISIZE）[[20]](https://www.rfc-editor.org/rfc/rfc1952.txt)，每次压缩还要初始化压缩器状态。`calc/11.py` 的 `small_payload_threshold()` 用实测数据（Apple M4 Pro，Python 3.9.6 的 zlib 1.2.12，gzip 格式、level 1，从同一份合成 JSON 截取不同长度）计算净节省，净节省 = 少传的字节在链路上省下的时间 − 压缩与解压的耗时：
+第 3.1 节按每字节成本计算，没有固定成本。小载荷上固定成本占主导：gzip 格式的头和尾合计 18 字节（10 字节头加 8 字节的 CRC32 与 ISIZE）[[20]](https://www.rfc-editor.org/rfc/rfc1952.txt)，每次压缩还要初始化压缩器状态。下面以 Apple M4 Pro、Python 3.9.6 的 zlib 1.2.12（gzip level 1）从同一份合成 JSON 截取不同长度做实测，`calc/11.py` 的 `small_payload_threshold()` 按这组数据计算净节省，即少传字节在链路上省下的时间减去压缩与解压耗时：
 
 | 压缩前 | gzip 后 | 压缩比 | 压缩 + 解压 | 1 Gbps 净节省 | 10 Gbps 净节省 |
 |---|---|---|---|---|---|
@@ -191,7 +188,7 @@ $$B < B^{*} = \frac{1 - 1/r}{1/C_c + 1/C_d}$$
 
 压缩器是有状态的。zlib 的 `zconf.h` 写明 deflate 的内存需求是 (1 << (windowBits+2)) + (1 << (memLevel+9)) 字节，默认 windowBits = 15、memLevel = 8 时为 128K + 128K[[23]](https://raw.githubusercontent.com/madler/zlib/develop/zconf.h)；解压侧的窗口是 32 KiB。`calc/11.py` 的 `deflate_context_memory()` 按每条连接保留一个压缩器算：每条 256 KiB，10000 条长连接（示意）就是 2500 MiB。对短请求，每次新建压缩器的初始化成本落在第 3.2 节的固定成本里；对长连接，常驻的上下文就是内存。
 
-Discord 2024 年的工程博客完整记录了这种权衡。网关连接从 2017 年起用 zlib 压缩，消息缩小 2 到 10 倍；第一次试 zstd 时用的是非流式模式，结果比流式 zlib 还差，MESSAGE_CREATE 消息用 zlib 平均约 250 字节，用 zstd 超过 750 字节，user_guild_settings_update 的压缩比 zlib 为 13.95、zstd 为 12.26[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。改成流式 zstd 之后，跨消息复用上下文，一类消息的压缩比从 6 升到接近 10，载荷从 270 字节降到 166 字节；博客写的每字节压缩耗时是 zlib 约 100 微秒、zstd 45 微秒。最终参数是压缩级别 6、chainlog 和 hashlog 为 16、windowlog 为 18[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。
+Discord 2024 年的工程博客完整记录了这种权衡。网关连接从 2017 年起用 zlib 压缩，消息缩小 2 到 10 倍。第一次试 zstd 时用的是非流式模式，结果比流式 zlib 还差：MESSAGE_CREATE 消息用 zlib 平均约 250 字节，用 zstd 超过 750 字节，user_guild_settings_update 的压缩比 zlib 为 13.95、zstd 为 12.26[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。改成流式 zstd 之后，跨消息复用上下文，一类消息的压缩比从 6 升到接近 10，载荷从 270 字节降到 166 字节；博客写的每字节压缩耗时是 zlib 约 100 微秒、zstd 45 微秒。最终参数是压缩级别 6、chainlog 和 hashlog 为 16、windowlog 为 18[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。
 
 代价同样写在博客里：网关进程的大部分内存是 zstd 的流式上下文，调参时还碰上了 BEAM 的内存碎片问题[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。他们试过字典压缩，READY 载荷从 2,517,725 字节压到 306,745 字节，加字典只到 306,098；TYPING_START 从 636 字节压到 466 字节，加字典能到 187 字节，但综合考虑后放弃了字典[[24]](https://discord.com/blog/how-discord-reduced-websocket-traffic-by-40-percent)。标题里的结果是 WebSocket 流量降低 40%。这个案例说明压缩上下文越大压缩比越好，内存也按连接数线性增长，windowlog 18 就是在这两者之间选的点。
 
@@ -262,7 +259,7 @@ urllib3 是 Python 生态里使用面很广的 HTTP 客户端库，它的流式 
 
 ### 5.3 【厂商公告】protobuf-java CVE-2022-3171：解析期的对象来回转换引发长 GC 停顿
 
-GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析问题：当载荷里包含多个非 repeated 嵌入消息的实例、而这些嵌入消息又带有 repeated 字段或未知字段时，对象会在可变与不可变两种形式之间来回转换，可能导致长时间的垃圾回收停顿；问题由 OSS-Fuzz 发现，Java 完整版与 lite 运行时都受影响[[37]](https://github.com/advisories/GHSA-h4h5-3hr4-j3g2)。修复版本包括 3.21.7、3.20.3、3.19.6 和 3.16.3[[37]](https://github.com/advisories/GHSA-h4h5-3hr4-j3g2)。
+GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析问题：当载荷里包含多个非 repeated 嵌入消息的实例、而这些嵌入消息又带有 repeated 字段或未知字段时，对象会在可变与不可变两种形式之间来回转换，可能导致长时间的垃圾回收停顿。该问题由 OSS-Fuzz 发现，Java 完整版与 lite 运行时都受影响[[37]](https://github.com/advisories/GHSA-h4h5-3hr4-j3g2)。修复版本包括 3.21.7、3.20.3、3.19.6 和 3.16.3[[37]](https://github.com/advisories/GHSA-h4h5-3hr4-j3g2)。
 
 这个案例与第 1 章的公式对应的是另一项：载荷字节不大，k 却被特定的数据形状放大，而且放大体现为分配速率和 GC 停顿，不一定体现为存活堆。线上表现更像 [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md) 讨论的 GC 停顿问题，从 GC 日志很难联想到是某一类请求的载荷形状。排查思路是把 GC 停顿的时间点和请求日志里的载荷大小、来源对齐，再对可疑载荷离线重放解析。
 
@@ -276,7 +273,7 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 
 ## 第 6 章 · Runbook：载荷放大、压缩与解压上限
 
-- [ ] **确认限额作用在哪一层**：查网关、框架和代码里的请求体上限，逐个标出计的是线上字节还是解压后字节（Go 看 `MaxBytesReader` 与 `gzip.NewReader` 的包装顺序，Express 看 body-parser 的 `limit` 与 `inflate`）；任何一个接受压缩请求体的入口只有线上字节上限 → 在解压处补上限。
+- [ ] **确认限额作用在哪一层**：逐一核查网关、框架和代码里的请求体上限，标出计的是线上字节还是解压后字节；Go 检查 `MaxBytesReader` 与 `gzip.NewReader` 的包装顺序，Express 检查 body-parser 的 `limit` 与 `inflate`。凡接受压缩请求体且仅有线上字节上限的入口，必须在解压处补上限。
 - [ ] **测本服务的放大倍数 k**：用真实载荷样本参照 `python3 calc/11.py --measure` 的方法测解码前后的堆；k 超过 3（示意阈值）→ 优先评估解码到具体类型或流式处理。
 - [ ] **算并发上限**：把 k、请求体上限 S、容器 limit 和基线填入 `python3 calc/11.py` 的 `json_heap_budget()`；配置的 worker 或并发数大于 N_max → 降并发，或改成按字节计的内存配额。
 - [ ] **核对 Go 服务的 GC 系数**：`go env GOGC` 与进程环境里的 `GOGC`、`GOMEMLIMIT`；`GOGC=100` 且未设 `GOMEMLIMIT` 时按 g = 2 预算，预算超出 limit → 设 `GOMEMLIMIT` 或降低并发。
@@ -285,9 +282,9 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 - [ ] **查生成代码的优化选项**：`grep -rn "optimize_for" --include=*.proto .`；热点服务出现 `CODE_SIZE` 且火焰图里反射编解码占比超过 10%（示意阈值）→ 改回 `SPEED`。
 - [ ] **查 JSON 库的总量约束**：Jackson 看 `StreamReadConstraints` 是否设了 `maxDocumentLength`（默认 -1 不限）；对外接口没有总量上限 → 在读请求体处设上限。
 - [ ] **算压缩是否划算**：取接口响应大小的 P50 与 P99、链路带宽和所在机器的压缩速度，代入 `python3 calc/11.py` 的 `compress_crossover()` 与 `small_payload_threshold()`；P50 小于拐点载荷，或链路带宽高于 B* → 提高最小压缩长度或关闭该路径的压缩。
-- [ ] **查 nginx 压缩阈值**：`nginx -T 2>/dev/null | grep -n "gzip_min_length\|gzip_comp_level"`；`gzip_min_length` 仍是默认 20 → 按上一项算出的拐点调到 1000 左右（示意）；`gzip_comp_level` 大于 1 且 CPU 吃紧 → 先降回 1 再看 P99。
-- [ ] **估算长连接压缩上下文的内存**：连接数 × 每连接上下文大小（zlib 默认 256 KiB，见 `deflate_context_memory()`）；合计超过容器 limit 的 20%（示意阈值）→ 缩小窗口或对小消息关闭压缩。
-- [ ] **核对 urllib3 与 protobuf-java 版本**：`pip show urllib3 brotli`、`mvn dependency:tree | grep protobuf-java`；urllib3 低于 2.7.0 且读取不受信任的压缩响应 → 升级，暂时无法升级时关闭自动解码；protobuf-java 低于各分支的修复版本（3.21.7、3.20.3、3.19.6、3.16.3）→ 升级。
+- [ ] **查 nginx 压缩阈值**：执行 `nginx -T 2>/dev/null | grep -n "gzip_min_length\|gzip_comp_level"`。`gzip_min_length` 仍是默认 20 时，按上一项算出的拐点调到 1000 左右（示意）；`gzip_comp_level` 大于 1 且 CPU 吃紧时，先降回 1 再看 P99。
+- [ ] **估算长连接压缩上下文的内存**：按连接数乘以每连接上下文大小估算，zlib 默认 256 KiB，可用 `deflate_context_memory()` 复算；合计超过容器 limit 的 20%（示意阈值）→ 缩小窗口或对小消息关闭压缩。
+- [ ] **核对 urllib3 与 protobuf-java 版本**：执行 `pip show urllib3 brotli` 与 `mvn dependency:tree | grep protobuf-java`。urllib3 低于 2.7.0 且读取不受信任压缩响应时立即升级（暂无法升级则关闭自动解码）；protobuf-java 低于各分支修复版本（3.21.7、3.20.3、3.19.6、3.16.3）时升级。
 - [ ] **核对多跳消息上限一致**：列出生产者、broker、镜像进程、消费者的消息大小上限；任一下游小于上游 → 同一次变更里一起调整，并为下游的消息量下降加告警。
 
 ## 延伸阅读

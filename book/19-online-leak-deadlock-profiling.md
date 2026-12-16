@@ -1,18 +1,14 @@
 # RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证
 
-> **一句话**：对一个已经在泄漏、卡死或快要耗尽句柄的线上进程取证，取证动作本身也要停顿和占内存；先把它从流量里摘出来，再按代价从低到高取证：读计数、线程转储、采样剖析，最后才是全量堆转储。每一步的停顿、内存峰值和漏检概率都能事先算出来。
->
-> 🎯 **这篇文档解决什么问题**：① 想抓一份堆转储看泄漏，`jcmd GC.heap_dump` 一执行，进程停了好几秒，健康检查失败、实例被重启，证据跟着没了；② Node.js 服务堆只有几百 MiB，写一份 V8 堆快照却让 RSS 涨到 GiB 级，容器被 OOMKilled；③ 句柄泄漏每分钟只有几十个，看板上很平，两天后突然整批报 `Too many open files`；④ 线程全部卡住，`jstack` 连不上进程，Go 服务的 goroutine 转储里看不到是谁持有锁。
->
-> 使用方式：第 1 章给每种取证手段算停顿与内存代价；第 2 章算低开销采样的 CPU 成本与漏检概率；第 3 章是句柄耗尽的倒计时与定位；第 4 章是死锁环、锁持有链与发布前后的差分剖析；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 对已经在泄漏、卡死或接近句柄上限的线上进程取证时，取证动作本身会带来停顿和额外内存开销。操作顺序应先摘流，再按代价由低到高依次读计数、抓线程转储、做低开销采样，最后才考虑全量堆转储，并提前算清每一步的停顿、内存峰值和漏检概率。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **堆转储的停顿随存活对象量线性增长**：JDK 文档把 `GC.heap_dump` 的影响标为 High，并说明不加 `-all` 时会先请求一次 Full GC[[1]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)。实测存活 2 GiB 时，不压缩的转储让 VM 在安全点里停了 1086 ms，加上 `-gz=1` 后变成 6584 ms；按实测速率线性外推，64 GiB 的满堆要停约 34.8 s，写出 65.8 GiB 的文件。
-- **V8 堆快照的内存代价可能远超文档里的两倍**：Node.js 文档写明生成快照需要约两倍于当时堆大小的内存，而且是同步操作，会阻塞事件循环[[2]](https://nodejs.org/api/v8.html)。实测 heapUsed 748 MiB 的进程写快照时 RSS 峰值 8740 MiB，是 heapUsed 的 11.7 倍，事件循环停了 18.59 s。
-- **句柄泄漏是慢变量，按斜率告警比按比例告警早**：打开的文件描述符（FD）数达到 `RLIMIT_NOFILE` 后，`open()` 一类调用返回 `EMFILE`[[3]](https://man7.org/linux/man-pages/man2/getrlimit.2.html)。示意算例里软限制 65535、每分钟漏 20 个 socket，53.4 h 后耗尽；80% 比例告警在 42.4 h 才触发，留出 10.9 h；泄漏速度换成每分钟 2000 个时，同一条告警只留 6.6 min。
-- **低开销剖析用漏检换 CPU**：JFR 的开销低于 1%，设计上可以常开，但要在泄漏发生时正在录制才有用[[4]](https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html)；Go 的 CPU 剖析固定 100 Hz 采样[[5]](https://github.com/golang/go/blob/go1.26.1/src/runtime/pprof/pprof.go)。每 10 min 采 6 s 的剖析平均只花 0.01% 的 CPU，代价是持续 60 s 的瞬态有 89% 的概率落在窗口外。
-- **最常见的失败是现场没有留下证据**：Wikimedia 2018 年 Kafka 事故里，`OutOfMemoryError` 没有可分析的堆转储，FD 上限调整前也没有留下 FD 数量的快照[[6]](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)；2014 年 CirrusSearch 事故中，堆满到 JVM 连堆转储都做不出来，团队尝试未果后重启[[7]](https://wikitech.wikimedia.org/wiki/Incidents/20141027-CirrusSearch)。
+- **堆转储的停顿随存活对象量线性增长**：JDK 文档把 `GC.heap_dump` 的影响标为 High，并注明不加 `-all` 时会先请求一次 Full GC[[1]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)。实测存活 2 GiB 时，不压缩转储让 VM 在安全点停了 1086 ms，加 `-gz=1` 后增至 6584 ms；按实测速率线性外推，64 GiB 满堆需停约 34.8 s，写出 65.8 GiB 文件。
+- **V8 堆快照的内存代价可能远超文档里的两倍**：Node.js 文档写明生成快照需要约两倍于当时堆大小的内存，且为同步操作、会阻塞事件循环[[2]](https://nodejs.org/api/v8.html)。实测 heapUsed 748 MiB 的进程写快照时，RSS 峰值达 8740 MiB（heapUsed 的 11.7 倍），事件循环停顿 18.59 s。
+- **句柄泄漏是慢变量，按斜率告警比按比例告警早**：打开的文件描述符（FD）数达到 `RLIMIT_NOFILE` 后，`open()` 等调用返回 `EMFILE`[[3]](https://man7.org/linux/man-pages/man2/getrlimit.2.html)。示意算例中软限制 65535、每分钟漏 20 个 socket，53.4 h 后耗尽；80% 比例告警在 42.4 h 才触发（剩余 10.9 h），若增速升至每分钟 2000 个，同一告警仅剩 6.6 min。
+- **低开销剖析用漏检换 CPU**：JFR 开销低于 1%，可常开，但必须在泄漏发生时已处于录制状态[[4]](https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html)；Go CPU 剖析固定 100 Hz 采样[[5]](https://github.com/golang/go/blob/go1.26.1/src/runtime/pprof/pprof.go)。每 10 min 采 6 s 的策略平均仅占 0.01% CPU，但持续 60 s 的瞬态有 89% 概率落在窗口外。
+- **最常见的失败是现场没有留下证据**：Wikimedia 2018 年 Kafka 事故里，`OutOfMemoryError` 未留下可分析堆转储，FD 上限调整前也未保留 FD 数量快照[[6]](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)；2014 年 CirrusSearch 事故中，堆满到 JVM 无法完成堆转储，团队尝试未果后只能重启[[7]](https://wikitech.wikimedia.org/wiki/Incidents/20141027-CirrusSearch)。
 
 本篇在全书的「内存与回收」和「并发与过载」两个维度之间：RT-01 到 RT-07 讲堆、RSS、线程池与锁为什么会出问题，本篇讲问题已经发生、进程还活着的时候，用哪些手段拿到证据而不把进程弄死。取证顺序见下图，越往右停顿越长；RT-20 讲怎样把其中一部分做成自动化的「转储后重启」。
 
@@ -35,7 +31,7 @@ $$
 M_{\text{peak}} = M_{\text{RSS}} + \Delta M_{\text{tool}} + F_{\text{tmpfs}} \le L_{\text{limit}},\qquad T_{\text{STW}} \approx r \cdot S_{\text{live}}
 $$
 
-$`M_{\text{RSS}}`$ 是取证前进程的常驻内存，$`\Delta M_{\text{tool}}`$ 是工具在进程内额外分配的内存，$`F_{\text{tmpfs}}`$ 是写到内存盘上的文件大小（写到普通磁盘时为 0），$`L_{\text{limit}}`$ 是容器内存上限；$`S_{\text{live}}`$ 是存活对象量，$`r`$ 是每 GiB 存活对象的停顿时间。`python3 calc/19.py` 里的 `dump_budget()` 按实测的 $`r`$ 外推不同堆大小，`tmpfs_oom()` 算内存盘的峰值，`node_snapshot_ratio()` 给出 V8 快照的 $`\Delta M_{\text{tool}}`$。后面各章和第 6 章的 Runbook 都回到这条式子上。
+$`M_{\text{RSS}}`$ 是取证前进程的常驻内存，$`\Delta M_{\text{tool}}`$ 是工具在进程内额外分配的内存，$`F_{\text{tmpfs}}`$ 是写到内存盘的文件大小（写普通磁盘时为 0），$`L_{\text{limit}}`$ 是容器内存上限。$`S_{\text{live}}`$ 是存活对象量，$`r`$ 是每 GiB 存活对象的停顿时间。`python3 calc/19.py` 里的 `dump_budget()` 按实测的 $`r`$ 外推不同堆大小，`tmpfs_oom()` 算内存盘的峰值，`node_snapshot_ratio()` 给出 V8 快照的 $`\Delta M_{\text{tool}}`$。后面各章和第 6 章的 Runbook 都回到这条式子上。
 
 ### 1.1 单位、口径与实测环境
 
@@ -264,7 +260,7 @@ Found 1 deadlock.
 
 ![两把锁顺序相反，jstack 直接画出等待环](assets/19-online-leak-deadlock-profiling/fig-07.svg)
 
-两种锁混用时，环仍然能被找出来：监视器锁显示为 `waiting to lock monitor`，`ReentrantLock` 显示为 `waiting for ownable synchronizer`，后者的持有者来自 `-l` 打印的 `Locked ownable synchronizers`。读转储时从 `which is held by` 一路跟下去，回到起点就是环；跟到一个状态为 `RUNNABLE` 的线程，就不是死锁而是持锁线程在做慢操作，这时去看它的栈顶是在 I/O 还是在计算。死锁的形成条件和锁顺序的治理见 RT-07，本篇只讲读证据。
+两种锁混用时，环仍然能被找出来：监视器锁显示为 `waiting to lock monitor`，`ReentrantLock` 显示为 `waiting for ownable synchronizer`，后者的持有者来自 `-l` 打印的 `Locked ownable synchronizers`。读转储时沿 `which is held by` 一路跟下去，回到起点即形成死锁环；若跟到状态为 `RUNNABLE` 的线程，则说明是持锁线程正在做慢操作，接着看其栈顶在等 I/O 还是做计算。死锁的形成条件和锁顺序的治理见 RT-07，本篇只讲读证据。
 
 单份转储分不清「死锁」与「很慢」。间隔 5 s 连取 3 份，同一组线程始终停在同一行，才说明它们是真的不动。
 
@@ -298,9 +294,9 @@ Python 进程卡住时，`py-spy dump --pid <pid>` 打印每个线程当前的�
 
 ### 4.3 工具连不上的时候
 
-转储工具本身也会失败。Wikimedia 2019 年 3 月 27 日的 Gerrit 故障里，服务在 18:39 停止响应；18:47 值班工程师用 `jstack` 取栈，得到 `Unable to open socket file: target process not responding or HotSpot VM not loaded`；改用 `-F` 后调试器挂上了，死锁检测却报 `Can't print deadlocks`；18:48 重启服务，18:51 恢复，期间 800 个请求返回 5xx。复盘的待办里有一条是补写取栈的文档，并承认对根因的判断是否正确还不清楚[[32]](https://wikitech.wikimedia.org/wiki/Incidents/2019-03-27_gerrit)。
+转储工具本身也会失败。Wikimedia 2019 年 3 月 27 日的 Gerrit 故障中，服务在 18:39 停止响应。18:47 值班工程师用 `jstack` 取栈，收到 `Unable to open socket file: target process not responding or HotSpot VM not loaded`；改用 `-F` 后调试器挂上了，死锁检测却报 `Can't print deadlocks`。18:48 重启服务、18:51 恢复，期间 800 个请求返回 5xx。复盘待办包含补写取栈文档，并承认对根因的判断尚未确认[[32]](https://wikitech.wikimedia.org/wiki/Incidents/2019-03-27_gerrit)。
 
-从这个案例能推出三条准备工作（推断，依据是 jstack 依赖 attach 机制而 QUIT 信号不依赖）：一是事先确认 `kill -QUIT` 的输出会进到哪里，容器里它写进标准输出，也就是容器日志；二是把取栈命令和权限写进 Runbook，不要在故障时翻聊天记录；三是工具镜像里没有 `jcmd` 或 `py-spy` 时，用 Kubernetes 的临时容器，`kubectl debug -it <pod> --image=<工具镜像> --target=<容器名>` 进入目标容器的进程命名空间，临时容器自 v1.25 起稳定，`--target` 要求容器运行时支持[[33]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)，py-spy 和 memray 还需要 2.3 节说的 ptrace 能力。
+从这个案例能推出三条准备（推断：jstack 依赖 attach 机制，QUIT 信号不依赖）。第一，提前确认 `kill -QUIT` 的输出去向，容器里默认写进标准输出即容器日志。第二，把取栈命令和权限写进 Runbook，避免故障时翻聊天记录。第三，工具镜像缺少 `jcmd` 或 `py-spy` 时，用临时容器 `kubectl debug -it <pod> --image=<工具镜像> --target=<容器名>` 进入目标进程命名空间。临时容器自 v1.25 稳定，`--target` 依赖运行时支持[[33]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)，py-spy 和 memray 还需 2.3 节说的 ptrace 能力。
 
 ### 4.4 差分剖析：发布前后多出来的分配在哪里
 
@@ -328,9 +324,9 @@ go tool pprof -base=heap_t0.pb.gz heap_t1.pb.gz
 
 2018 年 7 月 11 日，Wikimedia 的 Kafka main-eqiad 集群故障[[6]](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)。一个开发环境的 ChangeProp 实例从生产 Kafka 读取样本事件，它缺少一个已有的缺陷修复。14:16 生产 ChangeProp 的一次配置部署让这个开发实例触发再均衡，误以为有新 topic 加入；由于缺陷，它订阅了全部 topic，并为每个 topic 自动创建重试 topic，陷入不断创建「重试的重试」topic 的循环。
 
-复盘时间线（UTC）：14:37 Kafka 日志里出现新 topic 的创建；14:44 kafka1002 开始报 `java.io.IOException: Too many open files`；14:45 kafka1001 报 `java.lang.OutOfMemoryError: Java heap space`；14:47 kafka1001 也开始报 `Too many open files`；14:50 重启 kafka1001 和 kafka1002。15:22 第二次修改 open files 上限的配置生效，这时才看到 puppet 日志里 `LimitNOFILE` 是 65536，而且只应用到了 kafka1002；kafka1001 到 16:52 重启后才用上新上限。17:03 起把堆从 1G 调到 2G 并逐台重启，kafka1001 的最后一次 OOM 记录在 17:57。三台 broker 当天分别重启了 11、10、6 次。
+复盘时间线（UTC）：14:37 Kafka 日志出现新 topic 创建；14:44 kafka1002 报 `java.io.IOException: Too many open files`；14:45 kafka1001 报 `java.lang.OutOfMemoryError: Java heap space`。14:47 kafka1001 也开始报 `Too many open files`，14:50 重启 kafka1001 和 kafka1002。15:22 第二次修改 open files 上限的配置生效，这时才看到 puppet 日志里 `LimitNOFILE` 是 65536，而且只应用到了 kafka1002；kafka1001 到 16:52 重启后才用上新上限。17:03 起把堆从 1G 调到 2G 并逐台重启，kafka1001 的最后一次 OOM 记录在 17:57。三台 broker 当天分别重启了 11、10、6 次。
 
-复盘对 FD 的估算如下。kafka1001 稳态约 15500 个 FD（约 11000 个 socket、4200 个打开的文件）；新增 2086 个 topic，每个 3 个分区，每个分区至少打开 3 个文件，复盘估约 12500 个，加上基线为 28k+；socket 几乎都来自 ChangeProp，按 10000 : 460 = x : 2086 的比例得到 x = 45300；合计 73300，超过 65k 的上限。
+复盘对 FD 的估算如下。kafka1001 稳态约 15500 个 FD（约 11000 个 socket、4200 个文件）。新增 2086 个 topic，每个 3 分区、每分区至少 3 个文件，复盘估约 12500 个，加基线为 28k+；socket 几乎全来自 ChangeProp，按 10000 : 460 = x : 2086 得到 x = 45300，合计 73300，超过 65k 上限。
 
 ![复盘估算 73300 个 FD，越过 65536 的上限](assets/19-online-leak-deadlock-profiling/fig-08.svg)
 
@@ -344,7 +340,7 @@ go tool pprof -base=heap_t0.pb.gz heap_t1.pb.gz
 
 2014 年 10 月 27 日 12:26:43 UTC，Wikimedia 的 CirrusSearch 搜索在 Elasticsearch 一侧开始失败[[7]](https://wikitech.wikimedia.org/wiki/Incidents/20141027-CirrusSearch)。约 13:00 值班工程师判断原因是 Java 堆使用量出现巨大尖峰，JVM 释放不出足够的堆去做任何事，包括为分析而做的堆转储。13:47 搜索回退到旧的 lsearchd；14:54 在多次尝试获取堆转储未果后，团队放弃并重启了所有卡住的机器，Elasticsearch 立即恢复。约 17:00 集群以相同症状再次卡死，团队又花了时间尝试获取堆转储；约 18:00 修改 Elasticsearch 配置，让它在再次崩溃时留下可用的堆转储，然后重启。10 月 28 日 1:01 在集群稳定后重新全量启用 CirrusSearch。10 月 31 日 10:10 Elasticsearch 在堆完全占满的状态下再次失败，11:25 完全恢复。复盘说几天后的这次复发让团队了解到更多，结论是 Lucene 用 O(2^n) 的算法编译某些正则查询。整改项包括在 OOM 时转储堆（已完成）、临时禁用正则查询（已完成），以及为正则编译加熔断器。
 
-这个案例说明了第 1 章的一个前提：在堆已经满的进程上临时发起转储，成功率很低（推断，依据是复盘写的 JVM 释放不出堆去做任何事，而 `GC.heap_dump` 不加 `-all` 时还要先做一次 Full GC）。复盘没有写 10 月 31 日是否拿到了堆转储，但整改的第一项就是在 OOM 时转储堆：自动转储要在第一次故障之前配好，第一次故障才会留下证据。正则回溯耗尽资源的机制见 RT-12。
+这个案例说明了第 1 章的前提：在堆已满的进程上临时发起转储，成功率很低（推断：JVM 已腾不出堆空间，且不加 `-all` 需先做 Full GC）。复盘没有写 10 月 31 日是否拿到了堆转储，但整改的第一项就是在 OOM 时转储堆：自动转储要在第一次故障之前配好，第一次故障才会留下证据。正则回溯耗尽资源的机制见 RT-12。
 
 ### 5.3 【公开事件·审计报告】Go 1.24 升级后 RSS 增加约 20%，运行时统计看不出来
 
@@ -371,12 +367,12 @@ Datadog 工程博客 2025 年 7 月的文章记录了一次升级调查[[37]](ht
 - [ ] **先摘流再取证**：`kubectl label pod <pod> app=<app>-debug --overwrite`（标签名按本服务的 Service 与 ReplicaSet 选择器替换）；Pod 脱离 Service 和 ReplicaSet 后控制器会自动补一个新副本[[39]](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)。摘流后该 Pod 的 liveness 探针仍会运行，取证期间单次停顿超过探针容忍时间时，先放宽或移除探针，取证结束后删除这个 Pod。
 - [ ] **确认有效的 FD 上限**：`grep 'Max open files' /proc/<pid>/limits`；软限制低于 65535（示意阈值）且进程是 Python 或经 shell 拉起的子进程时，按第 3.1 节检查启动方式，Go 1.19+ 与 HotSpot 默认已提到硬限制。
 - [ ] **FD 斜率告警**：每分钟采一次 `ls /proc/<pid>/fd | wc -l` 并保存；1 h 净增超过 1200 个（示意阈值，对应每分钟 20 个）且连续 3 个窗口，则按 3.3 节分组定位；已用超过上限的 80% 时，先扩容或重启一个副本保住服务，留一个实例取证。
-- [ ] **分清漏的是什么**：`ls -l /proc/<pid>/fd | awk '{print $NF}' | sed -E 's/:\[[0-9]+\]$//' | sort | uniq -c | sort -rn | head`；socket 占多数时用 `lsof -nP -p <pid> -a -i` 按远端地址聚合；`lsof -nP +L1 -p <pid>` 有输出且 `df` 与 `du` 相差超过 10%（示意阈值），则是已删除未关闭的临时文件。
+- [ ] **分清漏的是什么**：运行 `ls -l /proc/<pid>/fd | awk '{print $NF}' | sed -E 's/:\[[0-9]+\]$//' | sort | uniq -c | sort -rn | head`。socket 占多数时用 `lsof -nP -p <pid> -a -i` 按远端地址聚合；`lsof -nP +L1 -p <pid>` 有输出且 `df` 与 `du` 相差超过 10%（示意阈值），则是已删除未关闭的临时文件。
 - [ ] **线程转储，连取 3 份**：Java 用 `jcmd <pid> Thread.print -l`，间隔 5 s 取 3 次；出现 `Found ... deadlock` 则按环找加锁顺序；同一组线程 3 次都停在同一行但没有环，则找 `which is held by` 指向的持锁线程在做什么。
 - [ ] **jstack 连不上**：报 `Unable to open socket file` 时，改用 `kill -QUIT <pid>`，到容器标准输出里取转储；仍无输出，说明 JVM 已无法响应信号，按 RT-20 的流程留下 core 或日志后重启。
-- [ ] **Go 卡死**：`curl -s 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=2' > g.txt`；按 `lockSlow(0x...)` 的地址分组计数，同一地址上等待的 goroutine 超过 100 个（示意阈值）则回源码找该锁的所有加锁路径；不要对 Go 进程发 SIGQUIT，它会退出。
+- [ ] **Go 卡死**：先抓栈 `curl -s 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=2' > g.txt`。按 `lockSlow(0x...)` 地址分组计数，同一地址等待的 goroutine 超过 100 个（示意阈值）则回源码查该锁的所有加锁路径；不要对 Go 进程发 SIGQUIT，它会退出。
 - [ ] **Go 泄漏**：`go tool pprof 'http://127.0.0.1:6060/debug/pprof/allocs?seconds=60'` 看增量分配，`heap?gc=1` 看存活对象；RSS 持续增长而 `inuse_space` 不涨，则按 5.3 节读 `/proc/<pid>/smaps` 拆分映射区域。
-- [ ] **Java 泄漏先用 JFR**：`jcmd <pid> JFR.start name=leak settings=profile`，泄漏持续 30 min 以上后 `JFR.dump ... path-to-gc-roots=true`，再 `jfr print --events OldObjectSample`；JFR 能指出分配栈和引用链时，不做全量转储。
+- [ ] **Java 泄漏先用 JFR**：执行 `jcmd <pid> JFR.start name=leak settings=profile`，泄漏持续 30 min 以上后 `JFR.dump ... path-to-gc-roots=true`。再用 `jfr print --events OldObjectSample` 查看样本；JFR 能指出分配栈和引用链时，不做全量转储。
 - [ ] **全量堆转储前算预算**：把存活量代入 `python3 calc/19.py` 的 `dump_budget()`；不压缩 STW 超过 5 s（示意阈值）或文件超过目标磁盘剩余空间的 80%，则只在已摘流的实例上做；不加 `-gz`，压缩放到转储完成之后；目录不在 tmpfs 上，按 `tmpfs_oom()` 核对。
 - [ ] **Node.js 堆快照前算内存**：`node -p` 之外，用服务自身的 `process.memoryUsage()` 读 heapUsed；heapUsed 乘以 12（本篇实测的增量倍数，示意）超过容器剩余内存，则不在原实例上写快照，改在灰度副本上用 `--heap-prof` 做采样剖析。
 - [ ] **发布后的回退**：发布前后各取一份同时长的 `allocs` 或 CPU 剖面，`go tool pprof -diff_base=old.pb.gz -normalize -top new.pb.gz`；占比小于 1% 的差异，按 2.4 节合并至少 5 个窗口再下结论。

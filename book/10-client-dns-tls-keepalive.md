@@ -1,14 +1,11 @@
 # RT-10｜客户端与协议｜客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏
 
-> **一句话**：一次出站调用要先解析名字、再握手建连，之后在连接池里反复复用，最后被回收。解析结果在进程里缓存多久、连接能活多久、连接失效后谁先发现，这三件事决定了后端换 IP 后流量多久才离开、关掉 Keep-Alive 后 CPU 多出多少、NAT 静默丢掉状态后请求要挂多久，每一件都能先用几行算术估出来。
->
-> 🎯 **这篇文档解决什么问题**：① 后端已经缩容或换了 IP，部分客户端的请求仍打向旧地址，重启进程才恢复；② CoreDNS 的查询量是业务请求量的好几倍，大半是 NXDOMAIN，偶尔还有 5 s 的解析超时；③ 一次配置改动关掉了 HTTP Keep-Alive，调用方和被调方的 CPU 一起上涨，P99 多出几个 RTT；④ 连接空闲一段时间后的第一个请求卡住十几分钟才报错，流量高的时段一切正常。
->
-> 使用方式：第 1 章算 DNS 缓存与连接寿命叠加出的跟随窗口；第 2 章算 `ndots:5` 搜索域的查询放大；第 3 章算关掉 Keep-Alive 后的握手 CPU 与额外 RTT，并讲会话恢复的边界；第 4 章算空闲超时错位导致的半开连接概率与挂起时间；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 出站调用要依次经过名字解析、握手建连、连接池复用与回收：进程内 DNS 缓存时长、连接寿命和空闲超时顺序，直接决定后端换 IP 后的跟随窗口、握手 CPU 代价与半开连接挂起时间。
+> 本文拆解 JVM DNS 固化、`ndots:5` 查询放大、关掉 Keep-Alive 引发的握手风暴与中间设备静默丢弃导致的半开黑洞四类现场，给出可复算算术与排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **JVM 默认缓存解析结果 30 s，跟随新 IP 还要再加上连接寿命**：`networkaddress.cache.ttl` 的默认值由实现决定，-1 表示永久缓存[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)；JDK 21 源码里没有安全管理器时取 30 s，装了安全管理器则永久缓存[[2]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/sun/net/InetAddressCachePolicy.java)；AWS 建议把 JVM 的 TTL 设为 5 s，并提醒有些 Java 配置在 JVM 重启前一直不刷新[[3]](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/jvm-ttl-dns.html)。示意算例里集群 DNS 缓存 30 s、JVM 缓存 30 s、连接最长寿命 300 s，摘掉旧 IP 后流量最多还要 360 s 才离开；忙连接不设最长寿命时，这个窗口没有上限。
+- **JVM 默认缓存解析结果 30 s，跟随新 IP 还要再加上连接寿命**：`networkaddress.cache.ttl` 的默认值由实现决定，-1 表示永久缓存[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)。JDK 21 源码里没有安全管理器时取 30 s，装了安全管理器则永久缓存[[2]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/sun/net/InetAddressCachePolicy.java)；AWS 建议把 JVM 的 TTL 设为 5 s，并提醒有些 Java 配置在 JVM 重启前一直不刷新[[3]](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/jvm-ttl-dns.html)。示意算例里集群 DNS 缓存 30 s、JVM 缓存 30 s、连接最长寿命 300 s，摘掉旧 IP 后流量最多还要 360 s 才离开；忙连接不设最长寿命时，这个窗口没有上限。
 - **`ndots:5` 让一次外部域名解析发出 8 个查询**：Pod 默认带 3 个搜索域和 `ndots:5`[[4]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)，名字里的点少于 ndots 时先逐个拼上搜索域，最后才查原名[[5]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)。查 `api.example.com` 时前 6 个查询都是 NXDOMAIN，第 7、8 个才有结果，是名字末尾加点时的 4 倍；200 个 Pod 每秒共 2000 次未缓存的外部解析，CoreDNS 要处理 16,000 个查询/s，其中 75% 是 NXDOMAIN（示意）。
 - **关掉 Keep-Alive，握手次数多出 15000 倍**：10,000 req/s 的客户端每个请求都要做一次完整 TLS 握手。HAProxy 2025 年在 64 核 Graviton4 上测得 OpenSSL 1.1.1 完整握手约 48000 连接/s[[6]](https://www.haproxy.com/blog/state-of-ssl-stacks)，按每核 750 次线性折算，被调方要多花约 13.3 核（推断）；同样的流量走 200 条、最长寿命 300 s 的连接池，只需 0.67 次握手/s（示意）。每个请求还要多等 2 个 RTT：TCP 1 个，TLS 1.3 完整握手 1 个[[7]](https://www.rfc-editor.org/rfc/rfc8446)。
 - **池空闲比防火墙长时，最多 25% 的复用撞上黑洞**：防火墙空闲 300 s 就静默删表项、连接池要 600 s 才回收，平均复用间隔 432.8 s 的连接每次复用都有 25.0% 的概率已经失效（示意模型）。没有读超时的请求要等内核重传 15 次后放弃，至少 924.6 s[[8]](https://docs.kernel.org/networking/ip-sysctl.html)，Cloudflare 的抓包里是 939.5 s[[9]](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/)。把池空闲压到 240 s（防火墙的 0.8 倍，示意），这个概率降为 0。
@@ -45,7 +42,7 @@ $$
 
 $`T_{\text{srv}}`$ 是集群 DNS 让答案最多旧多少秒。Kubernetes 默认的 Corefile 里，`kubernetes` 插件给记录的 TTL 是 30，`cache` 插件也写 30[[13]](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/)；CoreDNS 的 `cache` 参数只限制缓存时长的上限，不会延长记录本身的 TTL，不写参数时成功应答最多缓存 3600 s、否定应答 1800 s，最短缓存 5 s[[14]](https://coredns.io/plugins/cache/)。所以默认集群里这一项不超过 30 s。
 
-$`T_{\text{app}}`$ 是进程内的缓存。JVM 由 `networkaddress.cache.ttl` 控制，文档只说默认值由实现决定，-1 表示永久缓存，解析失败的结果另由 `networkaddress.cache.negative.ttl` 控制，默认 10 s[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)。JDK 21 的 `InetAddressCachePolicy` 源码给出了实际行为：常量 `DEFAULT_POSITIVE = 30`，没有设置属性且没有安全管理器时用 30 s，装了安全管理器时保持永久缓存[[2]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/sun/net/InetAddressCachePolicy.java)。同一份文档还列出 `networkaddress.cache.stale.ttl`，名字服务查询失败时继续使用过期的记录，值为 0 或不设置时不使用[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)。纯 Go 解析器的源码里看不到结果缓存，每次建连都会重新查询（推断，依据是 `net/dnsclient_unix.go` 的查询路径直接发包，没有按名字缓存应答）[[15]](https://github.com/golang/go/blob/master/src/net/dnsclient_unix.go)，这一项可以记为 0。
+$`T_{\text{app}}`$ 是进程内的缓存。JVM 由 `networkaddress.cache.ttl` 控制，文档只说默认值由实现决定，-1 表示永久缓存，解析失败的结果另由 `networkaddress.cache.negative.ttl` 控制，默认 10 s[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)。JDK 21 的 `InetAddressCachePolicy` 源码给出了实际行为：常量 `DEFAULT_POSITIVE = 30`，没有设置属性且没有安全管理器时用 30 s，装了安全管理器时保持永久缓存[[2]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/sun/net/InetAddressCachePolicy.java)。同一份文档还列出 `networkaddress.cache.stale.ttl`，名字服务查询失败时继续使用过期的记录，值为 0 或不设置时不使用[[1]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)。纯 Go 解析器的源码里看不到结果缓存，按 `net/dnsclient_unix.go` 直接发包、未按名字缓存应答的路径推断，每次建连都会重新查询[[15]](https://github.com/golang/go/blob/master/src/net/dnsclient_unix.go)，这一项可以记为 0。
 
 $`T_{\text{conn}}`$ 是一条忙连接能活多久。连接池的空闲回收只作用于空闲连接：Go `DefaultTransport` 的 `IdleConnTimeout` 是 90 s，0 表示不限[[16]](https://pkg.go.dev/net/http)；OkHttp 默认最多保留 5 条空闲连接、空闲 5 分钟后关闭[[17]](https://github.com/square/okhttp/blob/master/okhttp/src/commonJvmAndroid/kotlin/okhttp3/ConnectionPool.kt)。一条连接只要每隔几秒就有请求，它就永远不会空闲，也就永远不会被回收，DNS 换了多少次都与它无关。
 
@@ -63,7 +60,7 @@ $`T_{\text{conn}}`$ 是一条忙连接能活多久。连接池的空闲回收只
 
 ![摘掉旧 IP 后，流量最多还要 360 s 才离开](assets/10-client-dns-tls-keepalive/fig-02.svg)
 
-这个窗口影响的范围比直觉小一些。Kubernetes Service 的 ClusterIP 在扩缩容时不变，端点变化由 kube-proxy 或 eBPF 在节点上处理（见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/)），客户端解析到的地址根本不变。跟随窗口真正起作用的是另外三类目标：Headless Service（DNS 直接返回 Pod IP）、集群外的域名（云数据库、负载均衡器、第三方 API），以及靠改 DNS 做故障切换的服务。
+这个窗口影响的范围比直觉小一些。Kubernetes Service 的 ClusterIP 在扩缩容时不变，端点变化由 kube-proxy 或 eBPF 在节点上处理，详见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/)，客户端解析到的地址根本不变。跟随窗口真正起作用的是另外三类目标：Headless Service（DNS 直接返回 Pod IP）、集群外的域名（云数据库、负载均衡器、第三方 API），以及靠改 DNS 做故障切换的服务。
 
 ### 1.3 同一份 resolv.conf，三种解析器的行为不同
 
@@ -157,7 +154,7 @@ $$
 - **名字末尾加点**：外部域名写成 `api.example.com.`，只查原名，查询数从 8 个降到 2 个。改之前在测试环境确认 HTTP 客户端怎样处理 Host 头和 TLS SNI 里的末尾点（推断，依据是这个点会随 URL 进入主机名字段，部分服务端或证书校验不接受）。
 - **Pod 设 `dnsConfig`**：Kubernetes 允许在 Pod 上用 `dnsConfig.options` 覆盖 `ndots`，文档的例子就是 `ndots:2`[[4]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)。设为 2 之后 `api.example.com` 先查原名；`orders.prod` 这类只有 1 个点的跨命名空间短名仍走搜索域，不受影响。
 - **CoreDNS `autopath`**：在服务端补全搜索路径，第一个带搜索域的查询到达时，CoreDNS 自己沿搜索路径找到第一个非 NXDOMAIN 的应答，并加一条 CNAME 指回原名[[22]](https://coredns.io/plugins/autopath/)。客户端少走几轮往返，但 CoreDNS 要为每个查询确认来源 Pod 的命名空间，文档的 Bugs 一节列了已知问题，上线前先读。
-- **NodeLocal DNSCache**：每个节点跑一个本地缓存。Kubernetes 文档列的好处有：绕过 iptables DNAT 和 conntrack，减少 conntrack 竞态，避免 UDP DNS 表项占满 conntrack 表（UDP 表项要等 `nf_conntrack_udp_timeout` 的 30 s 才过期）；节点缓存到 CoreDNS 可以改用 TCP，减少由丢包导致、通常长达 30 s（3 次重试加 10 s 超时）的 DNS 超时[[23]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。conntrack 竞态造成的 5 s 解析毛刺是一起完整的公开案例，见 [NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/) 第 5.3 节。
+- **NodeLocal DNSCache**：每个节点跑一个本地缓存。Kubernetes 文档列出的好处包括绕过 iptables DNAT 和 conntrack、减少 conntrack 竞态，以及避免 UDP DNS 表项占满 conntrack 表；UDP 表项默认要等 `nf_conntrack_udp_timeout` 的 30 s 才过期。此外，节点缓存到 CoreDNS 可以改用 TCP，减少由丢包导致的 30 s（3 次重试加 10 s 超时）DNS 超时[[23]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。conntrack 竞态造成的 5 s 解析毛刺是一起完整的公开案例，见 [NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/) 第 5.3 节。
 
 还有一处上游限额要记住。AWS 对使用链路本地地址的服务有每秒 1024 个包的限制，Route 53 Resolver 的 DNS 查询、实例元数据服务（IMDS）请求、Amazon Time Sync 的 NTP 请求和 Windows 许可证激活流量合在一起计数，这个配额不能提高[[24]](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)。集群 DNS 把未命中的查询全部转发给 VPC 解析器时，放大后的查询量就直接压在这个上限上，第 5.1 节是一起真实的例子。
 
@@ -171,7 +168,7 @@ $$
 
 服务端 CPU 用 HAProxy 2025 年公开的测试做参照：AWS r8g.16xlarge（64 个 Graviton4 核）上，RSA 证书的完整握手，OpenSSL 1.1.1 约 48000 连接/s，OpenSSL 3.0.x 约 21000 连接/s，在 32 线程左右进入平台期[[6]](https://www.haproxy.com/blog/state-of-ssl-stacks)。
 
-- 每核 48000 / 64 = 750 次完整握手/s。10,000 次/s 需要约 13.3 核（推断，依据是假设握手吞吐随核数线性增长；实测里 OpenSSL 3.0 在 32 线程后就不再增长）。
+- 每核 48000 / 64 = 750 次完整握手/s，10,000 次/s 需要约 13.3 核。这一估算假设握手吞吐随核数线性增长（推断），实测里 OpenSSL 3.0 在 32 线程后已不再增长。
 - 如果服务端用的是 OpenSSL 3.0.x，整台 64 核机器的上限约 21000 次/s，10,000 次/s 占掉其中的 47.6%。OpenSSL 3.0 为什么在多核上扩展不上去，见 [RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md) 第 5.2 节。
 - 开着 Keep-Alive 时，新建连接只来自到期重建：200 / 300 = 0.67 次/s。两者相差 15000 倍。
 
@@ -179,7 +176,7 @@ $$
 
 ![关掉 Keep-Alive，握手次数多出 15000 倍](assets/10-client-dns-tls-keepalive/fig-06.svg)
 
-Keep-Alive 被关掉的方式往往很隐蔽：Go 的 `Transport.DisableKeepAlives` 设为 true 时每条连接只发一个请求[[16]](https://pkg.go.dev/net/http)；请求或响应头里带了 `Connection: close`；Node.js 的 `http.globalAgent` 从 v19.0.0 起才默认使用 Keep-Alive 并带 5 s 超时[[25]](https://nodejs.org/api/http.html)，更早的版本要显式打开。还有一种情况是 Keep-Alive 开着但连接用不上，见第 3.4 节。
+Keep-Alive 被关掉的方式往往很隐蔽：Go 的 `Transport.DisableKeepAlives` 设为 true 时每条连接只发一个请求[[16]](https://pkg.go.dev/net/http)，请求或响应头里带了 `Connection: close` 也会立即断连。Node.js 的 `http.globalAgent` 从 v19.0.0 起才默认启用 Keep-Alive 并带 5 s 超时[[25]](https://nodejs.org/api/http.html)，更早版本需要显式打开。还有一种情况是 Keep-Alive 开着但连接用不上，见第 3.4 节。
 
 ### 3.2 额外时延：每个请求多等 2 到 3 个 RTT
 
@@ -330,13 +327,13 @@ AWS SDK for Java 的开发者指南专门有一节讲 JVM 的 DNS 缓存[[3]](ht
 
 - [ ] **确认解析器类型**：Go 服务设 `GODEBUG=netdns=go+1` 启动一次看日志，或检查构建参数 `CGO_ENABLED`；镜像基础是 Alpine 时 `ldd --version` 确认 musl 版本。musl 早于 1.2.4（Alpine 3.17 及以前）且 DNS 应答可能超过 512 字节 → 升级基础镜像。
 - [ ] **JVM 的 DNS TTL**：`jcmd <pid> VM.system_properties | grep networkaddress` 并检查 `java.security`；值为 -1，或启用了安全管理器且未设置 → 显式设为 5 到 30 s（AWS 建议 5 s），同时处理第 1.4 节的连接寿命。
-- [ ] **跟随窗口**：把集群 DNS 缓存、进程缓存和连接最长寿命填入 `python3 calc/10.py` 的 `follow_window()`；结果超过后端摘流排空时间，或为「无上限」→ 给连接设最长寿命（服务端 `MAX_CONNECTION_AGE` 或 `Connection: close`）。
+- [ ] **跟随窗口**：把集群 DNS 缓存、进程缓存和连接最长寿命填入 `python3 calc/10.py` 的 `follow_window()`；结果超过后端摘流排空时间，或为「无上限」→ 给连接设最长寿命，如服务端 `MAX_CONNECTION_AGE` 或 `Connection: close`。
 - [ ] **旧 IP 仍有流量**：在被摘除的实例或其所在节点上 `ss -tn state established '( sport = :<port> )'`；摘除超过跟随窗口后仍有连接 → 找到对端进程，检查它的 DNS 缓存与连接复用。
-- [ ] **ndots 放大**：`kubectl exec <pod> -- cat /etc/resolv.conf`，再用 CoreDNS 的 `coredns_dns_requests_total` 与 `coredns_dns_responses_total{rcode="NXDOMAIN"}` 算 NXDOMAIN 占比；超过 50%（示意阈值）→ 外部域名末尾加点，或给该工作负载设 `dnsConfig` 的 `ndots:2`。
+- [ ] **ndots 放大**：先执行 `kubectl exec <pod> -- cat /etc/resolv.conf`，再用 CoreDNS 的 `coredns_dns_requests_total` 与 `coredns_dns_responses_total{rcode="NXDOMAIN"}` 算 NXDOMAIN 占比。占比超过 50%（示意阈值）时，外部域名末尾加点，或给该工作负载设 `dnsConfig` 的 `ndots:2`。
 - [ ] **上游解析器限额**：在 AWS 上按网络接口统计发往 VPC 解析器的包速率（可仿照 Stripe 用 iptables 计数）；超过 1024 包/s 的 70%（示意阈值）→ 打开 NodeLocal DNSCache 或按反向解析等类型分散到各节点直连。
 - [ ] **握手率**：对比每秒新建连接数与每秒请求数（客户端库指标，或 `ss -s` 两次采样之差）；新建连接数超过请求数的 1%（示意阈值）→ 检查 `DisableKeepAlives`、`Connection: close`、未读完的响应体和池的空闲上限。
 - [ ] **握手 CPU**：服务端火焰图里签名与密钥交换函数占比超过 20%（示意阈值）→ 先恢复客户端复用；无法恢复时再考虑会话恢复（Go 显式设置 `ClientSessionCache`）和 ECDSA 证书，握手库版本按 RT-07 第 5.2 节核对。
-- [ ] **空闲时长顺序**：列出客户端池空闲（Go `IdleConnTimeout`、OkHttp keepAliveDuration）、服务端 Keep-Alive（如 Node.js `keepAliveTimeout`）和路径上 NAT 或防火墙的空闲超时；顺序不是「客户端 < 服务端 < 中间设备」→ 把客户端池空闲改到中间设备空闲的 0.8 倍以下（示意）。
+- [ ] **空闲时长顺序**：逐一列出客户端池空闲（如 Go `IdleConnTimeout`、OkHttp keepAlive）、服务端 Keep-Alive（如 Node.js `keepAliveTimeout`）和路径上 NAT 或防火墙的空闲超时。顺序不是「客户端 < 服务端 < 中间设备」时，把客户端池空闲压到中间设备空闲的 0.8 倍以下（示意）。
 - [ ] **半开连接现场**：`ss -tio state established dst <ip>` 看 `retrans`、`timer:(on,...)`；对端或中间设备上 `conntrack -L -d <ip>` 查表项是否还在。本端有重传、中间设备已无表项 → 按第 4.2 节确认空闲超时错位。
 - [ ] **重传上限与 TCP_USER_TIMEOUT**：`sysctl net.ipv4.tcp_retries2 net.ipv4.tcp_keepalive_time`；`tcp_retries2` 为 15 且客户端没有请求级读超时 → 先加读超时，再按 Cloudflare 的建议设置 `TCP_USER_TIMEOUT`（示意 30 s）。
 - [ ] **HTTP/2 健康检查**：Go 客户端检查 `HTTP2Config.SendPingTimeout`，client-go 检查 `HTTP2_READ_IDLE_TIMEOUT_SECONDS` 是否被设为 0；为 0 或未设置，且连接经过有空闲超时的设备 → 打开 ping 健康检查（client-go 默认 30 s + 15 s）。

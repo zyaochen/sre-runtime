@@ -1,18 +1,14 @@
 # RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振
 
-> **一句话**：进程进入不会自己恢复的状态时，让它留下现场后退出，比让它半死不活地接着收流量更好；前提是三道护栏都在：看门狗分清卡死与下游变慢，转储赶在 kubelet 动手之前写完并由容器外的进程带走，副本组的重启有抖动、有并发上限、有刹车。
->
-> 🎯 **这篇文档解决什么问题**：① 健康检查一直是绿的，一个卡住的副本却让整组的 P99 等于客户端超时 5 s；② 开了 `HeapDumpOnOutOfMemoryError`，第二次 OOM 却没有留下任何转储；③ 20 个同时发版的副本在同一分钟 OOM，重启也挤在同一分钟；④ 加了自动重启之后，副本大半时间停在 CrashLoopBackOff 的等待里。
->
-> 使用方式：第 1 章算摘流时限；第 2 章设计两段式看门狗、组级刹车与进程内降级开关；第 3 章是 OOM 转储与退出的顺序、文件名与时间空间预算；第 4 章是防群体共振的抖动、令牌与退避边界；第 5 章是公开事故、厂商实践与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 进程进入无法自恢复的状态时，留存现场后主动退出，比带病继续接流量危害更小。前提是三件事同时到位：看门狗能区分进程卡死与下游变慢，转储赶在 kubelet 终止前写完并由容器外进程带走，副本组重启具备抖动、并发上限和组级刹车。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **一个卡住的副本就能把 P99 拉到超时值**：20 个副本里卡住 1 个就分走 5% 的请求，超过 P99 的 1% 门槛，窗口 P99 等于客户端超时 5 s（示意）；卡住 10% 时，要让 5 分钟窗口的 P99 不落在超时值上，摘流要在 30 s 内完成。Kubernetes readiness 默认每 10 s 探一次、连续 3 次失败才判定[[1]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)，恰好卡在这条线上，而且前提是探针真能看见卡死。
-- **看门狗分两段，外面再加一道组级刹车**：第一段只改就绪状态摘流，卡死超过阈值才进入第二段，留下现场后退出。Google SRE 书把进程内看门狗列为 CPU 饥饿时让服务器崩溃的来源之一，也讲了健康检查本身把服务拖垮的失效模式[[2]](https://sre.google/sre-book/addressing-cascading-failures/)；示意刹车线取 25% 时，20 个副本在一个窗口里最多自退 5 个。
-- **转储和退出有固定顺序，默认文件名会撞车**：HotSpot 只在第一次 OOM 时处理，先写堆转储，再执行 `OnOutOfMemoryError`，最后按 `ExitOnOutOfMemoryError` 以退出码 3 退出[[3]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/utilities/debug.cpp)；默认文件名 `java_pid<pid>.hprof` 以独占方式创建[[4]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/services/heapDumper.cpp)。容器里 Java 常是 PID 1，emptyDir 又能挺过容器崩溃[[5]](https://kubernetes.io/docs/reference/storage/volume-types/)，同一个 Pod 里第二次 OOM 的转储会因为同名文件已存在而失败（推断）。
-- **同时发版的副本会同时 OOM**：示意 20 个副本以 2 MiB/min 泄漏，512 min 后在同一个模拟步里全部 OOM，24 h 内最低可用 0 个；加 ±20% 的随机寿命后最低值是 16，再加同时最多 2 个的重启令牌，最低值升到 18，全天没有 OOM。Heroku 让每个 dyno 每 24 小时再加最多 216 分钟随机量轮换一次，目的就是不让同一应用的 dyno 同时重启[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。
-- **每次活不过 10 分钟，退避就不会清零**：kubelet 的重启退避从 10 s 起翻倍，封顶 300 s，容器连续运行 10 分钟没出问题才重置[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)；示意启动耗时 60 s 时，每运行 9.9 分钟崩溃一次的副本只有 59.7% 的时间在服务，每 10 分钟崩溃一次则是 90.0%。
+- **一个卡住的副本就能把 P99 拉到超时值**：20 个副本里卡住 1 个即分走 5% 请求，越过 P99 的 1% 门槛，窗口 P99 直接等于客户端超时 5 s（示意）。卡住 10% 时，要让 5 分钟窗口的 P99 不落在超时值上，摘流必须在 30 s 内完成。Kubernetes readiness 默认每 10 s 探一次、连续 3 次失败判定[[1]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)，恰好卡在 30 s 线上，且前提是探针真能感知卡死。
+- **看门狗分两段，外加组级刹车**：第一段只改就绪状态摘流，卡死超过阈值才进第二段留现场并退出。Google SRE 书把进程内看门狗列为 CPU 饥饿时诱发崩溃的来源之一，也指出了健康检查本身拖垮服务的失效模式[[2]](https://sre.google/sre-book/addressing-cascading-failures/)。示意刹车线取 25% 时，20 个副本在一个窗口内最多自退 5 个。
+- **转储与退出有固定顺序，默认文件名会撞车**：HotSpot 仅在首次 OOM 时触发处理，依次写堆转储、执行 `OnOutOfMemoryError`，最后按 `ExitOnOutOfMemoryError` 以退出码 3 退出[[3]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/utilities/debug.cpp)。默认文件名 `java_pid<pid>.hprof` 以独占方式创建[[4]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/services/heapDumper.cpp)。容器内 Java 常为 PID 1，且 emptyDir 跨容器崩溃保留[[5]](https://kubernetes.io/docs/reference/storage/volume-types/)，同一 Pod 二次 OOM 的转储会因同名文件已存在而失败（推断）。
+- **同时发版的副本会同时 OOM**：示意 20 个副本按 2 MiB/min 泄漏，512 min 后在同一步全部 OOM，24 h 内最低可用数为 0。加 ±20% 随机寿命后最低值升至 16；再加同时最多 2 个的重启令牌，最低值升至 18 且全天零 OOM。Heroku 让每个 dyno 每 24 小时另加最多 216 分钟随机量轮换，正是为避免同应用 dyno 同时重启[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。
+- **每次活不过 10 分钟，退避就不会清零**：kubelet 重启退避从 10 s 起翻倍至 300 s 封顶，容器连续稳定运行 10 分钟才重置[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。示意启动耗时 60 s 时，每 9.9 分钟崩溃一次的副本仅 59.7% 时间在线，每 10 分钟崩溃一次则跳到 90.0%。
 
 本篇横跨全书两个维度。「执行与幂等」管进程的启停：RT-17 讲了一次计划内的停机怎样排空，本篇讲计划外的退出怎样不丢现场、不拖垮同组副本。「并发与调度」提供卡死的判据：RT-06 的 Event Loop Lag 和 RT-07 的死锁，在这里成为看门狗的输入。转储本身的停顿和内存代价放在 RT-19，本篇只算它和 kubelet 的时间预算是否相容。
 
@@ -76,7 +72,7 @@ readiness 的 30 s 来自默认值：`periodSeconds` 默认 10 s，`failureThres
 - **持续贴着内存上限**：GC 每次都只能回收很少的内存，CPU 几乎全花在回收上，堆曲线贴在上限附近横走。它会以 OOM 收场，提前退出只是把结局提前并留下现场。
 - **事件循环永久卡死**：Node.js 或 asyncio 的单个执行者陷在一段同步代码或死循环里，Event Loop Lag 只涨不降，机制见 RT-06。
 - **死锁**：两个以上线程互相等待对方持有的锁，没有外力不会解开，机制见 RT-07。
-- **连接池全黑洞**：池里的连接全部泄漏或停在半开状态，每个请求都卡在取连接的超时上。如果它反过来表现为立刻报错，按在途请求数选副本的均衡策略会因为它的在途数最少而把更多流量送给它（推断，依据是最少请求策略的选择规则），这类摘除见 CTL-08。
+- **连接池完全耗尽**：池里的连接全部泄漏或停在半开状态，每个请求都卡在取连接超时。若它反过来表现为立刻报错，按在途请求数选副本的负载均衡会因其在途数最少而送去更多流量（推断：最少请求策略的选择规则），此类摘除见 CTL-08。
 
 不在这张清单上的是瞬时过载：队列长、延迟高，但负载降下来就能恢复。这时重启会丢掉已经预热的缓存和 JIT 代码，把负载转移到剩下的副本上，处理办法是弃载与限流（CTL-06），不是退出。第 2 章的看门狗要能区分这两类情况。
 
@@ -100,7 +96,7 @@ SRE 书把两类检查分开：进程健康检查回答「这个二进制还能�
 
 - **Node.js**：`perf_hooks.monitorEventLoopDelay()` 自 v11.10.0 起提供，按 `resolution`（默认 10 ms）采样事件循环延迟并生成直方图[[11]](https://nodejs.org/api/perf_hooks.html)。直方图由事件循环之外的定时器更新，但读取它的代码运行在事件循环上：循环永久卡死时，同一线程里的看门狗也读不到结果（推断，依据是 JavaScript 回调只在事件循环上执行）。卡死的判定因此要交给 worker 线程或外部进程，常见做法是主线程定期写一个时间戳到共享内存，由 worker 线程检查它多久没变。
 - **JVM**：`ThreadMXBean.findDeadlockedThreads()` 查找因等待对象监视器或可拥有同步器而形成死锁环的平台线程[[12]](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/ThreadMXBean.html)。看门狗线程周期调用它，返回非空即可判定死锁，这是少数无需阈值的判据。
-- **Go**：运行时没有内置的业务看门狗，但 Go 1.23 起 `debug.SetCrashOutput` 可以指定一个额外文件，未处理的 panic 和其他致命错误除了写到标准错误，还会写进这个文件[[13]](https://pkg.go.dev/runtime/debug)；`GOTRACEBACK=crash` 让程序以操作系统相关的方式崩溃，在 Unix 系统上会触发 `SIGABRT` 以生成 core dump[[14]](https://pkg.go.dev/runtime)。业务卡死的判定仍要自己写：一个独立的 goroutine 比较工作计数器在两次检查之间是否增长。
+- **Go**：运行时没有内置业务看门狗，但 Go 1.23 起 `debug.SetCrashOutput` 可指定额外文件，把未处理的 panic 与不可恢复错误同步写入该文件[[13]](https://pkg.go.dev/runtime/debug)。`GOTRACEBACK=crash` 按操作系统方式崩溃，在 Unix 上触发 `SIGABRT` 生成 core dump[[14]](https://pkg.go.dev/runtime)。业务卡死仍需自写判定：由独立 goroutine 检查工作计数器在两次采样间是否增长。
 
 ![进程内看门狗看得见卡死，外部看门狗只看得见沉默](assets/20-service-degradation-self-healing/fig-03.svg)
 
@@ -138,14 +134,14 @@ HotSpot 的 `report_java_out_of_memory()` 用一个原子标志保证只处理�
 
 1. `HeapDumpOnOutOfMemoryError` 开启时写堆转储，注释写明转储在 `OnOutOfMemoryError` 命令之前；
 2. 执行 `OnOutOfMemoryError` 指定的命令；
-3. `CrashOnOutOfMemoryError` 开启时以致命错误终止，生成错误日志与 core 文件；
+3. `CrashOnOutOfMemoryError` 开启时以不可恢复错误终止，生成错误日志与 core 文件；
 4. `ExitOnOutOfMemoryError` 开启时调用 `os::_exit(3)` 退出，注释写明这是不运行任何清理钩子的快速退出[[3]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/utilities/debug.cpp)。
 
 几个由此推出的操作要点。第一，后续 OOM 不再转储，也不再执行命令；如果没有开 `ExitOnOutOfMemoryError`，进程会带着可能已经死掉若干线程的状态继续运行，这正是第 1 章的僵尸副本。第二，退出码是 3，不是被内核 OOM Killer 终止时的 137，两者在 `lastState.terminated` 里一眼可分。第三，关闭钩子不运行，RT-17 讲的排空逻辑不会执行，在途请求直接中断。
 
 `ExitOnOutOfMemoryError` 与 `CrashOnOutOfMemoryError` 两个参数是 JDK 8u92 加入的[[18]](https://www.oracle.com/java/technologies/javase/8u92-relnotes.html)。`HeapDumpOnOutOfMemoryError`、`HeapDumpPath`、`HeapDumpGzipLevel` 在 `globals.hpp` 里标记为 `MANAGEABLE`，可以在运行中用 `jcmd <pid> VM.set_flag` 打开，不用重启；`ExitOnOutOfMemoryError` 没有这个标记[[19]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/globals.hpp)。
 
-参数说明里还有一个限定词：这几个参数都只作用于「从 JVM 抛出」的 OOM[[19]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/globals.hpp)。直接缓冲区耗尽时的 `Cannot reserve … bytes of direct buffer memory` 是 `java.nio.Bits` 里的 Java 代码用 `new OutOfMemoryError(...)` 构造并抛出的[[20]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/nio/Bits.java)，它不经过上面的处理流程，因此不会触发转储与退出（推断，依据是该异常在 Java 代码中构造，而 `report_java_out_of_memory()` 由虚拟机内部的分配失败路径调用）。这类 OOM 的自保要靠应用自己捕获后退出，或者由看门狗发现吞吐停滞。
+参数说明还有一个限定词：这几个参数都只作用于「从 JVM 抛出」的 OOM[[19]](https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/globals.hpp)。直接缓冲区耗尽时的 `Cannot reserve … bytes of direct buffer memory` 由 `java.nio.Bits` 的 Java 代码用 `new OutOfMemoryError(...)` 构造并抛出[[20]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/nio/Bits.java)。它不经过虚拟机内部分配失败触发的 `report_java_out_of_memory()` 路径，因此不会触发转储与退出（推断）。这类 OOM 的自保只能靠应用自行捕获退出，或由看门狗检测吞吐停滞。
 
 ### 3.2 文件名、PID 1 与第二次 OOM
 
@@ -175,7 +171,7 @@ $$
 
 Node.js 的 `--heapsnapshot-near-heap-limit=max_count` 在 V8 堆接近上限时写堆快照，最多写 `max_count` 份；该参数在 v15.1.0 与 v14.18.0 加入，在 v25.4.0、v24.13.1、v22.22.1 中去掉了实验标记[[24]](https://nodejs.org/api/cli.html)。文档同时提醒，生成快照本身要占用时间和内存，堆越大需要的资源越多；进程用掉的内存超过系统认为合适的量时，可能被系统直接终止[[24]](https://nodejs.org/api/cli.html)。容器里这意味着快照可能正好把进程推过 cgroup 上限，换来一个 137 而不是一份快照，所以 `--max-old-space-size` 要给快照留出余量（推断）。
 
-Go 没有类似的 OOM 转储开关。可用的现场是两样：`debug.SetCrashOutput` 把致命错误的输出另写一份到 emptyDir 上的文件里，重启后仍能读到上一次的崩溃栈[[13]](https://pkg.go.dev/runtime/debug)；`GOTRACEBACK=crash` 在 Unix 上触发 `SIGABRT` 生成 core dump[[14]](https://pkg.go.dev/runtime)。core 文件写到哪里由节点的 `core_pattern` 决定，容器内通常无权修改，需要和节点运维约定（推断）。
+Go 没有类似的 OOM 转储开关。可用的现场有两样：`debug.SetCrashOutput` 把崩溃错误输出另写一份到 emptyDir 上的文件，重启后仍能读到上次崩溃栈[[13]](https://pkg.go.dev/runtime/debug)；`GOTRACEBACK=crash` 在 Unix 上触发 `SIGABRT` 生成 core dump[[14]](https://pkg.go.dev/runtime)。core 文件落盘路径由节点 `core_pattern` 决定，容器内通常无权修改，需要提前与节点运维约定（推断）。
 
 ## 第 4 章 · 防群体共振：同时上线的副本会同时死，错峰靠抖动、令牌与退避边界
 
@@ -206,7 +202,7 @@ $$
 成熟的运行时都提供这类开关，而且大多带随机量：
 
 - Heroku 的 dyno 每 24 小时轮换一次，外加最多 216 分钟的随机量，文档写明目的是防止同一应用的所有 dyno 同时重启，所以 dyno 最长运行 24 小时加 216 分钟[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。
-- Gunicorn 的 `max_requests` 默认 0，表示 worker 处理多少请求后重启，文档称之为限制内存泄漏损害的简单办法；`max_requests_jitter` 默认 0，每个 worker 的上限再加 `randint(0, max_requests_jitter)`，用于错开 worker 的重启，避免所有 worker 同时重启，19.2 版加入[[8]](https://gunicorn.org/reference/settings/)。
+- Gunicorn 的 `max_requests` 默认 0，用于限定 worker 处理请求数后重启（文档称之为限制内存泄漏损害的简单办法）。`max_requests_jitter` 默认 0（19.2 版加入），给每个 worker 上限加上 `randint(0, max_requests_jitter)` 以错开重启，避免所有 worker 同时重启[[8]](https://gunicorn.org/reference/settings/)。
 - systemd 的 `RuntimeMaxSec=` 设置服务的最长运行时间，默认 `infinity`；`RuntimeRandomizedExtraSec=` 在它之上再加 0 到指定值之间均匀分布的时长，250 版加入[[9]](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)。
 - uWSGI 的 `max-worker-lifetime` 在指定秒数后重载 worker（默认关闭），`reload-on-rss` 在 RSS 超过指定兆字节数时重载；选项说明里这两项都只有阈值，没有随机量[[25]](https://uwsgi-docs.readthedocs.io/en/latest/Options.html)。
 
@@ -240,19 +236,19 @@ $$
 
 ![每次活不过 10 分钟，退避把可用度压到六成以下](assets/20-service-degradation-self-healing/fig-08.svg)
 
-这给自动重启划了一条线：计划寿命、看门狗退出间隔都要远大于 10 分钟；一个刚启动不到 10 分钟就被看门狗判死的进程，再次退出只会进入更长的等待，此时看门狗应退回第一段的摘流，而不是继续退出。这条线也有版本差异：`ReduceDefaultCrashLoopBackOffDecay` 自 v1.33 为 alpha，默认关闭，开启后退避从 1 s 起、封顶 60 s；`KubeletCrashLoopBackOffMax` 自 v1.35 为 beta 并默认开启，允许用 kubelet 配置的 `crashLoopBackOff.maxContainerRestartPeriod` 改写 300 s 的上限[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。不同节点的封顶值可能不同，算例里的 300 s 要换成集群的实际配置。
+这给自动重启划了一条线：计划寿命、看门狗退出间隔都要远大于 10 分钟；一个刚启动不到 10 分钟就被看门狗判死的进程，再次退出只会进入更长的等待，此时看门狗应退回第一段的摘流，而不是继续退出。这条线也有版本差异：`ReduceDefaultCrashLoopBackOffDecay` 自 v1.33 为 alpha 且默认关闭，开启后退避从 1 s 起、封顶 60 s。`KubeletCrashLoopBackOffMax` 自 v1.35 为 beta 并默认开启，允许用 kubelet 配置 `crashLoopBackOff.maxContainerRestartPeriod` 改写 300 s 上限[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。不同节点的封顶值可能不同，算例里的 300 s 要换成集群的实际配置。
 
 对照 Heroku：dyno 第一次崩溃立即重启，之后的冷却期依次最多 20、40、60、180、320 分钟，此后每 320 分钟尝试一次[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。320 分钟是 kubelet 300 s 封顶的 64 倍。两者的取舍不同：kubelet 的短封顶让偶发崩溃很快恢复，代价是持续崩溃的进程每 5 分钟冷启动一次，每次都会给依赖方带来一轮连接与缓存预热的冲击。
 
 ## 第 5 章 · 典型故障与公开事故：闰日缺陷沿自愈路径扩散、随机寿命的厂商实践与同步 OOM
 
-本章第一个案例是自愈机制把一个处处相同的软件缺陷当成独立硬件故障处理，第二个是厂商公开的随机寿命与退避参数，第三个是示意。全系列已写过一起同步动作打满云厂商限额的事故，这里只带过：Datadog 2023 年 3 月 8 日，基础镜像里遗留的安全更新通道让一次 systemd 更新在多个区域同时自动生效，systemd-networkd 重启后删掉了 Cilium 管理的路由；数万个节点同时被替换时又形成惊群，考验了云厂商的区域速率限制[[28]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)，完整分析见 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/) 第 10 节。liveness 探针查下游导致全量重启的示意与 NRE Labs 的探针重启循环见 RT-17 第 5 章。
+本章第一个案例是自愈机制把一个处处相同的软件缺陷当成独立硬件故障处理，第二个是厂商公开的随机寿命与退避参数，第三个是示意。全系列已记录一起同步动作打满云厂商限额的事故：Datadog 2023 年 3 月 8 日因基础镜像遗留安全更新通道，systemd 更新在多区域同时自动生效，systemd-networkd 重启删掉了 Cilium 路由。数万节点同时替换形成惊群并触发区域速率限制[[28]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)，完整分析见 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/) 第 10 节。liveness 探针查下游导致全量重启的示意与 NRE Labs 的探针重启循环见 RT-17 第 5 章。
 
 ### 5.1 【公开事故】Windows Azure 2012：闰日缺陷沿服务修复路径扩散
 
 Windows Azure 在 2012 年 3 月 9 日发布的复盘交代了机制[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)。每台服务器上的主机代理（HA）与虚拟机里的来宾代理（GA）之间要交换一张传输证书，GA 生成证书时把有效期的结束日期写成「当前日期的年份加一」。2 月 29 日生成的证书结束日期是 2013 年 2 月 29 日，这个日期不存在，证书生成失败。缺陷在太平洋时间 2 月 28 日 16:00（世界时 2 月 29 日 0 点）立即触发，影响所有新建 VM 的 GA。
 
-接下来是自愈链条。HA 等待 GA 连接的超时是 25 分钟，超时后重新初始化 VM 的操作系统并重启它；一台从未运行过客户代码的干净 VM 连续三次超时，HA 就判定一定是硬件问题，因为否则 GA 会报告错误；HA 向 Fabric Controller 报告服务器故障，后者把服务器置为「Human Investigate」（HI）状态，并按标准的自动恢复流程把分配在这台服务器上的 VM 迁到其他服务器，这个过程叫服务修复。迁过去的 VM 在 GA 初始化时再次触发同一个缺陷，于是更多服务器进入 HI，形成级联[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)。
+接下来是自愈链条。HA 等待 GA 连接超时 25 分钟后会重新初始化 VM 操作系统并重启；从未运行过客户代码的干净 VM 连续三次超时后，HA 便判定为硬件故障（认为否则 GA 会上报错误）。HA 向 Fabric Controller 报告服务器故障，后者将服务器置为「Human Investigate」（HI），并按自动服务修复流程把该机上的 VM 迁往其他服务器。迁出的 VM 在 GA 初始化时再次触发同一缺陷，带动更多服务器进入 HI，形成级联[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)。
 
 ![Azure 闰日：自愈把同一个缺陷搬遍集群](assets/20-service-degradation-self-healing/fig-09.svg)
 
@@ -267,7 +263,7 @@ Windows Azure 在 2012 年 3 月 9 日发布的复盘交代了机制[[15]](https
 
 第二阶段的故障来自修复本身，也是一次同步动作。七个集群在缺陷触发时刚开始滚动升级，处于新旧版本混跑的状态，团队决定把它们的 HA 退回旧版并配上修复后的 GA。平时 HA 与 GA 的更新遵守名为 Update Domain 的可用性约束，要花好几个小时；这一次在单台服务器上测试通过后，团队选择了「blast」更新，让所有服务器同时换上旧版 HA。更新包里带着为新版 HA 写的网络插件，两者不兼容，而单台服务器的测试没有检查 VM 的网络连通性。02:47 推送之后，这七个集群里的每一台 VM，包括原本健康的，全部断网；集群到 08:00 才基本恢复[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)。绕开 Update Domain 的同时更新，相当于第 4 章里拿掉了重启令牌。微软向 Windows Azure Compute、Access Control、Service Bus 与 Caching 的所有客户提供受影响计费月 33% 的服务抵扣，不论其服务是否受到影响。
 
-复盘列出的改进与本篇的护栏一一对应[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)：
+复盘列出的改进与本篇的防护措施一一对应[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)：
 
 - **故障隔离**：复盘写明系统错误地认为是硬件出了问题，而不是 GA。连续超时被当成独立的硬件故障，而这其实是一个处处相同的软件缺陷，相当于第 2 章的看门狗没有区分共模故障。
 - **优雅降级**：要有更细粒度的控制，以便关掉服务的某些部分而让其他部分继续运行。对应进程内的降级开关。
@@ -303,15 +299,15 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - [ ] **摘流时限**：用 `python3 calc/20.py` 的 `detection_share()` 代入本服务的副本数与窗口；`periodSeconds × failureThreshold` 大于算出的 $`W/(100z)`$（示意服务为 30 s）→ 收紧 readiness，或由进程内看门狗提前摘流。
 - [ ] **事件循环卡死**：Node.js 用 `monitorEventLoopDelay()` 读延迟直方图；P99 连续 3 次采样超过 1 s（示意阈值）→ `/ready` 返回 503；主线程时间戳 30 s 不更新（示意阈值）→ 由 worker 线程写现场并退出。
 - [ ] **JVM 死锁**：看门狗周期调用 `ThreadMXBean.findDeadlockedThreads()`，返回非空 → `jcmd <pid> Thread.print > <dump-dir>/threads.txt` 后按约定退出码退出。
-- [ ] **组级刹车**：`kubectl get pods -l app=<app> -o jsonpath='{range .items[*]}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}{end}' | sort | uniq -c`；一个窗口内看门狗退出码的副本超过 25%（示意阈值）→ 看门狗切换为只摘流，先排查下游与配置等共模原因。
-- [ ] **OOM 参数**：`jcmd <pid> VM.flags -all | grep -E 'HeapDumpOnOutOfMemoryError|HeapDumpPath|ExitOnOutOfMemoryError'`；没开转储 → `jcmd <pid> VM.set_flag HeapDumpOnOutOfMemoryError true` 临时打开；没开 `ExitOnOutOfMemoryError` → 下次发布加上，否则首次 OOM 后进程可能带病运行。
-- [ ] **退出码分流**：`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`；`exitCode` 为 3 → JVM 堆 OOM，查转储；137 且 `reason` 为 `OOMKilled` → 容器上限，转 RT-01 与 RT-04；看门狗的约定退出码 → 查看门狗日志与刹车计数。
+- [ ] **组级刹车**：运行 `kubectl get pods -l app=<app> -o jsonpath='{range .items[*]}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}{end}' | sort | uniq -c`。单窗口内看门狗退出码副本超 25%（示意阈值）→ 看门狗切为只摘流，先查下游与配置等共模原因。
+- [ ] **OOM 参数**：执行 `jcmd <pid> VM.flags -all | grep -E 'HeapDumpOnOutOfMemoryError|HeapDumpPath|ExitOnOutOfMemoryError'`。未开转储 → 用 `jcmd <pid> VM.set_flag HeapDumpOnOutOfMemoryError true` 临时打开；未开 `ExitOnOutOfMemoryError` → 下次发布补上，防首次 OOM 后带病运行。
+- [ ] **退出码分流**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`exitCode=3` → JVM 堆 OOM，查转储；`137` 且 `OOMKilled` → 容器上限，转 RT-01/RT-04；看门狗约定退出码 → 查日志与刹车计数。
 - [ ] **转储文件名**：`kubectl exec <pod> -c <sidecar> -- ls -l <dump-dir>`；存在未上传的 `java_pid1.hprof` → 下一次 OOM 的转储会失败（推断），把 `HeapDumpPath` 改为按启动时间分目录，边车上传后删除。
-- [ ] **转储时间预算**：已用堆 MiB ÷ 转储盘写入 MiB/s 与 `periodSeconds × failureThreshold + terminationGracePeriodSeconds`（默认 60 s）比较，用 `dump_budget()` 复算；转储时间更长 → 放宽 liveness 或去掉由 JVM 应答的 liveness。
+- [ ] **转储时间预算**：将「已用堆 MiB ÷ 转储盘写入 MiB/s」与 `periodSeconds × failureThreshold + terminationGracePeriodSeconds`（默认 60 s）对比，并用 `dump_budget()` 复算。转储时间更长 → 放宽 liveness 或移除由 JVM 应答的 liveness。
 - [ ] **转储空间**：`kubectl get pod <pod> -o jsonpath='{.spec.containers[*].resources.limits.ephemeral-storage}'`；上限 ÷ 堆大小小于 1 → 提高上限或换独立卷；emptyDir 的 `medium` 为 `Memory` → 改回磁盘。
-- [ ] **相位锁定**：`kubectl get pods -l app=<app> -o custom-columns=NAME:.metadata.name,STARTED:.status.containerStatuses[0].state.running.startedAt`；超过 25% 的副本在同一个 5 分钟内启动（示意阈值）且内存曲线同斜率上升 → 加随机寿命，并按 `t_oom()` 估算下一次同时 OOM 的时刻。
+- [ ] **相位锁定**：执行 `kubectl get pods -l app=<app> -o custom-columns=NAME:.metadata.name,STARTED:.status.containerStatuses[0].state.running.startedAt`。超 25% 副本在同 5 分钟内启动（示意阈值）且内存同斜率上涨 → 加随机寿命，并用 `t_oom()` 估算下次同步 OOM 时刻。
 - [ ] **轮换参数的随机量**：Gunicorn `max_requests` 大于 0 而 `max_requests_jitter` 为 0，或 systemd 配了 `RuntimeMaxSec=` 没配 `RuntimeRandomizedExtraSec=` → 补上随机量，取寿命的 20% 左右（示意）。
-- [ ] **PDB 与退避**：`kubectl get pdb -n <ns>` 的 `ALLOWED DISRUPTIONS` 长时间为 0 → 检查 `unhealthyPodEvictionPolicy` 是否为 `AlwaysAllow`；`kubectl get pods` 显示 `CrashLoopBackOff` 且两次重启间隔小于 10 分钟 → 退避在累积，按 `crashloop_availability()` 估算剩余容量，修根因，不要靠放宽 liveness 掩盖。
+- [ ] **PDB 与退避**：执行 `kubectl get pdb -n <ns>`，若 `ALLOWED DISRUPTIONS` 持续为 0 → 检查 `unhealthyPodEvictionPolicy` 是否设为 `AlwaysAllow`。若 `kubectl get pods` 出现 `CrashLoopBackOff` 且重启间隔不足 10 分钟 → 退避在累积，用 `crashloop_availability()` 估剩余容量并修根因，勿靠放宽 liveness 掩盖。
 
 ## 延伸阅读
 
@@ -322,10 +318,10 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)：全站级的开关与熔断开关架构。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：瞬时过载用弃载处理，不用重启。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)：客户端侧的异常摘除与摘除上限。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率护栏，组级刹车的控制面版本。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率上限，组级刹车的控制面版本。
 - [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](https://zyaochen.github.io/sre-system/09-boot-kpatch-kdump/)：系统级看门狗与内核崩溃转储。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：临时存储与内存驱逐的 kubelet 侧机制。
-- Kubernetes 舰队升级与节点排空的死锁、混沌工程的安全护栏属于系列规划中的姊妹书内容，本书不展开。
+- Kubernetes 舰队升级与节点排空的死锁、混沌工程的安全边界属于系列规划中的姊妹书内容，本书不展开。
 
 ## 参考文献
 

@@ -1,16 +1,13 @@
 # RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱
 
-> **一句话**：一把锁的吞吐上限是持锁时间的倒数，与核数无关；多个核反复写同一条缓存行，会让吞吐在核数增加后不升反降。所以加线程之前，先确认瓶颈是排队还是缓存一致性，再决定是缩短临界区、拆锁，还是把共享写改成分片写或快照读。
->
-> 🎯 **这篇文档解决什么问题**：① 机器从 16 核换到 48 核，CPU 利用率目标不变，吞吐只多了两成多，延迟反而变差；② 线程池从 32 加到 64，吞吐不涨，线程转储里一大半线程停在同一把锁上；③ 配置热更新偶尔要等几秒甚至卡住，读接口在更新的那一刻一起变慢；④ 两个毫不相干的原子计数器，删掉其中一个之后另一个的更新速度提高了好几倍。
->
-> 使用方式：第 1 章用 USL 拟合压测数据，判断加线程还有没有收益；第 2 章算一把互斥锁的天花板、持锁做 I/O 的代价和护航效应；第 3 章讲读写锁在读优先与写优先下各自饿死谁，以及用户态死锁的预防与检测；第 4 章讲原子操作、伪共享、分片与快照；第 5 章是公开事故与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 一把锁的吞吐上限是持锁时间的倒数，与核数无关；多个核反复写同一条缓存行，会让吞吐在核数增加后不升反降。
+> 本文用 USL 与 1/S 上限拆解多核扩容倒退、互斥锁护航、读写锁饥饿、用户态死锁与伪共享问题，给出可复算算术、剖析工具选择与值班排查表。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **吞吐会倒退**：Gunther 的通用可扩展定律（USL）把并发损耗分成两项，争用项 $`\alpha`$ 来自排队等共享资源，一致性项 $`\beta`$ 来自数据在各处之间同步所需的延迟，$`\beta`$ 不为零时实测吞吐会出现倒退[[1]](https://www.perfdynamics.com/Manifesto/USLscalability.html)[[2]](https://arxiv.org/abs/0808.1431)。示意参数 $`\alpha = 0.05`$、$`\beta = 0.001`$ 下吞吐在 31 个线程处见顶，64 个线程比峰值低 13.5%。
 - **一把锁的天花板是 1/S**：每次持锁 2 ms，无论机器有 32 核还是 64 核，这把锁每秒最多放行 500 次。32 个线程、锁外工作 8 ms 的示意场景里，每个线程每轮要等锁 54 ms，实际只用上 5 个核。Go 的 `sync.Mutex` 在等待者超过 1 ms 拿不到锁时切到饥饿模式，直接把锁交给队首[[3]](https://github.com/golang/go/blob/master/src/internal/sync/mutex.go)；Java 文档对公平锁的说法是吞吐可能低很多，换来的是等锁时间方差更小、不会饿死[[4]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html)。
-- **读写锁总要饿死一方**：glibc 的读写锁默认读优先，文档原话是只要还有读者，写者就会饿死[[5]](https://man7.org/linux/man-pages/man3/pthread_rwlockattr_setkind_np.3.html)；Go 的 `RWMutex` 是写优先，一个写者在等，新的读者全部排在它后面，所以禁止递归读锁[[6]](https://pkg.go.dev/sync)。示意算例里读请求每秒 2 万个、每次持读锁 0.5 ms 时，读优先锁下写者平均要等 1.10 s 才遇到一个没有读者的瞬间。
+- **读写锁总要饿死一方**：glibc 的读写锁默认读优先，文档原话是只要还有读者，写者就会饿死[[5]](https://man7.org/linux/man-pages/man3/pthread_rwlockattr_setkind_np.3.html)；Go 的 `RWMutex` 是写优先，一个写者在等，新的读者全部排在它后面，所以禁止递归读锁[[6]](https://pkg.go.dev/sync)。示意算例里读请求每秒 2 万个、每次持读锁 0.5 ms 时，读优先锁下写者平均要等 1.10 s 才等到锁内没有读者的空档。
 - **伪共享的代价按数量级计**：LMAX 的测量里，一个 64 位计数器单线程自增每次约 0.6 ns，两个线程用锁争同一个计数器时每次约 448 ns，相差 746.7 倍[[7]](https://lmax-exchange.github.io/disruptor/disruptor.html)。Netflix 2022 年公开的复盘里，JVM 中两个相邻字段落在同一 64 B 缓存行，48 vCPU 实例的吞吐只比 16 vCPU 实例多约 25%；先后去掉伪共享和真共享后，吞吐到了迁移初期的 3.5 倍[[8]](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822)。
 - **库里的锁也会成为瓶颈**：HAProxy 2025 年的测试里，OpenSSL 3.0.14 在完整握手时把 27% 的时间花在获取和释放读锁上，另有 26% 花在原子操作上；把锁换成更轻的实现，吞吐从约 21000 连接/秒升到约 36000 连接/秒[[9]](https://www.haproxy.com/blog/state-of-ssl-stacks)。
 
@@ -169,7 +166,7 @@ $$
 
 来源分别是 glibc 的 man page[[5]](https://man7.org/linux/man-pages/man3/pthread_rwlockattr_setkind_np.3.html)、Go `sync` 包文档[[6]](https://pkg.go.dev/sync)和 Java 文档[[14]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html)。Java 的公平模式按近似到达顺序分配，释放时要么给等得最久的写者，要么给一组等得比所有写者都久的读者[[14]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html)。
 
-### 3.2 读优先：写者要等一个没有读者的瞬间
+### 3.2 读优先：写者要等锁内无读者的空档
 
 读优先时，只要读者一个接一个地来，写者就拿不到锁。把读者看成按泊松到达、各自持锁 S 的 M/G/∞ 系统，持续有读者在锁内的时段平均长 $`E[B] = (e^{\rho} - 1)/\lambda`$，$`\rho = \lambda S`$ 是平均同时在锁内的读者数。取每次读 0.5 ms（示意），`rw_writer_wait()` 给出：
 
@@ -201,7 +198,7 @@ $$
 - 需要同时拿多把锁又无法定序时，用带超时的 `tryLock(timeout)`，超时后全部释放、退避重试，并对超时计数告警；
 - 读写锁按 3.3 节的规则使用，不递归、不升级。
 
-检测手段因运行时而异。Go 运行时只在所有 goroutine 都睡着时报 `fatal error: all goroutines are asleep - deadlock!`，判断依据是正在运行的 M 数量为零[[17]](https://github.com/golang/go/blob/master/src/runtime/proc.go)；服务进程里还有网络轮询、定时器等 goroutine 在跑，两个业务 goroutine 互相等待的部分死锁不会被报出来，只能看 goroutine 转储里长时间停在同一把锁上的栈。Java 的 `ThreadMXBean.findDeadlockedThreads()` 能找出在对象监视器或 `java.util.concurrent` 同步器上成环等待的平台线程，不包括虚拟线程，文档提醒它用于排障、开销可能较高[[18]](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/ThreadMXBean.html)；`jcmd <pid> Thread.print -l` 打印所有线程栈并附带 `java.util.concurrent` 锁信息，影响等级标为 Medium，随线程数增加[[19]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)。数据库里的锁等待与死锁检测见 [DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀](https://zyaochen.github.io/sre-data/02-mvcc-locks-isolation/)，线上取证的风险控制见 RT-19。
+检测手段因运行时而异。Go 运行时只在所有 goroutine 都睡着时报 `fatal error: all goroutines are asleep - deadlock!`，判断依据是正在运行的 M 数量为零[[17]](https://github.com/golang/go/blob/master/src/runtime/proc.go)。服务进程里还有网络轮询、定时器等 goroutine 在跑，两个业务 goroutine 互相等待的部分死锁不会被报出来，只能看 goroutine 转储里长时间停在同一把锁上的栈。Java 的 `ThreadMXBean.findDeadlockedThreads()` 能找出在对象监视器或 `java.util.concurrent` 同步器上成环等待的平台线程，不包括虚拟线程，文档提醒它用于排障、开销可能较高[[18]](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/ThreadMXBean.html)。`jcmd <pid> Thread.print -l` 打印所有线程栈并附带 `java.util.concurrent` 锁信息，影响等级标为 Medium，随线程数增加[[19]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)。数据库里的锁等待与死锁检测见 [DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀](https://zyaochen.github.io/sre-data/02-mvcc-locks-isolation/)，线上取证的风险控制见 RT-19。
 
 ## 第 4 章 · 原子操作不等于没有争用：伪共享、分片与快照
 
@@ -272,7 +269,7 @@ Netflix 2022 年 11 月在技术博客公开了这次排查[[8]](https://netflix
 
 ![去掉伪共享只到约 150 RPS，再去掉真共享才到约 350 RPS](assets/07-lock-contention-false-sharing/fig-08.svg)
 
-原文还提到，他们后来找到一个描述同一问题、搁置了五年多的缺陷 JDK-8180450。OpenJDK 社区随后由 Andrew Haley 提交 PR #18309「8180450: secondary_super_cache does not scale well」，描述是两个线程反复更新这个缓存时，缓存行在核之间来回迁移，导致严重变慢；该 PR 于 2024 年 4 月 16 日合入[[32]](https://github.com/openjdk/jdk/pull/18309)，对应提交在 `jdk-23-ga` 标签中、不在 `jdk-22-ga` 中（据 GitHub 标签比对）。
+原文还提到，他们后来找到一个描述同一问题、搁置了五年多的缺陷 JDK-8180450。OpenJDK 社区随后由 Andrew Haley 提交 PR #18309「8180450: secondary_super_cache does not scale well」，描述是两个线程反复更新这个缓存时，缓存行在核之间来回迁移，导致严重变慢。该 PR 于 2024 年 4 月 16 日合入[[32]](https://github.com/openjdk/jdk/pull/18309)，对应提交在 `jdk-23-ga` 标签中、不在 `jdk-22-ga` 中（据 GitHub 标签比对）。
 
 这个案例对 SRE 的启示有三点。第一，规格升级后的吞吐不按核数线性增长，要在新规格上压测，用第 1 章的 USL 拟合判断是否进入倒退区。第二，CPU 剖析、火焰图和 JFR 看不出伪共享，CPI 和硬件计数器才看得出。第三，去掉伪共享之后，同一处可能还有真共享，修复后要再测一次。
 
@@ -294,21 +291,21 @@ HAProxy 的 Willy Tarreau 与 William Lallemand 2025 年 5 月发表《The State
 
 按第 2.3 节的算例，每秒 300 次调用时，这把锁的平均等待从 1.5 ms 变成 18.6 ms，P99 从 9.1 ms 变成 132.2 ms。上游的超时重试把到达率推到每秒 450 次，ρ = 1.125，队列不再收敛：业务线程池被等锁的线程占满，健康检查也排不上，实例被判为不健康，流量转到其他实例，它们的日志盘也在同一批共享存储上，于是一起变慢。
 
-值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`；事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试（见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)）。
+值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`。事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试，做法见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
 
 ## 第 6 章 · Runbook：锁争用、读写锁、死锁与伪共享
 
 - [ ] **加线程有无收益**：在固定 CPU 配额下压测 1、2、4、8、16、32 线程（直到生产核数以上），把结果代入 `python3 calc/07.py` 的 `usl_fit()`；当前并发超过拟合出的 N* 则调低线程池或 `GOMAXPROCS`，$`\beta`$ 明显大于 0 时转查第 4 章的共享写。
 - [ ] **锁的天花板**：从锁剖面或埋点拿到热点锁的平均持锁时间 S，算 1/S；业务峰值到达率超过 1/S 的 80%（示意阈值）则先缩短临界区或拆锁，再考虑扩实例，扩线程无效。
-- [ ] **Go 锁剖面**：启动时 `runtime.SetMutexProfileFraction(100)` 与 `runtime.SetBlockProfileRate(...)`（采样率为示意），`go tool pprof http://localhost:6060/debug/pprof/mutex`；某个调用点占总等待时间的一半以上，就是首要治理对象。
+- [ ] **Go 锁剖面**：启动时开启 `runtime.SetMutexProfileFraction(100)` 与 `runtime.SetBlockProfileRate(...)`（采样率为示意），随后用 `go tool pprof http://localhost:6060/debug/pprof/mutex` 查看。某个调用点占总等待时间一半以上时，列为首要治理对象。
 - [ ] **JVM 锁剖面**：`asprof -e lock -t --lock 5ms -d 30 -f lock.html <pid>`；同一把锁的累计等待超过采样时长的 10%（示意阈值）则查它的临界区；`--nativelock` 用来看 JNI 和原生库里的 `pthread` 锁。
 - [ ] **持锁做 I/O**：在线程转储里找持锁线程的栈，栈顶是 socket、文件写、DNS 或日志 appender 时，把这段移出锁；用 `io_under_lock()` 代入实测的慢操作比例与耗时，估算等待放大倍数。
 - [ ] **公平锁与护航**：`grep -rn "new ReentrantLock(true)\|new ReentrantReadWriteLock(true)" src/`；有命中且该锁的上下文切换随负载线性上升，评估改回默认非公平；确需公平时保持临界区短于 1 µs 级别的内存操作（示意）。
 - [ ] **读写锁写者饥饿**：给写锁加等待时间埋点；glibc 读写锁的写者等待 P99 超过 1 s（示意阈值），或配置更新耗时随读流量上升，则把属性改为 `PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP`，或换成写时复制快照。
 - [ ] **读写锁读者被挡**：Go `RWMutex` 的读延迟出现与写操作同步的尖刺时，检查读锁里是否有长遍历或 I/O；单次持读锁超过 10 ms（示意阈值）则拆小读临界区，或改用 `atomic.Value` 存快照。
 - [ ] **递归读锁与锁升级**：`grep -rn "RLock()" --include=*.go` 后逐个检查调用链里是否会再次 `RLock` 同一把锁；Java 侧检查是否在持有读锁时请求写锁；发现即改，这两种在高负载下会直接死锁。
-- [ ] **死锁检测**：JVM 用 `jcmd <pid> Thread.print -l | grep -A 20 "Found one Java-level deadlock"`，有输出即确认死锁，保存转储后重启并按锁顺序修复；Go 用 `curl -s -m 20 'localhost:6060/debug/pprof/goroutine?debug=2'`，多个 goroutine 长时间停在 `sync.(*Mutex).Lock` 或 `sync.(*RWMutex).RLock` 且彼此持有对方要的锁即为部分死锁。
-- [ ] **伪共享与真共享**：`perf stat -e cycles,instructions -p <pid> -- sleep 30` 算 CPI，与同版本、低并发实例对比高出 2 倍以上（示意阈值）时，`perf c2c record -p <pid> -- sleep 10` 后 `perf c2c report --stdio`，看 HITM 最多的缓存行落在哪个结构体字段上，再决定填充还是分片。
+- [ ] **死锁检测**：JVM 运行 `jcmd <pid> Thread.print -l | grep -A 20 "Found one Java-level deadlock"`，有输出即确认死锁，保存转储后重启并按锁顺序修复。Go 用 `curl -s -m 20 'localhost:6060/debug/pprof/goroutine?debug=2'`，多个 goroutine 长时间停在 `sync.(*Mutex).Lock` 或 `sync.(*RWMutex).RLock` 且彼此持有对方要的锁即为部分死锁。
+- [ ] **伪共享与真共享**：用 `perf stat -e cycles,instructions -p <pid> -- sleep 30` 算 CPI。若比同版本低并发实例高出 2 倍以上（示意阈值），跑 `perf c2c record -p <pid> -- sleep 10` 和 `perf c2c report --stdio`，定位 HITM 最多的缓存行落在哪个结构体字段，再决定填充还是分片。
 - [ ] **共享计数器与库版本**：热点原子计数器改为 `LongAdder` 或按核分片前，用 `padding_cost()` 估算内存；同时确认实际加载的 TLS 等原生库版本（`ldd` 或 `/proc/<pid>/maps`），OpenSSL 3.0.x 且握手吞吐在中途变平时，按 5.2 节评估升级到 3.1 及以上或更换实现。
 
 ## 延伸阅读

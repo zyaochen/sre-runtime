@@ -1,14 +1,11 @@
 # RT-04｜内存与回收｜原生内存分配器与容器 OOM 谜题：glibc malloc、jemalloc、tcmalloc 与 RSS 虚高
 
-> **一句话**：语言堆只是容器内存的一项，堆外还有原生库在用的内存、分配器持有却没还给内核的空闲内存，以及被内核算到进程头上的 LazyFree 与 tmpfs；把这四项写进同一条预算式，再按分配器的规则估出突发高水位，OOMKilled 才能事前算出来。
->
-> 🎯 **这篇文档解决什么问题**：① 监控里语言堆只有 1 GiB，容器却在 4 GiB limit 处被 OOMKilled，堆转储里找不到泄漏；② 只是把工作线程数调大，RSS 就慢慢涨上去，换成 jemalloc 或设 `MALLOC_ARENA_MAX` 后又降下来；③ 应用已经释放了大批对象，RSS 一点不降，手工调一次 `malloc_trim` 却降了一大截；④ 升级运行时版本后 RSS 偏高，进程却从没被杀。
->
-> 使用方式：第 1 章把容器内存拆成四层口径，给出贯穿全篇的预算式；第 2 章算 glibc 的 arena 膨胀与堆顶碎片；第 3 章比较 jemalloc 的时间衰减与 TCMalloc 的后台释放；第 4 章讲 `MADV_FREE`、tmpfs 与页缓存怎样改变 RSS 的读数；第 5 章是公开案例与示意案例。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 语言堆只是容器内存的一项，堆外还有原生库在用内存、分配器持有未还给内核的空闲页，以及计入进程或容器的 LazyFree 与 tmpfs。
+> 本文把四层内存口径放进同一条预算式，拆解 glibc arena 膨胀、堆顶碎片、jemalloc/TCMalloc 归还策略与 `MADV_FREE`/tmpfs 读数偏差，给出可复算的突发高水位估算与排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **堆可能只有 RSS 的三分之一**：Cloudflare 把配置分发系统 Quicksilver 的存储引擎迁到 RocksDB 后，进程内存启动时约 15GB，几天内涨到约 30GB 才稳定；堆剖析显示堆大小比操作系统报告的 RSS 小将近三倍，约 25 个线程对应 60–80 个 arena，换成 TCMalloc 后内存用量降为原来的 1/2.5[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。
+- **堆可能只有 RSS 的三分之一**：Cloudflare 把配置分发系统 Quicksilver 的存储引擎迁到 RocksDB 后，进程内存启动时约 15GB，几天内涨到约 30GB 才稳定。堆剖析显示堆大小比操作系统报告的 RSS 小将近三倍，约 25 个线程对应 60–80 个 arena，换成 TCMalloc 后内存用量降为原来的 1/2.5[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。
 - **arena 上限跟着核数走**：64 位 glibc 的 arena 上限是在线 CPU 数的 8 倍[[2]](https://github.com/bminor/glibc/blob/master/malloc/malloc.c)，32 核节点上是 256 个；mallopt(3) 写明 arena 越多，线程间争用越少，内存用量越高[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。示意算例里 48 个工作线程，`MALLOC_ARENA_MAX=2` 把稳态驻留从 1920 MiB 降到 960 MiB，代价是锁争用。
 - **主堆只能从顶端收缩**：mallopt(3) 说明 heap 只有在顶端的内存被释放时才能收缩[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)；示意算例里仍在用的对象只有 8 MiB，brk 堆却驻留 1032.5 MiB。glibc 2.8 起 `malloc_trim` 会释放所有 arena 里整页空闲的内存[[4]](https://man7.org/linux/man-pages/man3/malloc_trim.3.html)，同一例子降到 72.5 MiB。
 - **jemalloc 和 TCMalloc 用时间换内存**：jemalloc 的 dirty 页默认衰减时间是 10 秒[[5]](https://jemalloc.net/jemalloc.3.html)，示意算例里每 10 s 一次的 512 MiB 突发正好落在最差的位置：平均多占 256 MiB，下一次突发时这些页又全部重新缺页；TCMalloc 的调优文档说明按速率释放只会让内存从峰值慢慢降下来，不会让峰值变小[[6]](https://google.github.io/tcmalloc/tuning.html)。
@@ -89,9 +86,9 @@ $$R_{capped} = C \times B$$
 
 ![arena 限到 2 个后稳态驻留减半](assets/04-native-allocators-offheap/fig-05.svg)
 
-模型里「每线程一个 arena」偏保守。Cloudflare 观察到的是约 25 个线程对应 60–80 个 arena[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)，即每个线程 2.4–3.2 个 arena（推断原因：线程在不同时刻抢锁失败，会依次落到不同的 arena 上，依据是上面描述的选择顺序）。这时额外持有量比本模型还大。
+模型里「每线程一个 arena」偏保守。Cloudflare 观察到的是约 25 个线程对应 60–80 个 arena[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)，即每个线程 2.4–3.2 个 arena。按上文的选择顺序推断，线程在不同时刻抢锁失败，会依次落到不同的 arena 上，此时额外持有量比本模型还大。
 
-这个模型也解释了 mallopt(3) 那句取舍：arena 越多，每个线程的争用越低，内存用量越高[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。Speedshop 的文章转述过 Heroku 工程师在 Cedar-14 栈（glibc 2.19）上的测试，以 arena 引入前的内存为 1 倍，不限 arena 时为 1.73 倍，`MALLOC_ARENA_MAX=1` 为 0.86，`MALLOC_ARENA_MAX=2` 为 0.87；文章的说法是默认 arena 行为让执行时间减少 10%，内存增加 75%[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。这组数字是二手转述，原始测试没有公开，引用时按此标注。
+这个模型也解释了 mallopt(3) 那句取舍：arena 越多，每个线程的争用越低，内存用量越高[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。Speedshop 的文章转述过 Heroku 工程师在 Cedar-14 栈（glibc 2.19）上的测试：以 arena 引入前的内存为 1 倍，不限 arena 时为 1.73 倍，`MALLOC_ARENA_MAX=1` 为 0.86，`MALLOC_ARENA_MAX=2` 为 0.87。文章转述默认 arena 行为让执行时间减少 10%，内存增加 75%[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。这组数字是二手转述，原始测试没有公开，引用时按此标注。
 
 ### 2.3 算例二：堆顶一个小对象锁住整段空洞
 
@@ -111,7 +108,7 @@ glibc 有三类旋钮，每个都有代价。
 
 第一类是 arena 上限。`MALLOC_ARENA_MAX=2` 或 `4` 是最常见的处置，HADOOP-7154 建议在 `hadoop-env.sh` 里设为 4[[13]](https://issues.apache.org/jira/browse/HADOOP-7154)，Heroku 从 2019 年起对新应用默认设为 2[[15]](https://devcenter.heroku.com/articles/tuning-glibc-memory-behavior)。代价是锁争用，2.2 节的 Speedshop 转述里，执行时间的收益基本被抵消[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。服务对分配延迟敏感时，先在一个实例上比较 P99。
 
-第二类是 mmap 阈值与收缩阈值。`M_MMAP_THRESHOLD` 初始值 128 × 1024 字节，但默认是动态的：释放一个大于当前阈值、不超过 `DEFAULT_MMAP_THRESHOLD_MAX` 的块时，阈值上调到这个块的大小，收缩阈值同时调到 mmap 阈值的 2 倍；只要显式设置了 `M_TRIM_THRESHOLD`、`M_TOP_PAD`、`M_MMAP_THRESHOLD`、`M_MMAP_MAX` 中的任一个，动态调整就关闭[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。动态上调的后果是：程序释放过一次 1 MiB 的 mmap 块后，后续的 1 MiB 分配改从堆上拿，堆顶问题随之扩大（推断，依据是上述动态规则）。固定 `MALLOC_MMAP_THRESHOLD_` 能让大块始终走 `mmap`、释放即归还，代价是每次分配都是系统调用和缺页。`malloc.c` 里收缩阈值的默认值是 128 × 1024 字节[[2]](https://github.com/bminor/glibc/blob/master/malloc/malloc.c)。
+第二类是 mmap 阈值与收缩阈值。`M_MMAP_THRESHOLD` 初始值 128 × 1024 字节，但默认是动态的：释放一个大于当前阈值、不超过 `DEFAULT_MMAP_THRESHOLD_MAX` 的块时，阈值上调到这个块的大小，收缩阈值同时调到 mmap 阈值的 2 倍。只要显式设置了 `M_TRIM_THRESHOLD`、`M_TOP_PAD`、`M_MMAP_THRESHOLD`、`M_MMAP_MAX` 中的任一个，动态调整就关闭[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。动态上调的后果是：程序释放过一次 1 MiB 的 mmap 块后，后续的 1 MiB 分配改从堆上拿，堆顶问题随之扩大（推断，依据是上述动态规则）。固定 `MALLOC_MMAP_THRESHOLD_` 能让大块始终走 `mmap`、释放即归还，代价是每次分配都是系统调用和缺页。`malloc.c` 里收缩阈值的默认值是 128 × 1024 字节[[2]](https://github.com/bminor/glibc/blob/master/malloc/malloc.c)。
 
 第三类是定期 `malloc_trim(0)`。它能还回空洞里的整页，但要遍历各 arena 并持锁，调用频率和时机由应用决定；被还回去的页下次再用时要重新缺页。Cloudflare 把定期调用 `malloc_trim` 列为改善 glibc 内存用量的手段之一[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。
 
@@ -185,7 +182,7 @@ TCMalloc 的碎片来自另一个地方。调优文档举例：申请 512 字节
 
 Go 运行时在这件事上来回改过一次。Go 1.12 在 Linux 上改用 `MADV_FREE` 释放未用内存，发行说明写明这样更高效，但报告的 RSS 可能偏高，内核会在需要时回收，想恢复 1.11 的行为可以设 `GODEBUG=madvdontneed=1`[[7]](https://go.dev/doc/go1.12)。golang/go#42330 议题（2020 年 11 月）总结了这个选择的代价：`top` 等监控工具的统计让人困惑，按内存用量做决策的管理系统也配合不好[[27]](https://github.com/golang/go/issues/42330)。Go 1.16 随后把默认改回用 `MADV_DONTNEED` 及时归还，发行说明说这样 RSS 等进程级统计能更准确地反映实际用量[[8]](https://go.dev/doc/go1.16)。Go 运行时内存本身的机制见 [RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md)。
 
-`MADV_FREE` 的页会不会导致 OOM？cgroup 到达 `memory.max` 时先回收，干净的 lazyfree 页可以被回收，`pglazyfreed` 正是这类回收的计数，所以它们本身一般不会把进程推过 limit（推断，依据是 proc 文档与 cgroup v2 文档对 `LazyFree`、`pglazyfreed` 的说明）。它们造成的问题在监控侧：按 RSS 告警、按内存扩容或驱逐的系统会把这部分当成真实占用。jemalloc 的 muzzy 阶段同样依赖 `MADV_FREE`[[19]](https://github.com/jemalloc/jemalloc/blob/dev/ChangeLog)，muzzy 衰减在 5.2.0 起默认关闭[[19]](https://github.com/jemalloc/jemalloc/blob/dev/ChangeLog)，所以默认配置下 jemalloc 的这部分偏差较小（推断，依据是默认配置不经过 muzzy 阶段）。
+`MADV_FREE` 的页会不会导致 OOM？cgroup 到达 `memory.max` 时先回收，干净的 lazyfree 页可以被回收，`pglazyfreed` 正是这类回收的计数，按 proc 与 cgroup v2 文档对 `LazyFree`、`pglazyfreed` 的说明推断，它们本身一般不会把进程推过 limit。它们造成的问题在监控侧：按 RSS 告警、按内存扩容或驱逐的系统会把这部分当成真实占用。jemalloc 的 muzzy 阶段同样依赖 `MADV_FREE`[[19]](https://github.com/jemalloc/jemalloc/blob/dev/ChangeLog)，muzzy 衰减在 5.2.0 起默认关闭[[19]](https://github.com/jemalloc/jemalloc/blob/dev/ChangeLog)，所以默认配置下 jemalloc 的这部分偏差较小（推断，依据是默认配置不经过 muzzy 阶段）。
 
 ### 4.2 tmpfs、共享内存与页缓存怎样进入 memory.current
 
@@ -193,7 +190,7 @@ Go 运行时在这件事上来回改过一次。Go 1.12 在 Linux 上改用 `MAD
 
 Kubernetes 的资源管理文档写明，kubelet 把 tmpfs 类型的 `emptyDir` 卷计为容器的内存用量，不计为本地临时存储[[9]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)；`emptyDir` 不设 `sizeLimit` 时，内存型卷最多可以用到 Pod 的内存上限[[9]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。第 1 章示意服务里 512 MiB 的 tmpfs 就是这一项：它在任何进程的 RSS 里都不出现，却占了 4096 MiB limit 的 12.5%。
 
-普通页缓存的情况不同。干净的文件页在 cgroup 压力下可以回收，一般不是 OOM 的直接原因（推断，依据是 cgroup 文档对 `memory.max` 的说明：用量无法压低时才触发 OOM）；已修改尚未回写的部分记在 `memory.stat` 的 `file_dirty`[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，要先回写才能回收。页缓存与回收的内核机制见 SYS-03，cgroup 水线见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。
+普通页缓存的情况不同。按 cgroup 文档对 `memory.max` 的说明（用量无法压低时才触发 OOM）推断，干净的文件页在 cgroup 压力下可以回收，一般不是 OOM 的直接原因。已修改尚未回写的部分记在 `memory.stat` 的 `file_dirty`[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，要先回写才能回收。页缓存与回收的内核机制见 SYS-03，cgroup 水线见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。
 
 ### 4.3 一张对照表：从 smaps_rollup 到 memory.current
 
@@ -228,11 +225,11 @@ Cloudflare 工程博客 2021 年 2 月 3 日的文章记录了配置分发系统
 
 Apache Flink 的 FLINK-18712 议题创建于 2020 年 7 月 25 日，影响版本 1.10.0，优先级 Critical。报告者使用 RocksDB 状态后端，复现步骤是把 RocksDB 的 block cache 调到例如 1G，启动作业，等 block cache 到达上限后重启作业，同时观察 TaskManager 的 k8s Pod working set；重复几次，内存持续上涨[[28]](https://issues.apache.org/jira/browse/FLINK-18712)。这个议题 2020 年 11 月 18 日以 Information Provided 关闭[[28]](https://issues.apache.org/jira/browse/FLINK-18712)。
 
-后续调查在 FLINK-19125 里（创建于 2020 年 9 月 2 日）。描述写明：用户在 k8s session 集群上一次次提交使用 RocksDB 状态后端的作业，TaskManager 的内存持续增长，直到被 OOM killed；维护者用官方 Flink 镜像复现了这个问题，不论是否启用 managed memory；原因是 glibc 造成的内存碎片，不能顺利把内存还给内核；把 `MALLOC_ARENA_MAX` 限制为 2 可以缓解；改用 jemalloc 重新构建镜像后问题消失[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。这个改进在 1.12.0 中修复，影响版本列为 1.11.1 与 1.12.0，2020 年 11 月 20 日解决[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。发布说明写的是：Flink 的 docker 镜像改为默认使用 jemalloc 以减少内存碎片，用户可以给 `docker-entrypoint.sh` 传 `disable-jemalloc` 回到 glibc[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。
+后续调查在 FLINK-19125 里（创建于 2020 年 9 月 2 日）。描述写明：用户在 k8s session 集群上一次次提交使用 RocksDB 状态后端的作业，TaskManager 的内存持续增长，直到被 OOM killed。维护者用官方 Flink 镜像复现了这个问题，不论是否启用 managed memory；原因是 glibc 造成的内存碎片，不能顺利把内存还给内核。把 `MALLOC_ARENA_MAX` 限制为 2 可以缓解，改用 jemalloc 重新构建镜像后问题消失[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。这个改进在 1.12.0 中修复，影响版本列为 1.11.1 与 1.12.0，2020 年 11 月 20 日解决[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。发布说明写的是：Flink 的 docker 镜像改为默认使用 jemalloc 以减少内存碎片，用户可以给 `docker-entrypoint.sh` 传 `disable-jemalloc` 回到 glibc[[23]](https://issues.apache.org/jira/browse/FLINK-19125)。
 
 Flink 文档里留下了两处对应的说明。内存排障页写道，开启内存控制后，若非堆内存在 savepoint 或全量 checkpoint 期间增长，可能是 glibc 内存分配器造成的，可以给 TaskManager 加环境变量 `MALLOC_ARENA_MAX=1`[[29]](https://nightlies.apache.org/flink/flink-docs-stable/docs/deployment/memory/mem_trouble/)。Docker 部署页写道，Flink 引入 jemalloc 作为默认内存分配器来解决内存碎片问题，并说明可以用 `DISABLE_JEMALLOC=true` 切回 glibc[[30]](https://nightlies.apache.org/flink/flink-docs-stable/docs/deployment/resource-providers/standalone/docker/)。
 
-这起事件与第 1 章的预算式直接对应：RocksDB 的 block cache 是原生在用 $`N_{live}`$，作业每重启一次，RocksDB 实例关闭又重建，释放的内存留在 glibc 各个 arena 里，$`R_{alloc}`$ 逐次累积（推断，依据是复现步骤里每次重启后内存上涨、限 arena 或换 jemalloc 后消失）。它也说明了社区的处置顺序：先用环境变量限制 arena 数缓解，再把默认分配器换掉，并保留回退开关。
+这起事件与第 1 章的预算式直接对应：RocksDB 的 block cache 是原生在用 $`N_{live}`$，作业每重启一次，RocksDB 实例关闭又重建，释放的内存留在 glibc 各个 arena 里，$`R_{alloc}`$ 逐次累积。这一推断来自复现步骤里每次重启后内存上涨、限 arena 或换 jemalloc 后消失的现象。它也说明了社区的处置顺序：先用环境变量限制 arena 数缓解，再把默认分配器换掉，并保留回退开关。
 
 ### 5.3 【厂商公告】Heroku 2019：新应用默认 MALLOC_ARENA_MAX=2
 
@@ -240,32 +237,32 @@ Heroku 的文档《Tuning glibc Memory Behavior》写道，自 2019 年 9 月 24
 
 这条默认值的背景是 Ruby 生态多年的内存膨胀问题。Speedshop 2017 年的文章记录了一个客户的 Sidekiq 进程：启动时每个约 300MB，几个小时内慢慢涨到接近 1GB 后趋平；设置 `MALLOC_ARENA_MAX=2` 重启后，内存稳定在约 512MB[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。Mike Perham 2018 年的文章说常见到 RSS 1–2GB 的 Sidekiq 进程，其中很大一部分是碎片，并建议在启动 Sidekiq 的地方都设 `MALLOC_ARENA_MAX=2`[[24]](https://www.mikeperham.com/2018/04/25/taming-rails-memory-bloat/)。
 
-平台把这个值设成默认，意味着平台上的新应用都接受了 2.2 节提到的锁争用代价，换来更可预测的内存（推断，依据是 Speedshop 转述的测试里 arena 限到 2 后速度收益基本消失[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)）。对自建容器平台而言，这提供了一个可借鉴的做法：在基础镜像里设定 arena 上限，并在文档里写清楚怎样覆盖。
+平台把这个值设成默认，意味着平台上的新应用都接受了 2.2 节提到的锁争用代价，换来更可预测的内存；依据 Speedshop 转述的测试推断，arena 限到 2 后速度收益基本消失[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。对自建容器平台而言，这提供了一个可借鉴的做法：在基础镜像里设定 arena 上限，并在文档里写清楚怎样覆盖。
 
 ### 5.4 【示意】JNI 调用 RocksDB 的 Java 服务：堆 1 GiB、容器 4 GiB，流量高峰时 OOMKilled
 
 以下为按机制构造的示意场景，数字为算例。
 
-一个 Java 服务通过 JNI 使用 RocksDB 存放本地索引，部署参数沿用第 1 章：容器 limit 4096 MiB，`-Xmx` 1024 MiB，JVM 非堆 256 MiB，48 个工作线程，512 MiB 的内存型 `emptyDir` 存放临时文件，RocksDB 等原生库在用 768 MiB，节点 32 核，基础镜像没有设 `MALLOC_ARENA_MAX`。
+一个 Java 服务通过 JNI 使用 RocksDB 存放本地索引，部署参数沿用第 1 章。容器 limit 为 4096 MiB，`-Xmx` 为 1024 MiB，JVM 非堆 256 MiB，48 个工作线程，另有 512 MiB 内存型 `emptyDir` 存放临时文件；RocksDB 等原生库在用 768 MiB，节点 32 核，基础镜像未设 `MALLOC_ARENA_MAX`。
 
 服务上线后，容器内存曲线在 3808 MiB 附近趋平，占 limit 的 93.0%。值班人员看到 JVM 堆监控一切正常，判断与内存无关。某天流量高峰，多个线程同时做大批量合并，`memory.peak` 记录到的峰值顶到 limit，容器被内核终止，退出码 137，`reason` 为 `OOMKilled`，没有堆转储。按 `container_budget()` 复算，突发时的合计是 4192 MiB，比 limit 多 96 MiB。
 
-复盘按第 4 章的对照表进行。`memory.stat` 里 `shmem` 约 512 MiB，`anon` 占其余大部分；进程 `Rss` 约 3296 MiB，减去堆 1024 MiB、JVM 非堆 256 MiB 和线程栈 96 MiB，剩下 1920 MiB，比原生库自己报告的 768 MiB 多出 1152 MiB，与 `arena_rss_model()` 的空闲滞留一致；`pmap` 里约 48 段 64 MiB 的匿名映射，与线程数接近。在一个实例上 `MALLOC_ARENA_MAX=2` 重启后，按 `arena_rss_model()` 的预期，稳态降到 2848 MiB，峰值 2912 MiB，占 limit 的 71.1%。
+复盘按第 4 章的对照表进行。`memory.stat` 里 `shmem` 约 512 MiB，`anon` 占其余大部分。进程 `Rss` 约 3296 MiB，减去堆 1024 MiB、JVM 非堆 256 MiB 和线程栈 96 MiB 后剩下 1920 MiB，比原生库报告的 768 MiB 多出 1152 MiB，与 `arena_rss_model()` 的空闲滞留一致。`pmap` 里约 48 段 64 MiB 的匿名映射，与线程数接近。在一个实例上 `MALLOC_ARENA_MAX=2` 重启后，按 `arena_rss_model()` 的预期，稳态降到 2848 MiB，峰值 2912 MiB，占 limit 的 71.1%。
 
 处置分三步：基础镜像设 `MALLOC_ARENA_MAX=2`，压测比较 P99 是否因锁争用变差；`emptyDir` 设 `sizeLimit`，并把它写进预算式的 $`F_{tmpfs}`$；监控增加 `memory.peak` 与 `shmem` 两条曲线，告警按峰值设。
 
 ## 第 6 章 · Runbook：堆外 RSS、分配器碎片与容器 OOM
 
-- [ ] **确认被谁终止**：`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`；`reason` 为 `OOMKilled`、`exitCode` 为 137 时按本 Runbook 继续，日志里有语言层的 OOM 错误时先按 RT-01 至 RT-03 处理。
+- [ ] **确认被谁终止**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`reason` 为 `OOMKilled`、`exitCode` 为 137 时按本 Runbook 继续，日志里有语言层的 OOM 错误时先按 RT-01 至 RT-03 处理。
 - [ ] **看峰值不看均值**：`cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.current`（在容器内）；峰值超过 limit 的 90%（示意阈值）而均值曲线不到 80%，则问题出在突发高水位，后续计算都用峰值。
 - [ ] **拆 cgroup 分项**：`grep -E '^(anon|file|shmem|file_dirty) ' /sys/fs/cgroup/memory.stat`；`shmem` 超过 limit 的 10%（示意阈值）先查 tmpfs 与共享内存，`anon` 占大头再往下查进程。
 - [ ] **查 tmpfs 卷**：`df -h -t tmpfs` 与 Pod 规格里 `emptyDir.medium: Memory`；没有 `sizeLimit` 的内存型卷，补上 `sizeLimit` 并计入预算式的 $`F_{tmpfs}`$。
 - [ ] **进程驻留拆分**：`grep -E '^(Rss|Anonymous|LazyFree|Shmem)' /proc/<pid>/smaps_rollup`；`LazyFree` 超过 `Rss` 的 10%（示意阈值）转 4.1 节，先确认是否只是监控口径问题。
 - [ ] **语言堆对照**：JVM 用 `jcmd <pid> VM.native_memory summary`，Go 用 `runtime/metrics`；`Rss` 减去语言堆与已知非堆后的差值超过 limit 的 25%（示意阈值），或几天内持续上涨后趋平，按分配器碎片处理；持续线性上涨按泄漏转 RT-19。
 - [ ] **识别分配器**：`grep -E 'jemalloc|tcmalloc' /proc/<pid>/maps | head -1` 与 `tr '\0' '\n' < /proc/<pid>/environ | grep -E 'LD_PRELOAD|MALLOC_'`；两者都没有则是 glibc，继续下一条。
-- [ ] **数 arena**：`ls /proc/<pid>/task | wc -l` 取线程数，`nproc` 取节点 CPU 数，`pmap -x <pid> | awk '$2>=60000 && $2<=65536' | wc -l` 粗估 64 MiB heap 段数（判据为推断，依据是 `HEAP_MAX_SIZE` 为 64 MiB）；段数接近或超过线程数，且未设 `MALLOC_ARENA_MAX`，则在一个实例上设为 2 或 4 后比较 `memory.peak` 与 P99。
+- [ ] **数 arena**：用 `ls /proc/<pid>/task | wc -l` 取线程数、`nproc` 取节点 CPU 数，`pmap -x <pid> | awk '$2>=60000 && $2<=65536' | wc -l` 粗估 64 MiB heap 段数（按 `HEAP_MAX_SIZE` 64 MiB 推断）。段数接近或超过线程数且未设 `MALLOC_ARENA_MAX` 时，先在一个实例上设为 2 或 4，比较 `memory.peak` 与 P99。
 - [ ] **验证堆顶碎片**：在摘流的单个实例上 `gdb -p <pid> -batch -ex 'call (int)malloc_trim(0)'`，比较前后的 `Rss`；下降超过 30%（示意阈值）说明有大量整页空闲困在堆中，考虑定期 `malloc_trim` 或固定 `MALLOC_MMAP_THRESHOLD_`。gdb 附加期间进程暂停，不在承接流量的实例上做。
-- [ ] **jemalloc 统计**：`MALLOC_CONF=stats_print:true` 在退出时打印统计，或在应用内读 `stats.resident` 与 `stats.allocated`；两者之比超过 1.5（示意阈值）时，用 `python3 calc/04.py` 的 `decay_tradeoff()` 代入实测的突发周期，衰减时间接近周期时改为远小于或约 3 倍于周期，并考虑 `background_thread:true`。
+- [ ] **jemalloc 统计**：用 `MALLOC_CONF=stats_print:true` 在退出时打印统计，或在应用内读 `stats.resident` 与 `stats.allocated`。两者之比超过 1.5（示意阈值）时，把实测突发周期代入 `python3 calc/04.py` 的 `decay_tradeoff()`；衰减时间接近周期时改为远小于或约 3 倍于周期，并考虑 `background_thread:true`。
 - [ ] **TCMalloc 释放速率**：确认是否设置了后台释放速率；峰值超过 limit 时调释放速率无效，按峰值提高 limit 或削峰，文档原话是作业要按峰值配置内存。
 - [ ] **Go 的 RSS 偏高**：`go version` 低于 1.16 且 `LazyFree` 明显时，设 `GODEBUG=madvdontneed=1` 让 RSS 反映真实用量；1.16 及以后默认已是 `MADV_DONTNEED`。
 - [ ] **复算预算**：把实测的堆、非堆、线程栈、tmpfs、原生在用和分配器高水位代入 `python3 calc/04.py` 的 `container_budget()`；峰值合计超过 limit，或稳态超过 limit 的 85%（示意阈值），先限 arena 或换分配器，再考虑提高 limit。

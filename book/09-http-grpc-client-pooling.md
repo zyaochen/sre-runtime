@@ -1,17 +1,14 @@
 # RT-09｜客户端与协议｜HTTP/1.1、HTTP/2 与 gRPC 客户端运维：长连接失衡、多路复用队头阻塞与保活断流
 
-> **一句话**：HTTP 客户端的故障大多发生在请求下面的那层连接上。HTTP/1.1 的连接池大小由 Little 定律决定，HTTP/2 与 gRPC 把所有请求压进少数几条长连接，四层负载均衡只能分连接，流控窗口和 TCP 重传又按连接生效；每一项都能用几行算术提前算出来。
->
-> 🎯 **这篇文档解决什么问题**：① 服务扩容一倍，新实例几乎收不到请求，老实例的 CPU 一点没降；② 同机房调用一切正常，同一个 gRPC 服务跨地域调用时单流吞吐只有几 Mbit/s，带宽却远没用满；③ 客户端把 keepalive 调到 10 s 想更快发现断线，结果长连接每隔几十秒就被服务端以 `ENHANCE_YOUR_CALM` 踢掉，订阅流反复重连；④ Go 服务压测时报 `cannot assign requested address`，机器上堆着十几万个 TIME_WAIT。
->
-> 使用方式：第 1 章算 HTTP/1.1 连接池该多大；第 2 章算 HTTP/2 长连接在四层负载均衡后面的失衡与恢复；第 3 章算流控窗口与 TCP 队头阻塞给单连接设的上限；第 4 章是 gRPC keepalive 的执法规则与断流震荡模型；第 5 章是公开事故与社区调查。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> HTTP 客户端的故障大多发生在请求之下的连接层：HTTP/1.1 的连接池由 Little 定律约束，HTTP/2 与 gRPC 把大量请求压进少数长连接，四层负载均衡只分连接，流控窗口与 TCP 重传也按连接生效。
+> 本文拆解 TIME_WAIT 端口耗尽、扩容后新实例分不到请求、跨地域单流吞吐受限与 keepalive 触发 `ENHANCE_YOUR_CALM` 断流四类现场，给出可复算算术与排查清单。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **Go 默认每个主机只留 2 条空闲连接**：`net/http` 的 `DefaultMaxIdleConnsPerHost` 是 2，`MaxConnsPerHost` 默认 0 表示不限[[1]](https://pkg.go.dev/net/http)；示意算例里每秒 2000 个请求、并发 100 时，多出来的连接用完即关，约 1960 次/s 新建连接会在客户端留下约 117600 个 TIME_WAIT，是本机可用临时端口数的 4.17 倍。
+- **Go 默认每个主机只留 2 条空闲连接**：`net/http` 的 `DefaultMaxIdleConnsPerHost` 是 2，`MaxConnsPerHost` 默认 0 表示不限[[1]](https://pkg.go.dev/net/http)。示意算例里每秒 2000 个请求、并发 100 时，多出来的连接用完即关，约 1960 次/s 新建连接会在客户端留下约 117600 个 TIME_WAIT，是本机可用临时端口数的 4.17 倍。
 - **四层负载均衡分的是连接，不是 RPC**：gRPC 的服务端连接管理提案写明，L4 负载均衡器平衡的是 TCP 连接，无法把负载快速挪到新节点[[2]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)；示意算例从 10 台扩到 20 台，不设 `max_connection_age` 时新实例的请求数一直是 0，老实例利用率从 80% 升到 96%；设为 5 分钟后，约 6 分钟内两边都回到 48%。
 - **默认流控窗口给单流设了吞吐上限**：HTTP/2 的初始流控窗口是 65,535 字节，窗口小于带宽时延积时接收吞吐受流控限制[[3]](https://www.rfc-editor.org/rfc/rfc9113.html)；按窗口除以 RTT 算，RTT 40 ms 时单流上限 13.1 Mbit/s，200 ms 时 2.6 Mbit/s。grpc-go 默认用 BDP 估计动态放大窗口[[4]](https://github.com/grpc/grpc-go/blob/master/internal/transport/bdp_estimator.go)，手工设置窗口反而会关掉这项功能[[5]](https://github.com/grpc/grpc-go/blob/master/dialoptions.go)。
-- **ping 比服务端允许的更勤，连接会被主动关掉**：gRPC 服务端默认要求两次 ping 至少间隔 5 分钟，超过 2 次违规就发送 `GOAWAY`（`ENHANCE_YOUR_CALM`，附带 `too_many_pings`）并立即关闭连接，连接上的在途 RPC 随之失败[[6]](https://github.com/grpc/proposal/blob/master/A8-client-side-keepalive.md)；按 grpc-go 的执法逻辑推算，客户端 `Time` 设 10 s、服务端无数据可发时，第 40 s 断开，客户端把间隔翻倍后仍每 80 s 断一次。
+- **ping 比服务端允许的更勤，连接会被主动关掉**：gRPC 服务端默认要求两次 ping 至少间隔 5 分钟，超过 2 次违规就发送 `GOAWAY`（`ENHANCE_YOUR_CALM`，附带 `too_many_pings`）并立即关闭连接，连接上的在途 RPC 随之失败[[6]](https://github.com/grpc/proposal/blob/master/A8-client-side-keepalive.md)。按 grpc-go 的执法逻辑推算，客户端 `Time` 设 10 s、服务端无数据可发时，第 40 s 断开，客户端把间隔翻倍后仍每 80 s 断一次。
 - **TCP 层的队头阻塞 HTTP/2 没有解决**：RFC 9113 明确写着 HTTP/2 不处理 TCP 队头阻塞[[3]](https://www.rfc-editor.org/rfc/rfc9113.html)；示意算例里丢包率 1%、一条连接交织 100 条并发流时，单条流在自己 10 个包的传输期间碰上至少一次丢包等待的概率从独占连接时的 9.56% 升到 99.996%。
 
 本篇是全书「连接与协议」维度的起点。前面八篇讲的是进程内的内存、线程和队列，从这里开始看进程与下游之间的那几条连接：每条连接承载多少并发流（Streams/Conn）、连接在后端之间是否倾斜、一次丢包会挡住多少流（Head-of-Line）、保活探测由谁发起和怎样被执法（Keepalive）。RT-10 接着讲同一批连接的 DNS 解析、TLS 握手与半开连接，RT-11 讲连接上传输的载荷本身。
@@ -86,15 +83,15 @@ RFC 9113 建议客户端对同一主机和端口不要打开多于一条 HTTP/2 
 
 ![协议换了，连接数和均衡粒度都跟着变](assets/09-http-grpc-client-pooling/fig-04.svg)
 
-gRPC 的默认负载均衡策略是 `pick_first`，它不做负载均衡，只依次尝试名字解析返回的地址，用第一个连得上的；改用 `round_robin` 才会连接所有地址并轮流发送 RPC[[13]](https://grpc.io/docs/guides/custom-load-balancing/)。Kubernetes 博客 2018 年的文章用一个 Node.js 的 gRPC 示例说明了这一点：服务部署了多个 Pod，CPU 曲线显示只有一个 Pod 在干活，因为 HTTP/2 的所有请求复用一条长连接，连接建立以后就不再有均衡可做；HTTP/1.1 的连接会不断关闭重建，按连接均衡大体可用，所以同样的部署换成 HTTP/1.1 不会出现这个现象[[14]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。
+gRPC 的默认负载均衡策略是 `pick_first`，它不做负载均衡，只依次尝试名字解析返回的地址，用第一个连得上的；改用 `round_robin` 才会连接所有地址并轮流发送 RPC[[13]](https://grpc.io/docs/guides/custom-load-balancing/)。Kubernetes 博客 2018 年的文章用一个 Node.js 的 gRPC 示例说明了这一点：服务部署了多个 Pod，CPU 曲线显示只有一个 Pod 在干活，因为 HTTP/2 的所有请求复用一条长连接，建连之后不再有均衡可做。HTTP/1.1 的连接会不断关闭重建，按连接均衡大体可用，所以同样的部署换成 HTTP/1.1 不会出现这个现象[[14]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。
 
 ### 2.2 算例：从 10 台扩到 20 台，有无 `max_connection_age` 的负载演化
 
 示意参数：客户端通过 L4 负载均衡器（Kubernetes ClusterIP、云厂商 NLB 一类）访问 gRPC 服务；扩容前 10 台实例，总负载 20000 req/s，每台 2000 req/s，单台容量 2500 req/s，利用率 80%。流量增长 20% 到 24000 req/s 后扩容到 20 台。客户端不重启，增长的流量走已有的连接。新连接由 L4 随机或轮询分配，落到老实例和新实例的概率各一半。
 
-服务端连接管理提案定义了 `MAX_CONNECTION_AGE`：连接存活超过这个时长后，服务端发送带 `max_age` 调试数据的 `GOAWAY`，客户端随后重连；每条连接的时长会加上 ±10% 的随机抖动，避免重连扎堆；加上控制空闲断连的 `MAX_CONNECTION_IDLE` 和给在途 RPC 留出收尾时间的 `MAX_CONNECTION_AGE_GRACE`，这三个参数默认都是无限[[2]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)。grpc.io 的 keepalive 指南给出的默认值表与此一致[[15]](https://grpc.io/docs/guides/keepalive/)。
+服务端连接管理提案定义了 `MAX_CONNECTION_AGE`：连接存活超过这个时长后，服务端发送带 `max_age` 调试数据的 `GOAWAY`，客户端随后重连，每条连接的时长会加上 ±10% 的随机抖动避免重连扎堆。同组参数还包括控制空闲断连的 `MAX_CONNECTION_IDLE` 和给在途 RPC 留收尾时间的 `MAX_CONNECTION_AGE_GRACE`，三者默认都是无限[[2]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)。grpc.io 的 keepalive 指南给出的默认值表与此一致[[15]](https://grpc.io/docs/guides/keepalive/)。
 
-扩容瞬间，每条连接的剩余寿命在 0 到 5 分钟之间均匀分布（连接是在不同时刻建立的），到第 $`t`$ 分钟已经重连过一次的比例是 $`\min(t/A, 1)`$，$`A`$ 是带 ±10% 抖动的 5 分钟。`l4_rebalance()` 的结果：
+扩容发生时，每条连接的剩余寿命在 0 到 5 分钟之间均匀分布（连接是在不同时刻建立的），到第 $`t`$ 分钟已经重连过一次的比例是 $`\min(t/A, 1)`$，$`A`$ 是带 ±10% 抖动的 5 分钟。`l4_rebalance()` 的结果：
 
 - 不设 `max_connection_age`：老实例每台 2400 req/s，利用率 96%；新实例 0 req/s，直到客户端自己重启。
 - 设为 5 分钟，扩容后第 1 分钟：20.1% 的连接重连过，老实例 2159 req/s（86.4%），新实例 241 req/s。
@@ -126,7 +123,7 @@ gRPC 的默认负载均衡策略是 `pick_first`，它不做负载均衡，只�
 - 代理：在客户端旁边放一个能识别 HTTP/2 的 L7 代理（sidecar 或网格），由代理按请求均衡。代理侧的 Envoy 配置、空闲超时顺序与 `503 UC` 见 [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)。
 - 服务端主动断开：除了 `MAX_CONNECTION_AGE`，kube-apiserver 提供 `--goaway-chance`，按概率对请求回 `GOAWAY`，防止 HTTP/2 客户端粘在一台 apiserver 上；客户端其他在途请求不受影响；取值 0（关闭）到 0.02（每 50 个请求一次），建议从 0.001 起步[[16]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)。`goaway_chance()` 算出平均每 1000 个请求断开一次，一条每秒 20 个请求的连接（示意）平均寿命 50 s；取上限 0.02 时只有 2.5 s。
 
-ClusterIP 在 iptables、IPVS 与 eBPF 实现下为什么都只能分连接，以及 Headless、`MAX_CONNECTION_AGE`、L7 网格三种方案的对比，见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/) 第 5 章；采集网关上用 `max_connection_age` 均衡 OTLP 长连接的做法见 [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)。
+ClusterIP 在 iptables、IPVS 与 eBPF 实现下为什么都只能分连接，以及 Headless、`MAX_CONNECTION_AGE`、L7 网格三种方案的对比，见 [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](https://zyaochen.github.io/sre-network/15-k8s-service-ebpf/) 第 5 章。采集网关上用 `max_connection_age` 均衡 OTLP 长连接的做法，见 [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)。
 
 ## 第 3 章 · 流控窗口与 TCP 队头阻塞：一条连接上所有流共享的两道上限
 
@@ -152,7 +149,7 @@ HTTP/2 连接建立时，新流的初始流控窗口和连接级窗口都是 65,
 
 gRPC 的实现没有停在默认窗口上。2017 年的 gRPC-Go 性能文章介绍了 BDP 估计：接收方收到数据帧时发一个专用的 BDP ping，统计到收到确认为止收到的字节数，约等于 1.5 倍 BDP，接近当前窗口时就放大窗口；文章称这项改动补上了 gRPC 与 HTTP/1.1 在高延迟网络上的最后一段差距[[17]](https://grpc.io/blog/grpc-go-perf-improvements/)。现行源码里 BDP 估计器的窗口上限 `bdpLimit` 是 16 MiB[[4]](https://github.com/grpc/grpc-go/blob/master/internal/transport/bdp_estimator.go)，按 100 ms RTT 算，单流上限约 1342.2 Mbit/s。
 
-陷阱在配置项上。grpc-go 的 `WithInitialWindowSize` 与 `WithInitialConnWindowSize` 会同时把 `StaticWindowSize` 设为 true，低于 64K 的值被忽略；`WithStaticStreamWindowSize` 的注释写明，它会关闭连接级的动态流控，连接级窗口回落到静态的 64KB，除非再用 `WithStaticConnWindowSize` 单独放大；并建议大多数用户不要配置静态窗口，除非运行在内存受限的环境[[5]](https://github.com/grpc/grpc-go/blob/master/dialoptions.go)。客户端传输层只有在没设静态窗口时才创建 BDP 估计器[[18]](https://github.com/grpc/grpc-go/blob/master/internal/transport/http2_client.go)。所以「把窗口调到 1 MiB」可能让跨地域吞吐变差：BDP 估计被关掉，连接级窗口停在 64 KiB。
+陷阱在配置项上。grpc-go 的 `WithInitialWindowSize` 与 `WithInitialConnWindowSize` 会同时把 `StaticWindowSize` 设为 true，低于 64K 的值会被忽略。`WithStaticStreamWindowSize` 的注释写明，它会关闭连接级动态流控，连接级窗口回落到静态 64KB，除非再用 `WithStaticConnWindowSize` 单独放大；注释同时建议大多数用户不要配置静态窗口，除非运行在内存受限环境[[5]](https://github.com/grpc/grpc-go/blob/master/dialoptions.go)。客户端传输层只有在没设静态窗口时才创建 BDP 估计器[[18]](https://github.com/grpc/grpc-go/blob/master/internal/transport/http2_client.go)。所以「把窗口调到 1 MiB」可能让跨地域吞吐变差：BDP 估计被关掉，连接级窗口停在 64 KiB。
 
 连接级窗口是所有流共享的。`conn_window_share()`：连接级窗口 64 KiB、RTT 10 ms 时，整条连接上限 52.4 Mbit/s，10 条流同时传输时每条只有 5.24 Mbit/s。gRPC-Go 性能文章还记录过一个相关问题：早期实现里连接级窗口的更新依赖应用读取，一条读得慢或不读的流会拖慢甚至卡住同一连接上的其他流，后来把连接级流控与应用读取解耦[[17]](https://grpc.io/blog/grpc-go-perf-improvements/)。服务端也有同样的问题，第 5.4 节 Cloudflare 的上传案例就是接收方缓冲固定在 128 KiB 时发生的。
 
@@ -225,7 +222,7 @@ grpc.io 的 keepalive 指南列出了同样的默认值，并建议避免启用�
 
 ## 第 5 章 · 典型故障与公开事故：连接钉在先就绪的实例、apiserver 负载不回流、保活误判与上传窗口过小
 
-本章四个案例各对应一个机制：HTTP/1.1 keepalive 让连接钉在先就绪的 Pod 上，HTTP/2 长连接让滚动重启后的负载不再回流，保活参数相等导致误判断流，固定的 HTTP/2 接收缓冲限制上传吞吐。全系列已写过的相邻案例这里只带过：Miro 的 ALB 粘滞 Cookie 不断续期，长时间在线的用户一直钉在老实例上，部分实例承载的用户数是其他实例的 2–3 倍，完整分析见 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/) 第 5.3 节，那起事故的粘滞来自 Cookie，与本篇的连接粘滞机制不同；HTTP/2 Rapid Reset（CVE-2023-44487）是服务端被流重置洪泛的问题，见 [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)。
+本章四个案例各对应一个机制：HTTP/1.1 keepalive 让连接钉在先就绪的 Pod 上，HTTP/2 长连接让滚动重启后的负载不再回流，保活参数相等导致误判断流，固定的 HTTP/2 接收缓冲限制上传吞吐。全系列已写过的相邻案例这里只带过。Miro 的 ALB 粘滞 Cookie 不断续期，长时间在线的用户一直钉在老实例上，部分实例承载的用户数是其他实例的 2–3 倍，完整分析见 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/) 第 5.3 节，那起事故的粘滞来自 Cookie，与本篇的连接粘滞机制不同。HTTP/2 Rapid Reset（CVE-2023-44487）是服务端被流重置洪泛的问题，见 [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)。
 
 ### 5.1 【公开事故】Tinder 2019：HTTP keepalive 把连接钉在每轮发布最先就绪的 Pod 上
 
@@ -255,7 +252,7 @@ kube-apiserver 的 `--goaway-chance` 来自 2020 年 3 月 4 日合入、里程�
 
 Cloudflare 2020 年 8 月 24 日的文章记录了测速站点上线后收到的反馈：少数上行带宽很高的用户测出的上传速度偏低，HTTP/2 上传有时比 HTTP/1.1 慢很多[[28]](https://blog.cloudflare.com/delivering-http-2-upload-speed-improvements/)。在 200 Mbit/s 带宽、40 ms RTT 的模拟网络上传 10 MB 文件，生产配置下 HTTP/2 的上传速度接近 HTTP/1.1 的一半；在 5 Mbit/s、20 ms 的家用网络上两者几乎相同[[28]](https://blog.cloudflare.com/delivering-http-2-upload-speed-improvements/)。
 
-原因在接收方的流控。他们的 NGINX 里，HTTP/2 流的 `INITIAL_WINDOW_SIZE` 取 `http2_body_preread_size`，默认 64KB（即 RFC 默认值），请求体缓冲取 `client_body_buffer_size`，他们用 128KB；HTTP/1.1 的流控交给 TCP，而操作系统会按 BDP 自动调节 TCP 接收缓冲，HTTP/2 在应用层用固定大小的缓冲做流控，链路 BDP 大于缓冲时上传速度就被限制[[28]](https://blog.cloudflare.com/delivering-http-2-upload-speed-improvements/)。按 `bdp_examples()`，200 Mbit/s × 40 ms 的 BDP 是 1000000 字节，即 976.6 KiB，是 128 KiB 缓冲的 7.6 倍。
+原因在接收方的流控。他们的 NGINX 里，HTTP/2 流的 `INITIAL_WINDOW_SIZE` 取 `http2_body_preread_size`（默认 64KB，即 RFC 默认值），请求体缓冲取 `client_body_buffer_size`（他们设为 128KB）。HTTP/1.1 的流控交给 TCP，操作系统会按 BDP 自动调节 TCP 接收缓冲；HTTP/2 在应用层用固定大小缓冲做流控，链路 BDP 大于缓冲时上传速度就被限制[[28]](https://blog.cloudflare.com/delivering-http-2-upload-speed-improvements/)。按 `bdp_examples()`，200 Mbit/s × 40 ms 的 BDP 是 1000000 字节，即 976.6 KiB，是 128 KiB 缓冲的 7.6 倍。
 
 手工调大缓冲有效，但最优值随网络变化：40 ms 时 512KB 最好，10 ms 时 256KB 最好，过大又会损害性能。最终方案是仿照 TCP 做自动调节：每个 RTT 用 `tcp_info` 更新 BDP，当 BDP 大于接收窗口的四分之一时把缓冲翻倍；上线后在 7 ms RTT 的生产测试中上传速度提升接近 3 倍，补丁也提交给了 NGINX 上游[[28]](https://blog.cloudflare.com/delivering-http-2-upload-speed-improvements/)。
 
@@ -265,14 +262,14 @@ Cloudflare 2020 年 8 月 24 日的文章记录了测速站点上线后收到的
 
 线上出现「扩容无效」「跨地域变慢」「长连接周期性断开」「端口耗尽」之一时，按顺序核查：
 
-- [ ] **TIME_WAIT 与临时端口**：`ss -s` 看 `timewait`，`sysctl net.ipv4.ip_local_port_range` 算端口数；TIME_WAIT 超过端口数的 50%（示意阈值），或日志出现 `cannot assign requested address` → 调大客户端每主机空闲连接上限（Go 的 `MaxIdleConnsPerHost`）到接近并发数，不先改 `tcp_tw_reuse`。
+- [ ] **TIME_WAIT 与临时端口**：用 `ss -s` 看 `timewait`，用 `sysctl net.ipv4.ip_local_port_range` 算端口数。TIME_WAIT 超过端口数的 50%（示意阈值），或日志出现 `cannot assign requested address` 时，先调大客户端每主机空闲连接上限（如 Go 的 `MaxIdleConnsPerHost`）到接近并发数，不先改 `tcp_tw_reuse`。
 - [ ] **池容量与排队**：用 `python3 calc/09.py` 的 `little_pool()` 代入实测 req/s 与平均延迟；配置的每主机上限小于算出的并发 → 调大上限；OkHttp 异步调用的 `queuedCallsCount()` 持续大于 0 → 检查 `maxRequestsPerHost`。
 - [ ] **池上限与服务端文件描述符**：服务端 `ls /proc/<pid>/fd | wc -l` 对比 `ulimit -n`；客户端未设 `MaxConnsPerHost` 一类上限，且下游变慢时服务端连接数随延迟同比上涨 → 给客户端池设上限并配超时。
 - [ ] **各实例负载偏差**：按实例拉 RPS 或 CPU，计算最大值与中位数之比；比值大于 1.5（示意阈值）且偏高的是老实例 → 确认协议是 HTTP/2 或 gRPC、前面是 L4 负载均衡，再看下一项。
 - [ ] **连接寿命**：查服务端是否配置 `MaxConnectionAge`（grpc-go `keepalive.ServerParameters`）或等价参数；默认无限 → 设为分钟级（如 5 分钟，按 `l4_rebalance()` 估计恢复时间），同时给 `MaxConnectionAgeGrace` 设有限值。
 - [ ] **客户端负载均衡策略**：检查 gRPC 服务配置里的 `loadBalancingConfig`；仍是默认 `pick_first` 且目标是 Headless Service 多地址 → 改用 `round_robin`；目标是单个 VIP → 改用多地址解析或 L7 代理。
 - [ ] **连接数是否太少**：统计每个后端的入站连接数 `ss -tn state established '( sport = :<port> )' | wc -l`；平均每台不足 5 条 → 用 `binom_spread()` 估最忙一台的倍数，必要时让客户端开通道池。
-- [ ] **单流吞吐与 BDP**：`ss -ti dst <ip>` 看 `rtt`，用 `bdp_examples()` 的公式算 BDP；BDP 大于当前流窗口（默认 65,535 字节）且吞吐接近 $`\text{window}/\text{RTT}`$ → 检查是否设置了 `WithInitialWindowSize` 等静态窗口，去掉后让 BDP 估计生效。
+- [ ] **单流吞吐与 BDP**：用 `ss -ti dst <ip>` 看 `rtt`，再用 `bdp_examples()` 算 BDP。若 BDP 大于当前流窗口（默认 65,535 字节）且吞吐接近 $`\text{window}/\text{RTT}`$，检查是否设置了 `WithInitialWindowSize` 等静态窗口，去掉后让 BDP 估计生效。
 - [ ] **丢包与队头阻塞**：`nstat -az TcpRetransSegs TcpOutSegs` 算重传率；重传率高于 0.1%（示意阈值）且单连接承载大量并发流，尾延迟随之上升 → 把大流量调用拆到多个通道，或评估 HTTP/3。
 - [ ] **`too_many_pings`**：客户端日志搜 `ENHANCE_YOUR_CALM` 与 `too_many_pings`；出现即对比客户端 `Time` 与服务端 `MinTime`，客户端更勤 → 先放宽服务端 `MinTime`（降至客户端间隔的一半左右），再调客户端。
 - [ ] **无调用 ping 的许可**：客户端 `PermitWithoutStream` 为 true 而服务端为 false → 服务端同步开启，或客户端关闭；客户端没开 keepalive 仍收到 `too_many_pings` 时，按第 4.3 节排查 BDP 探测 ping。
