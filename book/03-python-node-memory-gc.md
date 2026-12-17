@@ -231,6 +231,17 @@ NumPy 是少数主动对接的扩展：文档说明 NumPy 把数据区的 CPU �
 
 图像处理库 sharp（Node 侧，底层是 libvips）把分配器问题写进了默认配置。安装文档说，多数基于 glibc 的 Linux 发行版上的默认分配器「unsuitable for long-running, multi-threaded processes that involve lots of small memory allocations」。因此检测到 glibc 时 sharp 会限制线程并发，并建议使用 jemalloc[[33]](https://sharp.pixelplumbing.com/install/)。API 文档给出具体值：并发默认等于 CPU 核数，在没有 jemalloc 的 glibc Linux 上默认是 1[[34]](https://sharp.pixelplumbing.com/api-utility/)。同一个镜像从 musl 基础镜像换到 glibc 基础镜像，吞吐与内存曲线都会变，这是原生扩展把分配器选择暴露给运维的例子。
 
+排查 Python 进程的内存膨胀与多 worker 写时复制，可先核对回收器状态、`py-spy` 采样与进程 PSS：
+
+```bash
+# Sample a live Python worker without stopping traffic via py-spy
+py-spy top --pid <pid> --nonblocking
+# Print exact CPython patch version, GC thresholds, and current generation counts
+python3 -c 'import gc, sys; print(sys.version); print(gc.get_threshold(), gc.get_count())'
+# Rank forked worker processes by PSS to spot copy-on-write page expansion
+grep -H '^Pss:' /proc/[0-9]*/smaps_rollup 2>/dev/null | sort -k2 -nr | head -n 10
+```
+
 ### 4.3 堆外增长的到达时间与在途峰值
 
 堆外泄漏的速度可以从请求量推出来。示意参数：limit 2048 MiB，起点 RSS 900 MiB，500 req/s 中 1% 的请求各留下 256 KiB 未释放的原生缓冲（例如异常路径上没有关闭的解压流）。`python3 calc/03.py` 的 `offheap_oom_eta()`：
@@ -252,6 +263,17 @@ $$
 ![先认清谁杀的进程，再找哪一块在涨](assets/03-python-node-memory-gc/fig-08.svg)
 
 在 OOMKilled 这一支里，按第 1 章的式子逐项比对：`heapUsed` 在涨是 JS 对象泄漏（3.3 节），`external` 在涨是 Buffer 或上报过的扩展（4.1 节）。只有 RSS 在涨、各运行时指标都平稳，是未上报的原生分配或分配器碎片（4.1、4.2 节与 RT-04）。多进程 Python 的 PSS 之和在涨，是 fork 后的写时复制（2.3 节）。
+
+Node.js 侧核对实际堆上限、在灰度实例开启采样堆剖析并对照进程 RSS，可直接运行：
+
+```bash
+# Inspect the effective V8 heap statistics derived inside the container
+node -e 'console.log(require("v8").getHeapStatistics())'
+# Run a canary instance with explicit Old Space cap and low-overhead heap profiling
+node --max-old-space-size=1536 --heap-prof --heap-prof-interval=524288 server.js
+# Compare live process RSS/PSS/Anonymous against V8 heap metrics
+grep -E '^(Rss|Pss|Anonymous):' /proc/<pid>/smaps_rollup
+```
 
 ## 第 5 章 · 典型故障与公开事故：路由数组增长、DataLoader 复制、zlib 碎片与 GC 回退
 

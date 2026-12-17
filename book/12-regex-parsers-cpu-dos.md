@@ -159,6 +159,17 @@ Davis 等人把开发者修复超线性正则的做法分成三类：Trim，保�
 - 指数级正则不能靠 Trim，30 个字符已经要 25.8 s。可以 Revise，用占有量词或原子组去掉嵌套回溯；更稳妥的是换线性引擎。
 - 改写之后要有测试。判断增长阶最直接的办法是计时：把可疑输入的「重复段」加长 5 个字符，耗时乘约 32 是指数级；长度翻倍，耗时乘约 4 是平方级，乘约 2 是线性。Davis 的统计里多数历史修复没有附带测试用例[[15]](https://davisjam.github.io/files/publications/DavisCoghlanServantLee-EcosystemREDOS-ESECFSE18.pdf)，修复是否有效无从回归。
 
+在独立子进程里配合 `timeout` 测量可疑正则的增长阶，并对照线性引擎 `re2` 的耗时：
+
+```bash
+# Measure suspect backtracking growth under a hard timeout across increasing lengths
+for n in 20 25 30; do
+  timeout 2s python3 -c "import re, time; s='a'*$n+'X'; t=time.perf_counter(); re.match(r'(a+)+$', s); print($n, round((time.perf_counter()-t)*1000, 2), 'ms')"
+done
+# Verify linear-time matching with google-re2 on a 10,000-character adversarial input
+timeout 2s python3 -c "import re2, time; s='a'*10000+'X'; t=time.perf_counter(); re2.match(r'(a+)+$', s); print(round((time.perf_counter()-t)*1000, 2), 'ms')"
+```
+
 ## 第 4 章 · 解析器、模板与查询：实体展开、深嵌套与扇出
 
 正则之外，还有三类组件的计算量由输入结构决定，而不由输入字节数决定：XML 解析器展开实体，递归下降解析器按嵌套深度用栈，模板引擎和 GraphQL 执行器按循环次数或扇出生成输出。它们和正则一样，资源限制必须设在组件内部。
@@ -215,6 +226,16 @@ GraphQL 查询每嵌套一层连接，节点数乘以该层的分页大小。设
 - 别名让同一个字段在一个查询里出现多次：50 个别名各请求一棵 k = 100、d = 2 的子树，合计 $`50 \times 10{,}100 = 505{,}000`$，也超过 500,000。GitHub 文档没有写别名是否计入节点上限，这一点本篇没有核实。
 
 节点数上限是在执行前就能算出来的静态检查，执行前拒绝，不消耗 CPU。GitHub 在此之外还有执行期限制：超过 10 s 的请求会被终止并返回超时消息；次级限流规定每 60 s 实际时间内 CPU 时间不超过 90 s，其中 GraphQL 不超过 60 s[[33]](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)。OWASP 的 GraphQL 防护指南建议对深度和数量都设上限，因为两者默认不受限，可能导致 DoS。它还指出 GraphQL 本身不支持查询超时，批处理可以把多个操作塞进一个 HTTP 请求以绕过按请求数计的限流，限流应放在业务逻辑层并结合查询成本[[16]](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)。
+
+在测试环境核验 Expat 版本、JSON 深嵌套边界，以及线上确认单线程 CPU 满载，可直接执行：
+
+```bash
+# Check local Expat parser version and probe JSON nesting depth limits in staging
+python3 -c 'import pyexpat; print(pyexpat.EXPAT_VERSION)'
+timeout 2s python3 -c 'import json; d=1001; json.loads("["*d + "]"*d)'
+# Identify a single thread pinned near 100% CPU during regex or parser stalls
+pidstat -t -p <pid> 1 5
+```
 
 ## 第 5 章 · 典型故障与公开事故：首页正则拖垮整站、WAF 规则全球推送、单线程网站被一个请求卡住与 Go 解析器栈耗尽
 

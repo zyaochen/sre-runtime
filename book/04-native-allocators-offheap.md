@@ -168,6 +168,17 @@ TCMalloc 的碎片来自另一个地方。调优文档举例：申请 512 字节
 
 三种分配器的默认取舍可以这样对照：glibc 靠堆顶收缩和 `malloc_trim`，多线程扩展靠 arena，上限 8 × 核数；jemalloc 默认 arena 数为 4 × CPU 数，空闲页按 10 s 的 `dirty_decay_ms` 衰减；TCMalloc 用 per-CPU 缓存，后台线程按速率释放页堆。图中的数字都是默认配置，不是推荐值。哪种更省，取决于负载的分配模式；Ruby 社区的公开文章里，Perham 转引的一个例子是 40GB 的 Sidekiq 进程换 jemalloc 后降到 9GB[[24]](https://www.mikeperham.com/2018/04/25/taming-rails-memory-bloat/)，这是单个用户的报告，不能当作一般结论。
 
+核对进程当前加载的分配器，以及在灰度实例上带统计开关预加载 jemalloc，可执行：
+
+```bash
+# Check which allocator shared library and malloc env vars a live process uses
+grep -E 'jemalloc|tcmalloc' /proc/<pid>/maps | head -n 3
+tr '\0' '\n' < /proc/<pid>/environ | grep -E '^(LD_PRELOAD|MALLOC_)'
+# Launch a canary with jemalloc decay tuning and exit stats enabled
+LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 \
+  MALLOC_CONF="dirty_decay_ms:5000,muzzy_decay_ms:0,background_thread:true,stats_print:true" ./app
+```
+
 ## 第 4 章 · RSS 的口径陷阱：MADV_FREE、tmpfs 与页缓存
 
 前三章讨论的是分配器持有多少内存。本章讨论另一类偏差：分配器已经归还的页，内核可能还记在 RSS 里；进程 RSS 里根本没有的页，cgroup 可能照样计入。前者让人误以为泄漏，后者让人找不到 OOM 的原因。
@@ -206,6 +217,17 @@ Kubernetes 的资源管理文档写明，kubelet 把 tmpfs 类型的 `emptyDir` 
 | tmpfs | `memory.stat` 的 `shmem`；`df` 看挂载点 | tmpfs、shm 段、共享匿名映射 | 进程私有匿名页 |
 
 排障顺序与这张表从下往上对应：先看 `memory.peak` 是否贴近 limit，再看 `memory.stat` 里 `anon` 与 `shmem` 各占多少；`anon` 是大头时，比较进程 `Rss` 与语言堆，差值减去已知的非堆，剩下的就是原生在用加分配器持有，最后用分配器的统计或 `malloc_trim` 实验把两者分开。
+
+现场把进程 `smaps_rollup`、`pmap` 汇总与 cgroup v2 分项拉齐时，可用下面这组命令：
+
+```bash
+# Compare process RSS/LazyFree/Shmem against cgroup v2 peak and memory.stat
+grep -E '^(Rss|Pss|Anonymous|LazyFree|Shmem):' /proc/<pid>/smaps_rollup
+cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.current
+grep -E '^(anon|file|shmem|file_dirty|pglazyfree|pglazyfreed) ' /sys/fs/cgroup/memory.stat
+# Inspect extended mapping summary totals via pmap
+pmap -X <pid> | tail -n 5
+```
 
 ## 第 5 章 · 典型故障与公开事故：RocksDB 碎片、Flink TaskManager 与 Ruby 进程膨胀
 

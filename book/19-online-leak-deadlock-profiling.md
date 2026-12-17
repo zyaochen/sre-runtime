@@ -87,6 +87,16 @@ JDK 26 源码注释把转储分成两段：第一段由 `VM_HeapDumper` 在安�
 
 写到磁盘卷时，文件经过页缓存。cgroup v2 把一块内存记在实例化它的 cgroup 上，直到这块内存被释放[[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，页缓存也不例外。页缓存可以回收，不会像 tmpfs 那样直接把容器推过 limit，但会抬高 `memory.current`，大文件写入期间可能触发回收（推断，依据是 cgroup v2 把页缓存也算进口径）。稳妥的做法是给转储准备一个独立的、容量大于堆的磁盘卷。
 
+执行全量堆转储前，先做卷类型与可用空间预检，确认不是 `tmpfs` 且余量大于堆大小后再落盘：
+
+```bash
+# Pre-flight check: confirm target mount is real disk (not tmpfs) with enough free space
+df -hT /var/dumps
+jcmd <pid> GC.heap_info
+# After draining traffic from the Pod, capture a live-object heap dump
+jcmd <pid> GC.heap_dump /var/dumps/heap-<pid>.hprof
+```
+
 ### 1.5 V8 堆快照：比 HotSpot 慢一个量级，内存更贵
 
 Node.js 的 `v8.writeHeapSnapshot()` 文档写得很直接：生成快照需要约两倍于当时堆大小的内存，有被 OOM Killer 终止的风险；生成过程是同步的，阻塞事件循环的时间取决于堆大小[[2]](https://nodejs.org/api/v8.html)。命令行参数 `--heapsnapshot-near-heap-limit` 在堆接近上限时自动写快照，文档提醒快照同时消耗 V8 堆内和堆外的原生内存，堆越大消耗越多[[14]](https://nodejs.org/api/cli.html)；`--heapsnapshot-signal` 让进程收到指定信号时写快照，默认关闭[[14]](https://nodejs.org/api/cli.html)。
@@ -148,6 +158,17 @@ py-spy 用 Rust 写成，不在被剖析的 Python 进程里运行，README 据�
 memray 可以挂到运行中的进程上，但只能看到挂上之后的分配，之前分配的内存看不到；挂接通过 gdb 或 lldb 完成，同样需要 `CAP_SYS_PTRACE`，文档专门警告允许任意进程被跟踪是不安全的[[22]](https://bloomberg.github.io/memray/attach.html)。所以 memray 适合在已经摘流、确认还在泄漏的实例上挂一段时间，不适合指望它解释过去的增长。
 
 Node.js 的 `--heap-prof` 在启动时打开 V8 的采样堆剖析器，退出前把剖面写到磁盘；`--heap-prof-interval` 指定平均采样间隔，默认 512 × 1024 字节[[14]](https://nodejs.org/api/cli.html)。它是启动参数，适合放在灰度副本上常开，与 1.5 节的全量快照相比不会阻塞事件循环几秒。
+
+对 JVM 热点与原生代码做低开销采样时，可用 `async-profiler` 或 Linux `perf` 生成火焰图与栈排行：
+
+```bash
+# Sample JVM CPU and allocation hotspots for 30 s with async-profiler
+asprof -e cpu -d 30 -f /tmp/cpu-flame.html <pid>
+asprof -e alloc -d 30 -f /tmp/alloc-flame.html <pid>
+# Sample native call stacks at 99 Hz via Linux perf and print top frames
+perf record -F 99 -g -p <pid> -- sleep 30
+perf report --stdio --no-children | head -n 40
+```
 
 ### 2.4 占空比、开销与漏检的算术
 

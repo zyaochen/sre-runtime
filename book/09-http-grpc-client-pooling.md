@@ -220,6 +220,28 @@ grpc.io 的 keepalive 指南列出了同样的默认值，并建议避免启用�
 
 半开连接（对端已失联、本端还以为连着）的发现时间与 `TCP_USER_TIMEOUT`、DNS 变更后的连接刷新放在 RT-10。
 
+验证 HTTP/2 协议协商、握手耗时拆分以及 gRPC 端点健康状态时，可直接运行：
+
+```bash
+# Verify HTTP/2 negotiation and break down DNS, TCP, TLS, and TTFB timings
+curl --http2 -sS -o /dev/null \
+  -w 'http=%{http_version} dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s ttfb=%{time_starttransfer}s\n' \
+  'https://<upstream-host>/<health-path>'
+# List exposed gRPC services and probe standard health check over TLS
+grpcurl <upstream-host>:443 list
+grpcurl -d '{"service":""}' <upstream-host>:443 grpc.health.v1.Health/Check
+```
+
+核查客户端 `TIME_WAIT` 端口压力与多路复用连接是否钉在少数老后端上，可执行：
+
+```bash
+# Check overall socket state counts and local ephemeral port range
+ss -s
+sysctl net.ipv4.ip_local_port_range
+# Count established connections per remote backend IP:port to detect L4 pinning
+ss -tanp | awk '$1=="ESTAB" && $5 ~ /:<port>$/ {print $5}' | sort | uniq -c | sort -nr | head -n 15
+```
+
 ## 第 5 章 · 典型故障与公开事故：连接钉在先就绪的实例、apiserver 负载不回流、保活误判与上传窗口过小
 
 本章四个案例各对应一个机制：HTTP/1.1 keepalive 让连接钉在先就绪的 Pod 上，HTTP/2 长连接让滚动重启后的负载不再回流，保活参数相等导致误判断流，固定的 HTTP/2 接收缓冲限制上传吞吐。全系列已写过的相邻案例这里只带过。Miro 的 ALB 粘滞 Cookie 不断续期，长时间在线的用户一直钉在老实例上，部分实例承载的用户数是其他实例的 2–3 倍，完整分析见 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/) 第 5.3 节，那起事故的粘滞来自 Cookie，与本篇的连接粘滞机制不同。HTTP/2 Rapid Reset（CVE-2023-44487）是服务端被流重置洪泛的问题，见 [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)。

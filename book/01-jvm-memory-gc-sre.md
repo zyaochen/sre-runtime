@@ -264,11 +264,32 @@ cat /sys/fs/cgroup/memory.current
 
 日志放在哪里会影响停顿。G1 调优指南提醒，如果日志所在磁盘的 I/O 带宽被后台任务间歇性占满，写日志可能卡住一段时间，可以把日志放到单独的磁盘或基于内存的文件系统上[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)。第 5 章的 LinkedIn 案例就是这个机制。同一份指南还指出，Linux 的透明大页（THP）把小页合并成大页时容易让随机的进程卡住，不只发生在 GC 停顿期间[[17]](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)。JVM 默认通过 mmap 一个 `/tmp` 下的 hsperfdata 文件导出统计，Evan Jones 发现修改这个映射文件可能要等磁盘 I/O 完成，耗时数百毫秒，建议加 `-XX:+PerfDisableSharedMem`，代价是 `jstat` 等读取该文件的工具不能用[[26]](https://www.evanjones.ca/jvm-mmap-pause.html)。
 
+上线前与排障时，可以先用下面这组命令核对容器限额识别、最终生效参数与日志中的停顿线索：
+
+```bash
+# Verify cgroup detection and effective heap/off-heap limits inside the container
+java -XshowSettings:system -version
+java -XX:+PrintFlagsFinal -version 2>&1 \
+  | grep -E 'MaxHeapSize|MaxDirectMemorySize|MaxMetaspaceSize|UseG1GC|UseZGC'
+# Inspect recent Full GC, evacuation failure, allocation stall, and TTSP lines
+grep -E 'Pause Full|Evacuation Failure|Allocation Stall|Reaching safepoint' gc.log | tail -n 20
+```
+
 ### 4.4 CPU 侧的对齐
 
 GC 线程数由 JVM 看到的 CPU 数决定。开启容器支持时，JVM 从容器配置推算可用的处理器数[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)；`-XX:ActiveProcessorCount` 可以覆盖这个数，用于 GC 和 ForkJoinPool 等线程池的规模计算，即使关闭容器支持也生效[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。推算出的 CPU 数偏少，并发 GC 线程偏少，第 2.4 节的临界堆随之上移；偏多时，并发阶段的 GC 线程会和业务线程一起把 CPU 配额用尽，触发 CFS 节流，被节流的线程到不了安全点，TTSP 被拉长。CFS 节流的机制见 SYS-11。
 
 `-XX:+AlwaysPreTouch` 让 JVM 在启动时触碰堆的每一页，默认关闭，关闭时页在应用使用时才提交[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。打开后启动变慢，RSS 从一开始就等于堆的大小，但运行中不再因为首次触碰堆页而缺页，缺页是 3.1 节列出的 TTSP 来源之一。容器里打开它还有一个好处：堆设得过大时，进程在启动阶段就会被 OOMKilled，而不是等到流量高峰。
+
+运行中对照 GC 占比、有效启动参数与容器 CPU 节流计数，可直接执行：
+
+```bash
+# Sample live GC occupancy and cumulative pause time every 2 seconds
+jstat -gcutil <pid> 2000 10
+# Check live JVM flags and cgroup v2 CPU quota/throttling counters together
+jcmd <pid> VM.flags
+cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat
+```
 
 ## 第 5 章 · 典型故障与公开事故：GC 日志写阻塞、hsperfdata 写回与旧 JDK 误判 cgroup v2
 

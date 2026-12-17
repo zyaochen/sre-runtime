@@ -176,6 +176,17 @@ crontab 表达式最自然的写法是 `0 0 * * *`。Jenkins 的 Pipeline 文档
 
 调度器自身停机恢复后的补跑，是另一种惊群。Kubernetes CronJob 控制器每 10 s 检查一次，统计从上次调度到现在错过了几次。错过超过 100 次时记一条 `TooManyMissedTimes` 告警事件，只为最近一次创建 Job，更早的不再补跑；不设 `startingDeadlineSeconds` 时，错过的 Job 没有截止时间[[20]](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)。几千个 CronJob 在控制面恢复时同时各补跑一次，又会形成整点惊群。不需要补跑的任务应设 `startingDeadlineSeconds` 跳过过期调度；需要补跑的也在任务入口做散列。`concurrencyPolicy` 默认是 `Allow`，上一次未跑完时新任务照样启动[[20]](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)；长任务在惊群中变慢后会与下一次重叠，改成 `Forbid` 即可跳过重叠调度。
 
+巡检集群内定时任务的整点扎堆情况以及队列租约属性，可直接执行：
+
+```bash
+# Audit CronJob schedules and concurrency policies across all namespaces
+kubectl get cronjobs -A \
+  -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,SCHED:.spec.schedule,POLICY:.spec.concurrencyPolicy'
+# Inspect SQS VisibilityTimeout, RedrivePolicy, and in-flight lease count
+aws sqs get-queue-attributes --queue-url <queue-url> \
+  --attribute-names VisibilityTimeout RedrivePolicy ApproximateNumberOfMessagesNotVisible
+```
+
 ## 第 4 章 · 幂等处理：客户端生成键、唯一约束抢占、处理中租约与对账
 
 前三章的手段只能降低重复的概率。租约会过期，定时器会多触发一次，客户端超时后会重试，所以最后一道防线放在副作用发生的地方：同一个幂等键的副作用只发生一次。
@@ -251,6 +262,16 @@ $$
 保留期的下限由最长的重投窗口决定。Featonby 描述 EC2 的做法是保留到资源生命周期结束再加一段时间，之后可认为迟到请求要么已到达，要么已失效[[24]](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)。Stripe 在键至少存在 24 h 后自动删除[[23]](https://docs.stripe.com/api/idempotent_requests)。Sidekiq 默认重试 25 次，历时约 20 天，重试间隔公式为 `(retry_count ** 4) + 15 + (rand(10) * (retry_count + 1))` 秒[[11]](https://github.com/sidekiq/sidekiq/wiki/Error-Handling)。`sidekiq_retry_horizon()` 取 `rand(10)` 的期望 4.5，对第 0 到 24 次求和得 20.4 d（20 d 10 h 14 min）。幂等记录只留 7 天时，第 8 天后的重试查不到记录，会被当作新任务再跑一遍。对齐方式有两种：把保留期拉到 21 天（数据量为 7 天的 3 倍），或者调小 Sidekiq 重试次数，使最后一次重试落在 7 天内。
 
 清理方式影响写入压力。用 `DELETE ... WHERE created_at < now() - interval '7 days'` 清理，稳态下每秒要删 5,000 行，和插入一样多，还会留下大量死元组。按天分区、整个分区 `DROP`，每天删除一个约 86.4 GB 数据的分区，几乎没有额外写入。
+
+核查 Redis 幂等键 TTL 与内存余量，以及 PostgreSQL 幂等表体积与死元组状态，可用：
+
+```bash
+# Check Redis memory headroom and sample TTL on an idempotency key
+redis-cli -h <redis-host> INFO memory | grep -E 'used_memory_human|maxmemory_human|maxmemory_policy'
+redis-cli -h <redis-host> TTL 'idem:<business-key>'
+# Inspect PostgreSQL idempotency table size and live/dead tuple counts
+psql "$DATABASE_URL" -c "SELECT pg_size_pretty(pg_total_relation_size('idempotency_keys')), n_live_tup, n_dead_tup FROM pg_stat_user_tables WHERE relname = 'idempotency_keys';"
+```
 
 ## 第 5 章 · 典型故障与公开事故：确认失败后的重试、队列内存打满与整点排队
 

@@ -237,6 +237,25 @@ Kafka 生产者本身就是这样一级缓冲：`send()` 返回时记录只是�
 
 几个值得常设的指标：每条队列的深度与容量之比、丢弃计数、生产方阻塞时长、池里对象的尺寸分布。深度与容量之比长期高于 80% 说明消费方已经跟不上，这时有界队列丢数据或阻塞只是时间问题。线上取证的成本与做法见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)。
 
+排查慢消费者与传输层背压堆积时，先看内核套接字的 Recv-Q 与 Send-Q：
+
+```bash
+# Inspect TCP Recv-Q/Send-Q buildup and pacing info on service sockets
+ss -nti '( sport = :<port> or dport = :<port> )' | head -n 30
+# Rank established connections with non-zero Send-Q bytes to spot slow peers
+ss -ntH '( sport = :<port> )' | awk '$1=="ESTAB" && $3>0 {print $3, $5}' | sort -nr | head -n 10
+```
+
+再对照进程内的队列水位、丢弃计数、对象池驻留与阻塞发送栈：
+
+```bash
+# Scrape local queue depth, capacity, drop counters, and pool metrics
+curl -sS -m 5 'http://127.0.0.1:9090/metrics' | grep -E '(queue_depth|queue_capacity|dropped_total|pool_inuse)'
+# Check Go inuse heap for oversized sync.Pool buffers and blocked channel senders
+go tool pprof -top -sample_index=inuse_space 'http://127.0.0.1:6060/debug/pprof/heap'
+curl -sS -m 15 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=1' | grep -E 'chan send|semacquire' -B 1 -A 4 | head -n 25
+```
+
 ## 第 5 章 · 典型故障与公开事故：会话邮箱膨胀、HTTP/2 控制帧队列与池化分配器默认值
 
 本章第一个案例是运营方的复盘，第二个是协议实现被攻击时的内部队列，第三个是分配器默认值的调整，第四个是示意。全系列已经完整写过一起相关事故，这里只带过。Discord 2026 年 3 月 25 日的语音故障中，连接池监管进程的无界邮箱堵住了向 `etcd` 续约的请求，15 台语音同步器全部掉出哈希环，事后改为分片监管并补上邮箱监控[[27]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。完整经过见 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/) 第 5.3 节。

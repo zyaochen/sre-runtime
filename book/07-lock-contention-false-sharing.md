@@ -253,6 +253,27 @@ Martin Thompson 对伪共享的定义是：多个核上的线程修改恰好位�
 - JVM：async-profiler 的 `-e lock` 模式记录进入锁或监视器所花的纳秒数，`--nativelock` 拦截 `pthread_mutex_lock`、`pthread_rwlock_rdlock`、`pthread_rwlock_wrlock`，统计原生锁的等待时间[[30]](https://github.com/async-profiler/async-profiler/blob/master/docs/ProfilingModes.md)。
 - 缓存行：`perf c2c` 做共享数据的 C2C/HITM 分析，用来追踪缓存行争用[[31]](https://man7.org/linux/man-pages/man1/perf-c2c.1.html)；它的输出解读见 SYS-01。JIT 代码和容器里的剖析开销见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
 
+排查锁等待时，先取运行时的互斥/阻塞剖面或内核锁争用统计：
+
+```bash
+# Rank Go mutex contention and sync blocking stacks via pprof
+go tool pprof -top 'http://127.0.0.1:6060/debug/pprof/mutex'
+go tool pprof -top 'http://127.0.0.1:6060/debug/pprof/block'
+# Record and summarize kernel lock contention for 10 seconds with perf lock
+perf lock record -p <pid> -- sleep 10
+perf lock report
+```
+
+若线程一直在 CPU 上而吞吐退化，再测 CPI 并抓跨核缓存行 HITM：
+
+```bash
+# Check CPI and cache misses to separate on-CPU coherence stalls from off-CPU waits
+perf stat -e cycles,instructions,cache-misses -p <pid> -- sleep 15
+# Capture cache-to-cache HITM transfers to pinpoint false sharing
+perf c2c record -F 60000 -p <pid> -- sleep 10
+perf c2c report --stdio -i perf.data | head -n 40
+```
+
 ## 第 5 章 · 典型故障与公开事故：JVM 超类缓存的伪共享与真共享、OpenSSL 3.0 的锁滥用与持锁写日志的护航
 
 三个案例分别对应第 4、2、3 章的机制：一次是 JVM 内部的缓存行争用，一次是第三方库内部的读写锁和原子操作，一次是应用代码在锁里做 I/O。GIL 上的护航效应已在 RT-06 第 5.3 节以 CPython bpo-7946 为例讲过，本章不重复。

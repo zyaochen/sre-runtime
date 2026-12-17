@@ -187,6 +187,16 @@ PEP 703 提出给 CPython 增加 `--disable-gil` 构建配置[[23]](https://peps
 
 还有一条边界：free-threading 去掉的是多线程之间的串行化，单线程 asyncio 事件循环里的同步阻塞不受影响，第 1 章的预算式照样适用。
 
+现场排查 GIL 护航、Node.js 事件循环卡顿与 libuv 线程池规模，可直接运行：
+
+```bash
+# Capture three Python thread dumps to spot GIL contention across threads
+for i in 1 2 3; do py-spy dump --pid <pid> --nonblocking; sleep 1; done
+# Profile a Node.js event loop and verify its effective libuv threadpool size
+UV_THREADPOOL_SIZE=16 node --cpu-prof --cpu-prof-dir=/tmp/prof server.js
+tr '\0' '\n' < /proc/<pid>/environ | grep '^UV_THREADPOOL_SIZE='
+```
+
 ## 第 4 章 · 协程泄漏：不卡延迟，先吃内存
 
 前三章的问题都是执行者被占住，症状是延迟。协程泄漏相反：泄漏的协程永久阻塞，不占执行者，延迟往往正常；它们占的是栈和栈上引用的堆对象，症状是 goroutine 数和 RSS 随请求量单调增长。
@@ -257,6 +267,16 @@ $$
 生产环境里，Go 1.26 以实验形式加入 `goroutineleak` profile（构建时设 `GOEXPERIMENT=goroutineleakprofile`），Go 1.27 正式可用，`net/http/pprof` 的端点是 `/debug/pprof/goroutineleak`[[35]](https://go.dev/doc/go1.26)[[31]](https://go.dev/doc/go1.27)。它的判定基于 GC 可达性：goroutine 阻塞在某个并发原语上，而这个原语从任何可运行的 goroutine 都不可达，就判为泄漏；反过来，阻塞在全局变量或可运行 goroutine 的局部变量可达的原语上时，它可能识别不出来[[35]](https://go.dev/doc/go1.26)。
 
 没有这个 profile 时，退回到计数和分组：`runtime/metrics` 的 `/sched/goroutines:goroutines` 给出总数，`/debug/pprof/goroutine?debug=1` 按调用栈分组计数。完整指标清单见 [RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md) 第 4.3 节。Uber 的 LeakProf 用的就是后一种思路：同一源码位置阻塞的 goroutine 超过 1 万个才报告，这个阈值是从大值逐步调小、在真阳性比例保持较高时确定的[[9]](https://arxiv.org/abs/2312.12002)。
+
+线上定位 Go 协程泄漏时，可依次抓取分组调用栈、pprof 排行与 `goroutineleak` 剖面：
+
+```bash
+# Fetch grouped goroutine stacks to find the top leaking call sites
+curl -sS -m 15 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=1' | head -n 40
+go tool pprof -top 'http://127.0.0.1:6060/debug/pprof/goroutine'
+# On Go 1.27+ (or 1.26 with GOEXPERIMENT=goroutineleakprofile), inspect unreachable blocked goroutines
+curl -sS -m 15 'http://127.0.0.1:6060/debug/pprof/goroutineleak?debug=1' | head -n 40
+```
 
 ## 第 5 章 · 典型故障与公开事故：磁盘 open() 卡住 NGINX 事件循环、生产服务的 goroutine 泄漏与新 GIL 的护航效应
 

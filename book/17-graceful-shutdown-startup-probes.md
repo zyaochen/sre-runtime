@@ -106,6 +106,18 @@ gRPC-Go 把这两种行为分成两个方法：`GracefulStop` 停止接受新连
 
 以上步骤都有一个前提：应用进程必须收得到 `SIGTERM`。kubelet 让容器运行时将 `TERM` 发给容器内 1 号进程[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。Dockerfile 文档明确指出，shell 形式的 `ENTRYPOINT` 会通过 `/bin/sh -c` 启动子命令，`sh` 不转发信号，应用不是 1 号进程，因此收不到 Unix 信号[[22]](https://docs.docker.com/reference/dockerfile/)。启动脚本未用 `exec` 替换自身也会导致相同结果。此时应用写的优雅停机根本不会执行，进程会在 grace 耗尽时被强杀，第 5.1 节 GitLab 复盘即是典型。检查方法是进容器执行 `ps -o pid,cmd`：若 1 号进程是 `sh -c ...` 或启动脚本，立即改为 exec 形式。
 
+发布前核查容器 1 号进程、优雅停机配置，并在停机演练中观察 `EndpointSlice` 收敛：
+
+```bash
+# Confirm PID 1 is the application binary rather than a shell wrapper
+kubectl exec <pod> -c <container> -- cat /proc/1/cmdline | tr '\0' ' '; echo
+# Inspect terminationGracePeriodSeconds and preStop lifecycle hook on the Deployment
+kubectl get deploy <deploy> \
+  -o jsonpath='{.spec.template.spec.terminationGracePeriodSeconds}{"\n"}{.spec.template.spec.containers[*].lifecycle.preStop}{"\n"}'
+# Watch EndpointSlice serving/terminating states converge during a pod deletion
+kubectl get endpointslices -l kubernetes.io/service-name=<svc> -w
+```
+
 ## 第 3 章 · 启动与预热：就绪不等于跑得动
 
 新 Pod 的 readiness 探针通过只说明它能处理请求，不说明它能以稳态速度处理。运行时的 JIT、连接池、本地缓存都要靠真实流量热起来，这段时间的容量低于稳态，负载均衡却按稳态份额给它分流。
@@ -204,6 +216,17 @@ liveness 在两份官方文档里都有明确的警告。Kubernetes 文档写明
 liveness 也不能只检查「进程还活着」。Cloudflare 在 2023 年 1 月的工程博文里写到，传统 liveness 只查与 Broker 的连接，但他们的 Kafka 消费者会报告健康却实际闲置：重平衡时未确认分区已被收回的消费者，会一直等待已不属于自己的分区。他们改成检查已提交位点是否前进，不前进即判 liveness 失败。上线后却出现新问题：分区重分配后实例内存中的分区表过期，导致误判自己不健康、触发重启，重启又引发新一轮重平衡并波及其他副本[[29]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)。该案例在 RT-13 已完整展开，这里提炼探针设计要点：liveness 应检查进程自身进展（死锁、事件循环卡死、工作线程全阻塞），且在重平衡、重连或配置热加载等状态切换期不能误判。
 
 另一类误判来自停顿。超时 1 s 的探针碰上超过 1 s 的 GC 停顿就会失败一次；按默认值连续失败 3 次才重启，单次停顿一般不触发，但持续 GC 抖动或 CPU 限流会触发（推断，依据默认阈值）。GC 停顿见 RT-01，kubelet 退出码与资源归因见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。进程级看门狗与防群体共振重启见 [RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)。
+
+排查探针误杀与排空期间的就绪翻转，可同时核对探针规格并直接探测 Pod 端点：
+
+```bash
+# Dump startup, readiness, and liveness probe definitions on a running Pod
+kubectl get pod <pod> \
+  -o jsonpath='{.spec.containers[0].startupProbe}{"\n"}{.spec.containers[0].readinessProbe}{"\n"}{.spec.containers[0].livenessProbe}{"\n"}'
+# Verify /ready and /live status codes and latency directly against the Pod IP during preStop
+curl -sS -m 2 -o /dev/null -w 'ready=%{http_code} time=%{time_total}s\n' "http://<pod-ip>:<port>/ready"
+curl -sS -m 2 -o /dev/null -w 'live=%{http_code} time=%{time_total}s\n' "http://<pod-ip>:<port>/live"
+```
 
 ## 第 5 章 · 典型故障与公开事故：PID 1 收不到 SIGTERM、探针重启循环与冷启动过载
 

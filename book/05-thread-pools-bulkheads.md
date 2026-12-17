@@ -216,6 +216,27 @@ JDK 24 之后的变化与剩余场景：
 
 传统的 `jstack` 线程转储不包含虚拟线程的调用栈，Netflix 的排查一开始就因此看到了「完全空闲的 JVM」[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。要看虚拟线程，用 `jcmd <pid> Thread.dump_to_file -format=text <file>` 或 `-format=json`，它列出平台线程和虚拟线程，但不包含对象地址、锁、JNI 统计等传统转储里的信息[[27]](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)。Netflix 的文章也指出，JDK 21 的 jcmd 转储里没有加锁、park 与等待的信息，他们最后是从堆转储里读出锁的状态[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。这意味着「谁持有锁」这个问题在 JDK 21 上可能要靠堆转储回答，堆转储本身的停顿与内存代价见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)。
 
+现场取证时，可先用 `jstack` 与 `jcmd` 同时抓取平台线程、虚拟线程与钉住事件：
+
+```bash
+# Dump platform threads with lock owners and export virtual threads as JSON
+jstack -l <pid> > /tmp/threads.txt
+jcmd <pid> Thread.dump_to_file -format=json /tmp/vthreads.json
+# Record 60 s of JFR and inspect virtual thread pinning events
+jcmd <pid> JFR.start name=pin settings=default duration=60s filename=/tmp/pin.jfr
+jfr print --events jdk.VirtualThreadPinned /tmp/pin.jfr
+```
+
+再对照操作系统侧的线程状态分布与上下文切换速率，确认池是否过载或频繁抢核：
+
+```bash
+# Inspect per-thread state, CPU, and names for the target process
+ps -eLo pid,tid,stat,pcpu,comm | awk -v p=<pid> '$1==p' | head -n 30
+# Count threads by OS state and sample voluntary/involuntary context switches
+ps -L -p <pid> -o stat= | sort | uniq -c
+pidstat -w -p <pid> 1 10
+```
+
 ## 第 5 章 · 典型故障与公开事故：载体线程被钉死、嵌套任务耗尽共享池与慢依赖拖垮共享池
 
 全系列此前没有写过以线程池为主角的公开事故。本章第一个案例是运营方一手复盘，第二个是开源项目的缺陷调查，第三个是 Hystrix 公开的舱壁工程实践，第四个是示意场景。四个案例的共同症状都是「接口超时但 CPU 不高」，排查时先取线程转储，看等待点集中在哪里，再决定是改投独立池、拆舱壁、换有界队列，还是改用 jcmd 与 JFR 看虚拟线程；第 6 章的检查项按这个顺序排列。

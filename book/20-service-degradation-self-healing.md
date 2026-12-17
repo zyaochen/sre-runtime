@@ -124,6 +124,16 @@ SRE 书把两类检查分开：进程健康检查回答「这个二进制还能�
 
 落到进程内：「降级到本地静态兜底」的那份数据，最好由后台任务定期刷新并在正常路径上也被读取（例如作为远程配置不可用时的默认值，平时每次启动都加载并校验），这样它坏掉的时候在平时就能发现。AWS 的静态稳定性文章给出同一个方向：在静态稳定的设计里，依赖受损时整个系统仍能继续工作[[17]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。全站级的功能开关与熔断开关架构（开关评估一致性、开关系统自身故障）在 CTL-16，本篇只讨论单个进程在本地能做的降级。
 
+值班期间核查看门狗、熔断器状态以及 OOM 转储与退出参数是否就位，可执行：
+
+```bash
+# Inspect local circuit-breaker state, degradation flags, and watchdog stall counters
+curl -sS -m 5 'http://127.0.0.1:9090/metrics' | grep -E '(circuit_breaker_state|degrade_mode|watchdog_stall)'
+# Verify JVM OOM dump-and-exit flags and confirm the dump directory is not tmpfs
+jcmd <pid> VM.flags | tr ' ' '\n' | grep -E 'HeapDump|ExitOnOutOfMemoryError'
+df -hT /var/dumps
+```
+
 ## 第 3 章 · 转储后重启：先留现场，再让平台重启，现场交给容器外的进程带走
 
 自动重启的代价是现场消失：进程退出后，堆里的泄漏对象、卡死线程的栈都随之丢失，下一次故障还会重来。转储后重启要解决三个问题：转储有没有写出来，写完之前进程有没有被杀，写出来的文件在 Pod 删除之前有没有被带走。
@@ -239,6 +249,16 @@ $$
 这给自动重启划了一条线：计划寿命、看门狗退出间隔都要远大于 10 分钟；一个刚启动不到 10 分钟就被看门狗判死的进程，再次退出只会进入更长的等待，此时看门狗应退回第一段的摘流，而不是继续退出。这条线也有版本差异：`ReduceDefaultCrashLoopBackOffDecay` 自 v1.33 为 alpha 且默认关闭，开启后退避从 1 s 起、封顶 60 s。`KubeletCrashLoopBackOffMax` 自 v1.35 为 beta 并默认开启，允许用 kubelet 配置 `crashLoopBackOff.maxContainerRestartPeriod` 改写 300 s 上限[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。不同节点的封顶值可能不同，算例里的 300 s 要换成集群的实际配置。
 
 对照 Heroku：dyno 第一次崩溃立即重启，之后的冷却期依次最多 20、40、60、180、320 分钟，此后每 320 分钟尝试一次[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。320 分钟是 kubelet 300 s 封顶的 64 倍。两者的取舍不同：kubelet 的短封顶让偶发崩溃很快恢复，代价是持续崩溃的进程每 5 分钟冷启动一次，每次都会给依赖方带来一轮连接与缓存预热的冲击。
+
+核查 Pod 探针失败与重启退避事件，并在触发主动轮换前确认 PDB 允许的中断预算，可执行：
+
+```bash
+# Inspect Pod termination state, probe failures, and CrashLoopBackOff events
+kubectl describe pod <pod> | grep -A 15 -E 'Last State:|Events:'
+# Check PodDisruptionBudget allowed disruptions before voluntary pod eviction
+kubectl get pdb \
+  -o custom-columns='NAME:.metadata.name,MIN:.spec.minAvailable,MAX_UNAVAIL:.spec.maxUnavailable,ALLOWED:.status.disruptionsAllowed'
+```
 
 ## 第 5 章 · 典型故障与公开事故：闰日缺陷沿自愈路径扩散、随机寿命的厂商实践与同步 OOM
 

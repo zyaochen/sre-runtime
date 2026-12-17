@@ -235,6 +235,17 @@ Wikimedia 2021-11 复盘的整改项写的就是第一步：给 ParserCache 内�
 
 注册中心的检查只覆盖 Schema 本身，覆盖不到第 2 章的读方配置。Schema 层面 BACKWARD 兼容的新增可选字段，遇到用默认配置 Jackson 2.x 解析 JSON 的老消费者仍会抛异常。注册前可以用兼容性接口单独测试：`POST /compatibility/subjects/{subject}/versions/latest`，返回体里的 `is_compatible` 给出结论，加 `verbose=true` 时附上不兼容的原因[[27]](https://docs.confluent.io/platform/current/schema-registry/develop/api.html)。
 
+在 CI 或发布前校验 Schema Registry 主题的兼容模式并试跑候选 Schema，可直接执行：
+
+```bash
+# Query the active compatibility mode configured for a Schema Registry subject
+curl -sS "http://<registry>:8081/config/<subject-name>"
+# Dry-run a candidate schema against the latest registered version with verbose details
+curl -sS -X POST -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+  --data @candidate-schema.json \
+  "http://<registry>:8081/compatibility/subjects/<subject-name>/versions/latest?verbose=true"
+```
+
 ### 4.4 CI 门禁与混跑测试
 
 Protobuf 侧可以在 CI 里用 Buf 对比当前分支与主干的 Schema。Buf 破坏性变更规则从严到松分为 FILE、PACKAGE、WIRE_JSON、WIRE 四类，默认为 FILE。WIRE_JSON 检测破坏二进制线路编码或 JSON 编码的改动，文档将其列为推荐最低级别[[28]](https://buf.build/docs/breaking/rules/)。相关规则包括 `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`（删字段须保留字段号）、`FIELD_SAME_TYPE` 与 `FIELD_WIRE_COMPATIBLE_TYPE`[[28]](https://buf.build/docs/breaking/rules/)。`--against` 参数接受 Git 输入，可指定分支或标签[[29]](https://buf.build/docs/breaking/quickstart/)：
@@ -249,6 +260,16 @@ buf breaking --against '.git#branch=main'
 - 黄金样本：每个版本发布时，把它写出的典型消息、缓存对象、API 响应存成样本文件提交到仓库；新版本的 CI 用自己的读路径解析上一个版本的样本（新读老），再把自己写出的样本交给上一个版本的读路径（老读新）。
 - 回滚方向单列：Wikimedia 的复盘提到，当时有覆盖前滚情形的解析缓存测试，所以没有陷入「既不能前进也不能后退」的局面，但回滚方向的测试缺失[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 - 预发环境混跑：在预发环境里让 v1 与 v2 各跑一半实例，共用同一个缓存和队列，跑一遍回归用例，再整体回滚到 v1 跑一遍。
+
+在本地与 CI 里按 `WIRE_JSON` 级别对照上一个发布标签，并导出描述符供跨版本黄金样本测试：
+
+```bash
+# Run lint and WIRE_JSON breaking checks against the previous release tag
+buf lint
+buf breaking --against '.git#tag=v1.4.0' --config '{"version":"v2","breaking":{"use":["WIRE_JSON"]}}'
+# Compile a self-contained descriptor set for cross-version golden payload verification
+protoc -I proto --include_imports --descriptor_set_out=schema.desc proto/service.proto
+```
 
 ## 第 5 章 · 典型故障与公开事故：节点组偏差、回滚读未来数据、框架默认值与枚举新增值
 
