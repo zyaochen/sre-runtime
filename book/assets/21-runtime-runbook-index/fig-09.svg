@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从公开事故到进程级演练的四步闭环</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">把第 3–4 章的 59 个公开案例转成团队可执行的容量基线与混沌演练</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">把第 3 章的 59 个公开案例转成团队可执行的容量基线与混沌演练</text>
 <polyline points="536,167.6 654,167.6" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="654,161.6 664,167.6 654,173.6" fill="#8F959E"/>
 <polyline points="664,315.6 546,315.6" fill="none" stroke="#8F959E" stroke-width="2"/>
@@ -31,5 +31,5 @@
 <text x="306" y="309.5" font-size="14" fill="#1F2329" font-weight="bold">回填清单门禁</text>
 <text x="306" y="332.2" font-size="13" fill="#646A73">写入告警卡片与 CI 检查</text>
 <text x="600" y="247.9" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">进程韧性基线</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RT-21 第 6 章 Runbook 演练闭环</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RT-21 第 5 章 Runbook 演练闭环</text>
 </svg>

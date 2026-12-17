@@ -22,5 +22,5 @@
 <rect x="296.3" y="283.6" width="622.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
 <text x="926.5" y="302.1" font-size="13" fill="#646A73">6,600 MiB</text>
 <text x="997.6" y="302.1" font-size="13" fill="#646A73">· 重复计算共享页</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cow 600 150 8 实算输出与 RT-03 第 1 章</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cow 600 150 8 实算输出与 RT-03 第 2 章</text>
 </svg>

@@ -118,7 +118,7 @@ EOF
   - `RT-06 #3/#8–10`：灰度开 `PYTHONASYNCIODEBUG=1` 抓超 100 ms 慢回调，核对 `asyncio` 默认池 `min(32, cpu+4)` 并按依赖拆分。用 `py-spy dump --pid <pid>` 查 GIL 争用，调 `sys._is_gil_enabled()` 核验 Free-Threaded 未被 C 扩展回退。
 - **Node.js / V8 专属（12 项）**：覆盖 RT-03 #2–7、RT-06 #1/#2/#5、RT-12 #6、RT-19 #11、RT-20 #3。
   - `RT-03 #2–7`：运行 `node -e 'console.log(v8.getHeapStatistics().heap_size_limit/2**20)'` 核对旧生代上限，按容器 limit 扣除 `external` 与原生模块重算 `--max-old-space-size`（15 GiB 以下默认最高 2048 MiB）。用 `node --trace-gc` 盯连续 `Mark-Compact`，`grep -c MaxListenersExceededWarning` 查监听器泄漏，对比 `rss - heapTotal - external` 定位堆外增长。
-  - `RT-06 #1/#2/#5`、`RT-12 #6`、`RT-19 #11`、`RT-20 #3`：用 `monitorEventLoopDelay({ resolution: 10 })`（P99 超 50 ms 示意）对照 `eventLoopUtilization()` 区分 CPU 饱和与同步阻塞。查 `UV_THREADPOOL_SIZE`（默认 4）防文件/DNS/加密互堵，V8 快照预留 1–2 倍堆内存或改采样，看门狗监测 Lag 超时先摘流再重启。
+  - `RT-06 #1/#2/#5`、`RT-12 #6`、`RT-19 #11`、`RT-20 #3`：用 `monitorEventLoopDelay({ resolution: 10 })`（P99 超 50 ms 示意）对照 `eventLoopUtilization()` 区分 CPU 饱和与同步阻塞。查 `UV_THREADPOOL_SIZE`（默认 4）防文件/DNS/加密互堵，V8 快照勿按文档 2 倍预留（RT-19 实测增量达 12 倍），按实测倍数核算剩余内存或改用 `--heap-prof` 采样，看门狗监测 Lag 超时先摘流再重启。
 
 ### 2.2 第二组 · 内存·GC（30 项，合并跨篇重合后 28 项）
 
@@ -147,7 +147,7 @@ EOF
   - `RT-07 #6–10`：审 `new ReentrantLock(true)` 公平锁护航；核对读写锁写者饥饿与 Go `RWMutex` 读者阻塞，禁止 `RLock()` 递归或升级；`jcmd <pid> Thread.print -l` 查死锁。
   - `RT-07 #11/#12`：`perf stat -e cycles,instructions -p <pid> -- sleep 30` 查 IPC 异常下跌；热点计数改 `LongAdder` / 64 B 填充，核对 JDK/OpenSSL 锁与共享修复版本。
 - **进程内队列、背压与丢失窗口（RT-08 #1–7/#11/#12；9 项，合并 RT-18 #4）**：
-  - `RT-08 #1–5`（合并 `RT-18 #4`）：盘点进程内队列并用 `arith.py burst` 算突发峰值与填满时间，深度比超 70%（示意）告警；满队阻塞/丢弃需独立计数；异步日志显式配 `queueSize`、`discardingThreshold` 与 `neverBlock`。
+  - `RT-08 #1–5`（合并 `RT-18 #4`）：盘点进程内队列并用 `arith.py burst` 算突发峰值与填满时间，深度比长期高于 80%（示意）告警；满队阻塞/丢弃需独立计数；异步日志显式配 `queueSize`、`discardingThreshold` 与 `neverBlock`。
   - `RT-08 #6/#7/#11/#12`：查 Reactive 无参 `subscribe()` 无界拉取与 Go `chan send` 阻塞协程；累加多级缓冲算崩溃丢失窗口，并与 `terminationGracePeriodSeconds` 对齐排空。
 
 ### 2.4 第四组 · 客户端·协议（43 项）
@@ -170,7 +170,7 @@ EOF
 
 - **消息消费端再均衡与毒丸隔离（RT-13 #1–12；12 项）**：
   - `RT-13 #1–4`：运行 `grep -cE 'CommitFailedException|LeaveGroup|Revoke' consumer.log` 判再均衡循环，并用 `arith.py poll` 确保批耗时留 50% 余量低于 `max.poll.interval.ms`。同时核对 `session.timeout.ms` 与协作式分配协议（避开 Kafka 3.2.0）。
-  - `RT-13 #5–12`：用 `kafka-consumer-groups.sh --describe` 按分区看 Lag 与位点，定位毒丸转 DLQ，捕获 `RecordDeserializationException` 并设有限 `BackOff`（禁无限重试或静默丢 400）。关闭 `enable.auto.commit`、估重试容量、建 DLQ 告警，存活探针不查 Lag。
+  - `RT-13 #5–12`：用 `kafka-consumer-groups.sh --describe` 按分区看 Lag 与位点，定位毒丸转 DLQ，捕获 `RecordDeserializationException` 并设有限 `BackOff`（禁无限重试或静默丢 400）。关闭 `enable.auto.commit`、估重试容量、建 DLQ 告警，存活探针按分区核对已提交位点是否前进（排除空闲分区），不只查 Broker 连接。
 - **异步任务队列、定时调度与幂等工程（RT-14 #1–12；12 项）**：
   - `RT-14 #1–5`：查 SQS `ApproximateReceiveCount` 与 `VisibilityTimeout` 对比执行分位数（`arith.py lease`），按 `arith.py renew` 验心跳停顿预算；盯 BullMQ `stalled` 与过期句柄。
   - `RT-14 #6–12`：扫 Celery 长延迟 `countdown`/`eta`，按秒看定时启动数并用哈希散列整点惊群（`arith.py herd`），核对 CronJob 并发与截止策略。固定幂等键、SQL 巡检僵尸 `processing` 锁、外部调用 `unknown` 走异步对账，用 `arith.py idemtable` 规划保留期容量。
@@ -394,7 +394,7 @@ EOF
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：全书样板篇与容器内存预算式起点。
 - [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)：第 4 章五步活体取证的完整操作细节。
 - [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：SRE 方法论层的 Runbook 索引与故障案例库。
-- [SYS-21｜索引｜Linux 与容器底层排障 Runbook 总表与案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/)：内核 cgroup、虚拟内存、调度器与 kubelet 驱逐侧的排障总表。
+- [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/)：内核 cgroup、虚拟内存、调度器与 kubelet 驱逐侧的排障总表。
 - [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：跨服务限流、重试、HPA 与全局切流控制器的案例库。
 
 ## 参考文献
@@ -413,11 +413,11 @@ EOF
 
 [7] Ka-Hing Cheung. How we scaled nginx and saved the world 54 years every day, The Cloudflare Blog (2018) [https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/](https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/)
 
-[8] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Combined Static and Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
+[8] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
 
 [9] Vadim Filanovsky, Harshad Sane. Seeing through hardware counters: a journey to threefold performance increase, Netflix Technology Blog (2022) [https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822)
 
-[10] Stanislav Vishnevskiy (Discord). How Discord Scaled Elixir to 5,000,000 Concurrent Connections / Engineering Blog (2017) [https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users)
+[10] Stanislav Vishnevskiy (Discord). How Discord Scaled Elixir to 5,000,000 Concurrent Users (2017) [https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users)
 
 [11] Chris O'Brien et al., Tinder Tech Blog. Tinder's move to Kubernetes (2019) [https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44](https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44)
 

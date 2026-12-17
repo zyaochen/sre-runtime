@@ -1,8 +1,8 @@
 {
   "type": "cycle",
   "title": "从公开事故到进程级演练的四步闭环",
-  "subtitle": "把第 3–4 章的 59 个公开案例转成团队可执行的容量基线与混沌演练",
-  "source": "来源：RT-21 第 6 章 Runbook 演练闭环",
+  "subtitle": "把第 3 章的 59 个公开案例转成团队可执行的容量基线与混沌演练",
+  "source": "来源：RT-21 第 5 章 Runbook 演练闭环",
   "center": "进程韧性基线",
   "numbered": true,
   "steps": [
