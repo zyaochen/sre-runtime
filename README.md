@@ -24,6 +24,8 @@
 - [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC、CI/CD、多集群治理、混沌工程与区域级冷启动
 - [SRE-Edge](https://zyaochen.github.io/sre-edge/)：全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps
 
+延伸姊妹卷：[分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)（1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演与仿真，与本系列工程排障互为表里）。
+
 ## 目录结构
 
 | 路径 | 内容 |

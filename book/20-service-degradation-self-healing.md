@@ -124,6 +124,16 @@ SRE 书把两类检查分开：进程健康检查回答「这个二进制还能�
 
 落到进程内：「降级到本地静态兜底」的那份数据，最好由后台任务定期刷新并在正常路径上也被读取（例如作为远程配置不可用时的默认值，平时每次启动都加载并校验），这样它坏掉的时候在平时就能发现。AWS 的静态稳定性文章给出同一个方向：在静态稳定的设计里，依赖受损时整个系统仍能继续工作[[17]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。全站级的功能开关与熔断开关架构（开关评估一致性、开关系统自身故障）在 CTL-16，本篇只讨论单个进程在本地能做的降级。
 
+值班期间核查看门狗、熔断器状态以及 OOM 转储与退出参数是否就位，可执行：
+
+```bash
+# Inspect local circuit-breaker state, degradation flags, and watchdog stall counters
+curl -sS -m 5 'http://127.0.0.1:9090/metrics' | grep -E '(circuit_breaker_state|degrade_mode|watchdog_stall)'
+# Verify JVM OOM dump-and-exit flags and confirm the dump directory is not tmpfs
+jcmd <pid> VM.flags | tr ' ' '\n' | grep -E 'HeapDump|ExitOnOutOfMemoryError'
+df -hT /var/dumps
+```
+
 ## 第 3 章 · 转储后重启：先留现场，再让平台重启，现场交给容器外的进程带走
 
 自动重启的代价是现场消失：进程退出后，堆里的泄漏对象、卡死线程的栈都随之丢失，下一次故障还会重来。转储后重启要解决三个问题：转储有没有写出来，写完之前进程有没有被杀，写出来的文件在 Pod 删除之前有没有被带走。
@@ -220,7 +230,7 @@ $$
 
 ![PDB 只拦驱逐，拦不住崩溃、删除和滚动发布](assets/20-service-degradation-self-healing/fig-07.svg)
 
-因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁属于系列规划中的姊妹书内容。
+因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁见姊妹书 [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)。
 
 ### 4.4 CrashLoopBackOff：自动重启的安全边界
 
@@ -239,6 +249,16 @@ $$
 这给自动重启划了一条线：计划寿命、看门狗退出间隔都要远大于 10 分钟；一个刚启动不到 10 分钟就被看门狗判死的进程，再次退出只会进入更长的等待，此时看门狗应退回第一段的摘流，而不是继续退出。这条线也有版本差异：`ReduceDefaultCrashLoopBackOffDecay` 自 v1.33 为 alpha 且默认关闭，开启后退避从 1 s 起、封顶 60 s。`KubeletCrashLoopBackOffMax` 自 v1.35 为 beta 并默认开启，允许用 kubelet 配置 `crashLoopBackOff.maxContainerRestartPeriod` 改写 300 s 上限[[7]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。不同节点的封顶值可能不同，算例里的 300 s 要换成集群的实际配置。
 
 对照 Heroku：dyno 第一次崩溃立即重启，之后的冷却期依次最多 20、40、60、180、320 分钟，此后每 320 分钟尝试一次[[6]](https://devcenter.heroku.com/articles/dyno-restarts)。320 分钟是 kubelet 300 s 封顶的 64 倍。两者的取舍不同：kubelet 的短封顶让偶发崩溃很快恢复，代价是持续崩溃的进程每 5 分钟冷启动一次，每次都会给依赖方带来一轮连接与缓存预热的冲击。
+
+核查 Pod 探针失败与重启退避事件，并在触发主动轮换前确认 PDB 允许的中断预算，可执行：
+
+```bash
+# Inspect Pod termination state, probe failures, and CrashLoopBackOff events
+kubectl describe pod <pod> | grep -A 15 -E 'Last State:|Events:'
+# Check PodDisruptionBudget allowed disruptions before voluntary pod eviction
+kubectl get pdb \
+  -o custom-columns='NAME:.metadata.name,MIN:.spec.minAvailable,MAX_UNAVAIL:.spec.maxUnavailable,ALLOWED:.status.disruptionsAllowed'
+```
 
 ## 第 5 章 · 典型故障与公开事故：闰日缺陷沿自愈路径扩散、随机寿命的厂商实践与同步 OOM
 
@@ -321,7 +341,8 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率上限，组级刹车的控制面版本。
 - [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](https://zyaochen.github.io/sre-system/09-boot-kpatch-kdump/)：系统级看门狗与内核崩溃转储。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：临时存储与内存驱逐的 kubelet 侧机制。
-- Kubernetes 舰队升级与节点排空的死锁、混沌工程的安全边界属于系列规划中的姊妹书内容，本书不展开。
+- [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)：Kubernetes 舰队升级、节点滚动排空与 PDB 死锁的平台侧治理。
+- [PLT-17｜混沌与冷启动｜混沌工程实验设计与安全护栏：稳态假说、故障注入层次、自动中止与演练真效度](https://zyaochen.github.io/sre-platform/17-chaos-engineering-game-days/)：混沌工程实验设计与自动中止的安全护栏。
 
 ## 参考文献
 

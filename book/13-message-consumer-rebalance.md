@@ -245,6 +245,27 @@ LinkedIn 的 Burrow 按滑动窗口评估分区状态[[25]](https://github.com/l
 
 重试主题的写入速率、DLQ 的积压条数和最老消息的年龄也要监控，否则失败只是从 Lag 指标上挪走了（推断，依据是第 5.2 节的事故）。
 
+巡检消费组各分区位点、Lag 与成员分配状态时，可直接执行：
+
+```bash
+# Inspect per-partition CURRENT-OFFSET, LOG-END-OFFSET, and LAG for a consumer group
+kafka-consumer-groups.sh --bootstrap-server <broker>:9092 \
+  --describe --group <group-id>
+# Check active consumer group members and partition assignments
+kafka-consumer-groups.sh --bootstrap-server <broker>:9092 \
+  --describe --group <group-id> --members --verbose
+```
+
+确认是否存在再均衡循环并核对 DLQ 主题积压范围，可用：
+
+```bash
+# Count rebalance and commit-failure markers in consumer logs
+grep -cE 'CommitFailedException|Revoke|LeaveGroup|rebalance' consumer.log
+# Inspect earliest (-2) and latest (-1) offsets on the dead-letter topic
+kafka-get-offsets.sh --bootstrap-server <broker>:9092 --topic <topic>.dlq --time -2
+kafka-get-offsets.sh --bootstrap-server <broker>:9092 --topic <topic>.dlq --time -1
+```
+
 ## 第 5 章 · 典型故障与公开事故：重试被拒日志、静默吞掉 400 与协作式再均衡卡在提交
 
 两起 Wikimedia 事故正好落在永远失败记录处理的两个极端：一个对被拒记录无限重试，另一个直接丢弃且不留痕迹。第三个案例是 Kafka 客户端自身缺陷，第四个是示意场景。全系列已记录的两起消费端事故这里只简述：Cloudflare 2023 年 1 月的博客记录了再均衡死锁及按已提交位点探活的改进[[26]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)，完整案例见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/) 第 5.2 节。Uber 的多级重试主题与 DLQ[[6]](https://www.uber.com/blog/reliable-reprocessing/) 在同一篇第 5.3 节已有详述，本篇第 4.2 节仅用它做容量算例。

@@ -278,6 +278,16 @@ gc 109 @960.144s 6%: 0.085+2056+0.013 ms clock, 0.25+1270/1561/1013+0.040 ms cpu
 
 逐项读第 108 轮：两段 STW 是 0.066 ms 和 0.005 ms，与停顿无关。并发标记持续了 1672 ms 墙钟时间，标记段 CPU 里 assist 338 ms、background 1270 ms、idle 2203 ms。GC 开始时堆是 1863 MiB，目标也是 1863 MiB，说明上一轮刚结束，堆就已经站在目标上，这一轮是立即触发的。三轮的开始时间间隔是 1.51 s 和 1.78 s，而每轮标记本身要 1.4–2.1 s，GC 基本首尾相接，这就是 2.3 节说的抖动。帖子里运行时维护者也指出一个尚未解释的现象：设的是 3 GiB，目标堆却只有 1.9 GiB 左右，意味着运行时认为有约 1 GiB 的非堆开销，他认为这出乎意料 [[4]](https://github.com/golang/go/issues/58106)。读 trace 时把目标堆和自己设的上限对照一下，差得多就要查非堆开销（栈、碎片、未归还的内存）。
 
+在预发或单实例灰度上采集 `gctrace` 并对照容器配额时，可直接执行：
+
+```bash
+# Enable gctrace with explicit GOGC and GOMEMLIMIT on a canary instance
+GODEBUG=gctrace=1 GOGC=100 GOMEMLIMIT=3GiB ./app 2>&1 | grep '^gc '
+# Inspect cgroup v2 CPU quota/throttling and memory limits side by side
+cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat
+cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.current
+```
+
 ### 4.3 runtime/metrics 与 profile：把三类问题分开
 
 第 1–3 章的问题在指标上各有特征。`runtime/metrics` 里值得长期采集的几项 [[19]](https://pkg.go.dev/runtime/metrics)：
@@ -296,6 +306,17 @@ gc 109 @960.144s 6%: 0.085+2056+0.013 ms clock, 0.25+1270/1561/1013+0.040 ms cpu
 ![先分清是 GC、配额还是线程，再动旋钮](assets/02-go-runtime-gc-scheduler/fig-08.svg)
 
 分流之后再动旋钮：分配过快先降分配，再调高 GOGC；软上限过紧先加内存或修增长；配额节流先对齐 GOMAXPROCS；线程堆积先给阻塞调用加超时和并发上限。
+
+定位高分配点与调度器卡顿时，可以配合 `pprof` 和 `go tool trace` 取证：
+
+```bash
+# Rank top live heap and cumulative allocation sites via pprof
+go tool pprof -top -sample_index=inuse_space 'http://127.0.0.1:6060/debug/pprof/heap'
+go tool pprof -top -sample_index=alloc_space 'http://127.0.0.1:6060/debug/pprof/allocs'
+# Capture a 5-second execution trace to inspect mark assist and scheduler stalls
+curl -sS -o trace.out 'http://127.0.0.1:6060/debug/pprof/trace?seconds=5'
+go tool trace -http=127.0.0.1:8081 trace.out
+```
 
 ## 第 5 章 · 典型故障与公开事故：强制 GC、小堆高频回收与软上限下的长期降级
 

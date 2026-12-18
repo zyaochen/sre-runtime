@@ -194,6 +194,17 @@ Discord 2024 年的工程博客完整记录了这种权衡。网关连接从 201
 
 压缩还有一个与性能无关的代价：压缩后的长度会泄露明文信息。gRPC 文档说明，为单条消息关闭压缩有助于防范 BEAST 和 CRIME 攻击[[22]](https://grpc.io/docs/guides/compression/)；nginx 文档提醒 TLS 下的压缩响应可能受 BREACH 攻击[[21]](https://nginx.org/en/docs/http/ngx_http_gzip_module.html)。响应里同时含有用户可控内容和密钥类字段时，这类接口不压缩。
 
+用真实业务载荷样本对比 `gzip` 与 `zstd` 的压缩比与耗时，并在有界读取下校验解压体积：
+
+```bash
+# Benchmark gzip vs zstd size and wall-clock time on a representative payload
+time gzip -c -6 payload.json > payload.json.gz
+time zstd -q -3 -c payload.json > payload.json.zst
+ls -lh payload.json payload.json.gz payload.json.zst
+# Check decompressed byte size with a hard upper bound to avoid disk/RAM exhaustion
+gzip -dc payload.json.gz | head -c 10485761 | wc -c
+```
+
 ## 第 4 章 · 解压炸弹：上限设在线上字节还是解压之后
 
 解压炸弹利用的是第 1 章公式里的 r：网关看到的线上字节很小，进程拿到的是乘上压缩比之后的字节，再乘上解码的 k。只在线上字节处设限，r 那一项就没有上界。
@@ -232,6 +243,17 @@ zstd 还带来窗口内存的问题。RFC 8878 规定窗口最大可到 3.75 TB�
 ![解压炸弹要在四层分别设上限](assets/11-serialization-payload-amplification/fig-07.svg)
 
 四层里最容易缺的是第三层。在网关或负载均衡器上看到的请求体大小、在 Web 框架里配的上传上限，大多落在第一层；业务代码自己调用解压库时，第三层的上限就只能靠调用方自己写。
+
+离线核验可疑 JSON 的元素数、最大嵌套深度以及 Protobuf 二进制载荷里的异常大字段，可执行：
+
+```bash
+# Inspect JSON byte size, top-level cardinality, and maximum nesting depth with jq
+wc -c payload.json
+jq 'length' payload.json
+jq 'def depth: if type=="array" or type=="object" then 1 + ([.[] | depth] | max // 0) else 0 end; depth' payload.json
+# Decode a captured binary Protobuf message against its schema to spot oversized repeated fields
+protoc --decode=<pkg.MessageName> -I proto proto/service.proto < payload.pb | head -n 40
+```
 
 ## 第 5 章 · 典型故障与公开事故：多跳消息上限不一致、流式解压绕过与解析期 GC 停顿
 

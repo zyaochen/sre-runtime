@@ -91,5 +91,5 @@
 <rect x="844.3" y="909" width="231.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="933.9" font-size="14" fill="#1F2329" text-anchor="middle">重放非确定性或超限</text>
 <text x="960" y="953.7" font-size="12" fill="#646A73" text-anchor="middle">RT-15 / RT-20</text>
-<text x="40" y="1008" font-size="12" fill="#646A73" data-role="source">来源：RT-21 第 5 章进程级排障决策树</text>
+<text x="40" y="1008" font-size="12" fill="#646A73" data-role="source">来源：RT-21 第 4 章进程级排障决策树</text>
 </svg>

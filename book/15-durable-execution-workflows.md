@@ -250,6 +250,26 @@ $$
 
 对应的做法是：发版前跑重放测试；Worker 留出 CPU 余量或分批重启，让未命中摊开；看 `temporal_workflow_task_replay_latency` 和 `temporal_sticky_cache_miss` 判断重放风暴何时过去[[27]](https://github.com/temporalio/sdk-go/blob/main/internal/common/metrics/constants.go)。
 
+巡检单个在途工作流的历史事件数、字节体积并导出历史供离线重放回归时，可执行：
+
+```bash
+# Inspect workflow status, history event count/size, and pending task attempts
+temporal workflow describe --workflow-id <wf-id> --output json \
+  | jq '{status: .workflowExecutionInfo.status, events: .workflowExecutionInfo.historyLength, bytes: .workflowExecutionInfo.historySizeBytes, attempt: .pendingWorkflowTask.attempt}'
+# Export event history JSON for CI nondeterminism replay testing
+temporal workflow show --workflow-id <wf-id> --output json > history.json
+```
+
+发版出现非确定性报错时，先圈定受影响在途规模，再在单条执行上核对重置点并试跑 reset：
+
+```bash
+# Count running workflows of a given type to estimate blast radius before rollback
+temporal workflow list --query "ExecutionStatus='Running' AND WorkflowType='<wf-type>'" --output json | jq 'length'
+# Inspect auto-reset points on one stuck workflow and test a single reset first
+temporal workflow describe --workflow-id <wf-id> --reset-points true
+temporal workflow reset --workflow-id <wf-id> --type LastWorkflowTask --reason "rollback-nondeterminism"
+```
+
 ## 第 5 章 · 典型故障与公开事故：历史超限、SDK 升级后重放失败与发版卡死
 
 ### 5.1 【公开事故】fishsense-services 2026-10：每页 500 个预签名 URL 撑爆历史，回填在 15,000 张处被终止

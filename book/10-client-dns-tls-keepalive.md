@@ -158,6 +158,18 @@ $$
 
 还有一处上游限额要记住。AWS 对使用链路本地地址的服务有每秒 1024 个包的限制，Route 53 Resolver 的 DNS 查询、实例元数据服务（IMDS）请求、Amazon Time Sync 的 NTP 请求和 Windows 许可证激活流量合在一起计数，这个配额不能提高[[24]](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)。集群 DNS 把未命中的查询全部转发给 VPC 解析器时，放大后的查询量就直接压在这个上限上，第 5.1 节是一起真实的例子。
 
+现场核对容器搜索域、`ndots` 配置、解析耗时与节点 conntrack 压力，可执行：
+
+```bash
+# Inspect container resolv.conf search domains, ndots, and timeout options
+cat /etc/resolv.conf
+# Measure DNS query latency and answer TTL directly with dig
+dig +stats +noall +answer <upstream-host>
+# Check kernel conntrack table occupancy and drop counters on the node
+sysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max
+conntrack -S
+```
+
 ## 第 3 章 · 握手风暴：关掉 Keep-Alive 后每个请求一次完整握手
 
 连接复用省下的是建连成本：一次 TCP 握手、一次 TLS 握手（含服务端的证书签名和双方的密钥交换），以及建连前的一次解析。Keep-Alive 一关，这些成本按请求数计。
@@ -274,6 +286,16 @@ HTTP/2 和 gRPC 让很多请求共用一条连接，一条失效连接会拖住�
 2. 服务端的 Keep-Alive 时长，短于路径上所有中间设备的空闲超时；
 3. 如果做不到第 1、2 条，就让 TCP Keepalive 或 HTTP/2 ping 的间隔短于中间设备的空闲超时；
 4. 无论前面怎样，每个请求都有读超时，socket 上有 `TCP_USER_TIMEOUT` 或等价的应用层探测，让撞上黑洞的代价有上限。
+
+验证对端 TLS 会话恢复是否生效以及核对内核 TCP 重传与保活默认值，可直接运行：
+
+```bash
+# Probe TLS session resumption across 5 consecutive handshakes (look for Reused)
+openssl s_client -connect <upstream-host>:443 -servername <upstream-host> -reconnect </dev/null 2>/dev/null \
+  | grep -E 'New,|Reused,|Protocol|Cipher'
+# Inspect kernel TCP retransmission limit and keepalive sysctl defaults
+sysctl net.ipv4.tcp_retries2 net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_intvl net.ipv4.tcp_keepalive_probes
+```
 
 ## 第 5 章 · 典型故障与公开事故：VPC 解析器限速、kubelet 复用失效连接、JVM 不刷新 DNS 与握手风暴
 

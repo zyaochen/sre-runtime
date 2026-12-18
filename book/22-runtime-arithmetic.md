@@ -7,7 +7,7 @@
 - **内存与回收按容器硬限额倒推，不只看语言堆**：JVM 4 GiB 容器 250 线程的安全 `-Xmx` 为 2109 MiB[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。Go `GOGC=100` 下 1024 MiB 存活堆配合 64 MiB 根与 256 MiB/s 分配率每 4.25 s 回收一次[[2]](https://go.dev/doc/gc-guide)，`GOMEMLIMIT=4096` 扣 128 MiB 非堆后目标堆 3849.0 MiB[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)。8 个 Python Worker 预加载 600 MiB 共享内存若触发一次全量 GC，总占用会从 1800 MiB 涨至 5160 MiB[[5]](https://github.com/python/cpython/issues/75739)。
 - **并发与协议瓶颈多呈非线性突变**：USL 参数 $`\alpha=0.05`$、$`\beta=0.001`$ 在 30.8 核达到峰值 9.04 倍，64 核反而回落至 7.82 倍[[8]](https://www.perfdynamics.com/Manifesto/USLscalability.html)。HTTP/2 65535 B 窗口在 40 ms RTT 下单流封顶 13.11 Mbit/s[[10]](https://www.rfc-editor.org/rfc/rfc9113.html)。Kubernetes `ndots:5` 下外部域名 1 次查询变成 8 次[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；病态正则 `^(a+)+$` 每多 5 个字符，回溯时间放大 32 倍[[13]](https://swtch.com/~rsc/regexp/regexp1.html)。
 - **异步与工作流的边界由长尾和混跑决定**：Kafka 500 条一批、单条退化到 1.5 s 需 750 s，超出 300 s `max.poll.interval.ms`，安全批上限为 100 条[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)。5,000 TPS 保留 7 天的幂等表占 563.3 GiB 数据与 112.7 GiB 索引；每 5 分钟轮询的 Temporal 工作流第 16.2 天（第 4,655 步）即撞上 51,200 事件上限[[16]](https://docs.temporal.io/workflow-execution/event)。
-- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[19]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)。
+- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[23]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。
 
 全书四条维度在 `tools/arith.py` 中一一落到可执行算式：内存与回收（2.1–2.7 与 2.34–2.35）、并发与调度（2.8–2.13）、连接与协议（2.14–2.18）、执行与幂等（2.19–2.33 与 2.36–2.39）。
 
@@ -25,13 +25,13 @@
 
 `tools/arith.py` 仅使用 Python 标准库（`math`、`sys`、`statistics.NormalDist`），无需安装第三方包。所有数值参数按浮点读入，计数类参数内部取整；不带子命令运行会打印 39 条带注释的用法示例并退出码 0；未知子命令、缺少位置参数或违背稳态前提（如 `pk` 利用率达到 1）会向标准错误输出诊断并以退出码 2 退出。
 
-仓库内附带 9 个测试函数、27 个方法级单测 `tools/test_arith.py`，把各篇核心算例钉死在正文数字上。修改或复用脚本前先跑单测：
+仓库内附带 2 个测试类、9 个单元测试方法（66 条断言）`tools/test_arith.py`，把各篇核心算例钉死在正文数字上。修改或复用脚本前先跑单测：
 
 ```text
 $ python3 -m unittest discover -s tools -p 'test_arith.py'
-...........................
+.........
 ----------------------------------------------------------------------
-Ran 27 tests in 0.002s
+Ran 9 tests in 0.002s
 
 OK
 $ python3 tools/arith.py pk 2000 1 0 1
@@ -113,7 +113,7 @@ heap goal 3849.0 MiB
 
 $$H_{\text{old}} = \min\!\Big(\max\!\big(0.5\,M_{\text{phys}},\; 256\big),\; 2048 \times \mathbf{1}_{<15\text{ GiB}} + 4096 \times \mathbf{1}_{\ge 15\text{ GiB}}\Big)$$
 
-出处：Node.js / V8 `deps/v8/src/heap/heap.cc` 默认堆尺寸配置[[4]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 2 章。
+出处：Node.js / V8 `deps/v8/src/heap/heap.cc` 默认堆尺寸配置[[4]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 1 章与第 3 章。
 
 适用条件：适用于 64 位 Node.js 未显式传入 `--max-old-space-size` 的情形。外部缓冲（`Buffer`/`ArrayBuffer`）与原生 C++ Addon 不计入 V8 老生代，大容器或高堆外负载需手动测算并显式设置上限。
 
@@ -130,7 +130,7 @@ default old space 4096 MiB
 
 $$M_{\text{no}} = N(S+w), \quad M_{\text{ideal}} = S + Nw, \quad M_{\text{sum}} = (N+1)S + Nw, \quad M_{\text{gc}} = S + N(w + 0.7S)$$
 
-出处：CPython `gc.freeze()` 写时复制议题[[5]](https://github.com/python/cpython/issues/75739)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 1 章。
+出处：CPython `gc.freeze()` 写时复制议题[[5]](https://github.com/python/cpython/issues/75739)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 2 章。
 
 适用条件：估算 Gunicorn 等 `preload_app` 模型在理想共享、未做 `gc.freeze()` 触发一次全量循环 GC（假设 70% 共享页因改写引用计数变脏）与各进程 RSS 简单相加之间的差异。线上真实物理占用应以 `/proc/<pid>/smaps_rollup` 的 PSS 之和为准。
 
@@ -188,7 +188,7 @@ in flight 80.00
 
 $$S(N) = \frac{1}{s + (1-s)/N}, \qquad \lim_{N\to\infty} S(N) = \frac{1}{s}$$
 
-出处：并发扩展经典界；正文见 [RT-05](./05-thread-pools-bulkheads.md) 第 4 章与 [RT-07](./07-lock-contention-false-sharing.md) 第 1 章。
+出处：并发扩展经典界；正文见 [RT-05](./05-thread-pools-bulkheads.md) 第 1 章与 [RT-07](./07-lock-contention-false-sharing.md) 第 1 章。
 
 适用条件：仅计入串行占比 $`s`$，假设并发核之间无额外一致性与锁争用损耗（即 USL 的 $`\beta = 0`$ 特例）。存在热点锁或缓存行乒乓时，实际加速比低于本式且会出现倒退，应改用 `usl`。
 
@@ -291,7 +291,7 @@ per-stream cap 26.21 Mbit/s
 
 $$Q = \begin{cases} 2 & \text{if } d \ge \text{ndots} \\ 2(S_{\text{search}} + 1) & \text{if } d < \text{ndots} \end{cases}$$
 
-出处：Kubernetes Pod DNS 文档（默认 `ndots:5`，3 个搜索域）[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；正文见 [RT-10](./10-client-dns-tls-keepalive.md) 第 1 章。
+出处：Kubernetes Pod DNS 文档（默认 `ndots:5`，3 个搜索域）[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；正文见 [RT-10](./10-client-dns-tls-keepalive.md) 第 2 章。
 
 适用条件：双栈（A + AAAA，即 2 个地址族）且解析外部域名时未在末尾加 `.`（FQDN）。高频短连接或外部 API 解析叠加 `ndots:5`，会把 CoreDNS 或云厂商 VPC 解析器推到每接口包速率上限。
 
@@ -306,7 +306,7 @@ $ python3 tools/arith.py ndots 5 5 3
 
 $$M_{\text{dec}} = M_{\text{wire}} \cdot r, \qquad N_{\text{oom}} = \left\lceil \frac{L - B}{M_{\text{dec}}} \right\rceil, \qquad N_{\text{cap}} = \left\lfloor \frac{L - B}{4\text{ MiB}} \right\rfloor$$
 
-出处：压缩炸弹安全分析[[12]](https://www.bamsoftware.com/hacks/zipbomb/)；正文见 [RT-11](./11-serialization-payload-amplification.md) 第 3 章。CLI 内置对比的解压后输出上限为 `cap=4 MiB`。
+出处：压缩炸弹安全分析[[12]](https://www.bamsoftware.com/hacks/zipbomb/)；正文见 [RT-11](./11-serialization-payload-amplification.md) 第 4 章。CLI 内置对比的解压后输出上限为 `cap=4 MiB`。
 
 适用条件：仅算单次解压后的原始字节流，尚未乘入后续 JSON DOM 树放大系数（3×–10×）。如果网关只限制压缩前报文大小而不限制解压后输出字节数，区区几个 1 MiB 请求即可打爆 4 GiB 容器。
 
@@ -385,7 +385,7 @@ P(redelivered) 3.7%, executions per job 1.046, work x1.351
 
 $$T_{\text{stall}} = T_{\text{lease}} - T_{\text{renew}}$$
 
-出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 1 章租约心跳安全边界。
+出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 2 章租约心跳安全边界。
 
 适用条件：Worker 刚续期成功即发生 GC STW、CPU 节流或网络分区时，在丢失租约前最多能承受的停顿时间。若续期网络调用本身超时，实际可容忍停顿还需再减去续期请求超时。
 
@@ -398,7 +398,7 @@ tolerable stall 15 s
 
 $$R_{\text{herd}} = \frac{N}{1\text{ s}}, \qquad R_{\text{spread}} = \frac{N}{W}, \qquad L_{\text{inflight}} = R_{\text{spread}} \cdot t_{\text{job}}$$
 
-出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 2 章确定性哈希散列算术。
+出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 3 章确定性哈希散列算术。
 
 适用条件：将 $`N`$ 个原本集中在整点 1 秒内触发的租户任务均匀散列到 $`W`$ 秒窗口内，单任务平均耗时 $`t_{\text{job}}`$ 秒。若多个大租户权重极端偏斜，需在散列之外叠加按租户限流。
 
@@ -411,7 +411,7 @@ herd 100,000/s vs spread 333/s (x300), 667 in flight
 
 $$\text{rows} = \text{TPS} \times 86400 \times D, \qquad V_{\text{data}} = \frac{\text{rows}\cdot B_{\text{row}}}{2^{30}}, \qquad V_{\text{idx}} = \frac{\text{rows}\cdot B_{\text{idx}}}{2^{30}}$$
 
-出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 3 章幂等存储规划。
+出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 4 章幂等存储规划。
 
 适用条件：估算原始逻辑体积，不含 B-Tree 填充因子、MVCC 膨胀与 WAL 写入放大；数据库规划时通常按计算值留出 1.5–2 倍冗余，并按天分区以便直接 `DROP PARTITION` 回收。
 
@@ -424,7 +424,7 @@ $ python3 tools/arith.py idemtable 5000 7 200 40
 
 $$E = 11 \cdot \frac{1440\,D}{I_{\min}} + 5, \qquad \text{step}_{\text{cross}} = \left\lceil \frac{51200 - 5}{11} \right\rceil$$
 
-出处：Temporal 事件历史硬限额（51,200 事件 / 50 MiB）[[16]](https://docs.temporal.io/workflow-execution/event)；正文见 [RT-15](./15-durable-execution-workflows.md) 第 2 章。CLI 内置每步 11 条事件、固定头尾 5 条事件。
+出处：Temporal 事件历史硬限额（51,200 事件 / 50 MiB）[[16]](https://docs.temporal.io/workflow-execution/event)；正文见 [RT-15](./15-durable-execution-workflows.md) 第 3 章。CLI 内置每步 11 条事件、固定头尾 5 条事件。
 
 适用条件：未调用 `Continue-As-New` 的固定周期轮询工作流。若单步活动输入包含大体积载荷（如数百个预签名 URL），工作流会先撞上 50 MiB 体积上限，比按条数算出的天数更早被终止。
 
@@ -450,7 +450,7 @@ cross-version 50.0%, v1-reads-v2 failures 25.0%
 
 $$E = 60\,\lambda\,T_{\min}\,f, \qquad \text{share} = \frac{E}{(1-\text{SLO})\cdot \lambda \cdot 30 \cdot 86400}$$
 
-出处：Google SRE Workbook 错误预算口径[[17]](https://sre.google/workbook/error-budget-policy/)；正文见 [RT-16](./16-schema-api-version-compatibility.md) 第 1 章。CLI 默认按 30 天 99.9% SLO 计算。
+出处：Google SRE Workbook 错误预算口径[[17]](https://sre.google/workbook/error-budget-policy/)；正文见 [RT-16](./16-schema-api-version-compatibility.md) 第 3 章。CLI 默认按 30 天 99.9% SLO 计算。
 
 适用条件：故障持续 $`T_{\min}`$ 分钟且期间失败占比恒为 $`f`$。该式说明在半数混跑下暂停发布 60 分钟，单次前向不兼容就会烧掉超过三分之一的整月错误预算。
 
@@ -521,7 +521,7 @@ failureThreshold 14 (period 10 s)
 
 $$T_{\text{rollout}} = N\cdot T_{\text{batch}} + T_{\text{prop}}, \qquad T_{\text{split}} = T_{\text{prop}} + \max(N-1,\,0)\cdot T_{\text{batch}}$$
 
-出处：[RT-18](./18-runtime-config-reload-sdk-bloat.md) 第 1 章集群配置生效时间窗估算。
+出处：[RT-18](./18-runtime-config-reload-sdk-bloat.md) 第 2 章集群配置生效时间窗估算。
 
 适用条件：集群 $`N`$ 个副本按每批 $`T_{\text{batch}}`$ 间隔滚动接收、单节点传播耗时 $`T_{\text{prop}}`$。凡两个强耦合字段在撕裂窗口内混用就会破坏不变量的，均需合并成原子版本快照或采用两阶段开关切换。
 
@@ -534,7 +534,7 @@ rollout 85 s, split-config window 83 s
 
 $$N_{\text{broken}} = N_{\text{rebuilds}} \times D_{\text{per\_service}}$$
 
-出处：[RT-18](./18-runtime-config-reload-sdk-bloat.md) 第 2 章依赖传递扇出上界估算。
+出处：[RT-18](./18-runtime-config-reload-sdk-bloat.md) 第 3 章依赖传递扇出上界估算。
 
 适用条件：表达无 lockfile 且未设主/次版本上界时，一条基础库回归在新构建窗口内可波及的依赖引用上限；实际受损服务数取决于有多少服务直接或间接引用了该受影响包。
 
@@ -547,7 +547,7 @@ worst case 10,000 broken builds from one unbounded dep
 
 $$V_{\text{file}} = 1.028\,H, \qquad T_{\text{stw}} = 0.54\,H, \qquad T_{\text{stw,gz}} = 3.29\,H, \qquad T_{\text{write}} = \frac{1024\,V_{\text{file}}}{250}$$
 
-出处：Oracle `jcmd` 堆转储机制[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 3 章实测基准斜率：明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s。
+出处：Oracle `jcmd` 堆转储机制[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 1 章实测基准斜率：明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s。
 
 适用条件：用于全量 `HeapDump` 行动前的量级估测，不同硬件磁盘吞吐与存活对象指针密度会让系数上下浮动；执行前仍应先将 Pod 摘流。
 
@@ -560,7 +560,7 @@ file 16.4 GiB, STW 8.6 s plain / 53 s -gz=1, write 67 s at 250 MiB/s
 
 $$\Delta_{\text{over}} = \big(H + M_{\text{nonheap}} + 1.028\,H\big) - L_{\text{cgroup}}$$
 
-出处：[RT-19](./19-online-leak-deadlock-profiling.md) 第 3 章与第 5.4 节 `tmpfs` 计入 cgroup 匿名/共享内存上限的算术。
+出处：[RT-19](./19-online-leak-deadlock-profiling.md) 第 1 章与第 5.4 节 `tmpfs` 计入 cgroup 匿名/共享内存上限的算术。
 
 适用条件：转储路径落在内存盘（如 `emptyDir.medium: Memory` 或 `/dev/shm`）且未限制转储大小时。只要输出超限值为正，容器就会在堆转储写完前被内核直接 OOMKilled，既丢现场又丢实例。
 
@@ -586,7 +586,7 @@ $ python3 tools/arith.py fdestimate 6 2086 15500
 
 $$N_{\text{exit}} = \lfloor N \cdot f_{\text{brake}} \rfloor, \qquad N_{\text{kept}} = N - N_{\text{exit}}$$
 
-出处：[RT-20](./20-service-degradation-self-healing.md) 第 1 章副本组级自愈约束。
+出处：[RT-20](./20-service-degradation-self-healing.md) 第 2 章副本组级自愈约束。
 
 适用条件：多个副本同时遇到共模故障触发自检失败时，租约或协调层最多放行 $`N_{\text{exit}}`$ 个副本自杀重启，剩余 $`N_{\text{kept}}`$ 个只摘 Readiness 等待人工研判，避免看门狗把全集群重启空。
 
@@ -612,7 +612,7 @@ $ python3 tools/arith.py cruelty 3 25
 
 $$d_1 = 0, \qquad d_k = \min\!\big(300,\; 10 \times 2^{k-2}\big)\text{ s} \quad (k \ge 2)$$
 
-出处：Kubernetes Pod 生命周期与重启退避文档[[19]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 4 章。
+出处：Kubernetes Pod 生命周期与重启退避文档[[23]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 4 章。
 
 适用条件：容器进程在重置窗口（默认运行满 10 分钟清零退避）之前反复异常退出。第 7 次重启起进入 300 s 封顶等待，与 Heroku 最长 320 min 崩溃冷却形成鲜明对照。
 
@@ -636,7 +636,7 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 - [ ] **7. 载荷解压与正则安全评审**：跑 `bomb <wire> <ratio> <limit> <base>` 确保网关与应用层均设解压后硬上限；含嵌套量词的正则跑 `backtrack 30 10` 超过 1 s 时换 RE2 / Go `regexp`（2.17、2.18 节）。
 - [ ] **8. Kafka 批大小与永远失败记录追平评审**：按退化后单条耗时跑 `poll <records> <s_per_rec> <interval>`，批处理时间大于间隔一半时下调 `max.poll.records`；跑 `poison` 验证追平余量（2.19、2.20 节）。
 - [ ] **9. 任务租约、定时散列与幂等表容量**：跑 `lease` 使重投率低于 5% 或启用 `renew` 心跳；整点定时跑 `herd` 散列峰值；跑 `idemtable` 确认数据与唯一索引留足 2 倍冗余（2.21–2.24 节）。
-- [ ] **10. 工作流续新与滚动混跑预算**：长周期轮询工作流跑 `history` 确定 `Continue-As-New` 步数（留足 51,200 事件余量）；破坏前向兼容的变更跑 `skewbudget`，预算消耗超 10% 时改扩展-迁移-收缩两阶段发布（2.25–2.27 节）。
+- [ ] **10. 工作流续新与滚动混跑预算**：长周期轮询工作流跑 `history` 确定 `Continue-As-New` 步数（留足 51,200 事件余量）；破坏前向兼容的变更跑 `skewbudget`，预算消耗超 10% 时改扩展-迁移-收缩三阶段发布（2.25–2.27 节）。
 - [ ] **11. 优雅停机与启动探针核对**：跑 `shutdown <converge> <drain> <flush>` 与 `startprobe <worst> 10 1.5`。确认 YAML 中 `preStop`、`terminationGracePeriodSeconds` 与 `startupProbe.failureThreshold` 均不低于输出值（2.28、2.31 节）。
 - [ ] **12. 活体取证与看门狗刹车核对**：大堆转储前必跑 `dumpbudget` 与 `tmpfsdump`，超限为正时改写磁盘卷；自动重启看门狗跑 `watchdog` 确认保底副本数满足峰值可用性，并核对 `crashdelay` 退避节奏（2.34、2.35、2.37、2.39 节）。
 
@@ -646,7 +646,7 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：`jvmheap` 的完整拆解与 LinkedIn/hsperfdata 案例。
 - [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)：`shutdown`、`envoy`、`naiveclose` 与 `startprobe` 的推导与实测。
 - [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：SLO 错误预算、串并联可用性与通用尾延迟算术。
-- [SYS-22｜索引｜Linux 与容器系统算术速查](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CFS 配额、页表、PSI 与存储 IO 算术。
+- [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CFS 配额、页表、PSI 与存储 IO 算术。
 - [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)：跨服务重试预算、自适应限流、HPA 与金丝雀样本量算术。
 
 ## 参考文献
@@ -659,7 +659,7 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 
 [4] Node.js / V8. deps/v8/src/heap/heap.cc (Node.js v26.x) (2026) [https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)
 
-[5] CPython. gh-75739: Add gc.freeze() to the gc module (copy-on-write and GC) (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
+[5] CPython. gh-75739: gc.freeze() - an API to mark objects as uncollectable (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
 
 [6] GNU C Library. malloc/arena.c source (2026) [https://github.com/bminor/glibc/blob/master/malloc/arena.c](https://github.com/bminor/glibc/blob/master/malloc/arena.c)
 
@@ -694,6 +694,8 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 [21] Wikimedia Foundation. Incidents/2018-07-11 kafka-eqiad, Wikitech (2018) [https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)
 
 [22] Bill Laing. Summary of Windows Azure Service Disruption on Feb 29th, 2012, Microsoft Azure Blog (2012) [https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)
+
+[23] Kubernetes. Pod Lifecycle (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 
 ---
 

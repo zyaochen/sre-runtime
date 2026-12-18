@@ -110,6 +110,17 @@ Go 里 `sync/atomic.Value` 自 Go 1.4 提供一致类型值的原子读写，文
 
 配置从 Kubernetes ConfigMap 卷进来时，文件层已经是整体替换的。kubelet 原子写入器把新内容写进带时间戳的新目录，再把 `..data` 符号链接原子重命名指向它；源码注释建议用 inotify 监视 `..data`[[20]](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/util/atomic_writer.go)。应用直接监视单个文件可能错过切换或在切换途中读到旧文件。还有三点影响热加载是否生效：更新传到 Pod 的延迟最长可达 kubelet 同步周期加缓存传播延迟[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)，同步周期 `syncFrequency` 默认 1m、变更检测策略默认 Watch[[22]](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)；以环境变量注入的 ConfigMap 不会自动更新，必须重启 Pod；以 `subPath` 挂载的容器也收不到更新[[21]](https://kubernetes.io/docs/concepts/configuration/configmap/)。
 
+在测试环境演练配置校验、原子软链切换以及 `inotifywait` 事件捕获，可执行：
+
+```bash
+# Validate the new config file first, then atomically swap the symlink via rename
+./app --validate-config /etc/app/releases/v42.yaml
+ln -sfn /etc/app/releases/v42.yaml /etc/app/config.yaml.tmp
+mv -Tf /etc/app/config.yaml.tmp /etc/app/config.yaml
+# Watch atomic rename and write events on the config directory during reload tests
+inotifywait -m -e moved_to,close_write,create /etc/app
+```
+
 ### 2.4 坏配置在所有实例上同时生效
 
 撕裂影响的是少数请求，坏配置影响的是全部实例。配置分发系统把一份文件在秒级推到全网，每个进程各自热加载，如果进程遇到不合法的内容直接崩溃，故障半径就是整个服务。
@@ -188,6 +199,16 @@ Python 标准库的 `QueueHandler` 用 `put_nowait()` 入队，需要阻塞或�
 日志写到 stdout 时，进程外还有两层缓冲。第一层是管道：Linux 2.6.11 起管道容量为 16 页，在 4096 字节页系统上即 65,536 字节；管道写满后 `write(2)` 会阻塞，直到读端取走足够数据[[28]](https://man7.org/linux/man-pages/man7/pipe.7.html)。第二层是 Docker 日志投递模式：默认直接阻塞投递；`non-blocking` 模式经中间缓冲投递（`max-buffer-size` 默认 1m 即 1 MB），缓冲满则直接丢弃新消息。文档提醒，STDERR 或 STDOUT 阻塞时，应用很可能出现意外故障[[12]](https://docs.docker.com/engine/logging/configure/)。
 
 按 4.1 节的 20,000 行/s、每行 200 字节（示意），日志速率是 4 MB/s。65,536 字节的管道在读端停住后 16.4 ms 写满，1 MB 的非阻塞缓冲 250 ms 写满。这两个时间都远短于一次日志驱动重启或日志采集器卡顿，所以「异步 appender + stdout」只是把阻塞点从 appender 移到了管道上：后台写出线程卡在 `write()`，队列随即填满，业务线程回到 4.1 节的阻塞分支。容器 stdout 管道与 containerd-shim 的完整机制见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀门禁](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
+
+怀疑日志管道或磁盘回写反压主链路时，先用 `lsof`、`iostat` 与 `/proc/meminfo` 取证：
+
+```bash
+# Inspect open stdout/stderr pipes, log files, and deleted-but-open handles
+lsof -nP -p <pid> | grep -E 'PIPE|log|deleted' | head -n 20
+# Check disk write await and kernel dirty-page backlog during logging stalls
+iostat -xz 1 5
+grep -E '^(Dirty|Writeback):' /proc/meminfo
+```
 
 ### 4.4 指标、追踪与审计上报：不占请求的超时预算
 
