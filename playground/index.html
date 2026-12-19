@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRE-Runtime · 手绘交互游乐场</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="home-link" href="../" title="返回《SRE-Runtime》电子书首页">
+          <span aria-hidden="true">&#8592;</span>
+          <span>返回电子书</span>
+        </a>
+        <h1 class="site-title">SRE-Runtime · 手绘交互游乐场</h1>
+        <span class="title-badge">纯浏览器运行 · 免装依赖 · 应用运行时实战</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="badge-count-chip" class="badge-chip" title="已解锁的通关挑战徽章">徽章 0/8</span>
+        <button id="share-link-btn" class="theme-btn" type="button" title="复制当前实验状态的直达链接">&#128279; 分享现场</button>
+        <button id="scene-card-btn" class="theme-btn" type="button" title="把当前实验状态画成一张可保存的图片卡片">&#128247; 存为卡片</button>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="切换深浅色手账模式">
+          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+          <span id="theme-label">深色手账</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div id="cors-notice" class="notice-banner hidden" role="status">
+      <div>
+        <strong>本地 file:// 访问提示：</strong>部分实验数据被浏览器安全策略拦截，直接游玩不受影响；如需加载请在仓库根目录执行
+        <code>python3 -m http.server 8000</code> 后访问 <code>http://localhost:8000/playground/</code>。
+      </div>
+      <button id="dismiss-notice" class="pb-btn" type="button">知道了</button>
+    </div>
+
+    <nav class="tab-nav" id="tab-nav" aria-label="交互模块导航">
+      <button class="tab-btn active" data-tab="0" data-tone="red" type="button">
+        <span class="tab-num">01</span>
+        <span class="tab-label">JVM 容器内存给爆</span>
+      </button>
+      <button class="tab-btn" data-tab="1" data-tone="blue" type="button">
+        <span class="tab-num">02</span>
+        <span class="tab-label">GOGC 对换空间与时间</span>
+      </button>
+      <button class="tab-btn" data-tab="2" data-tone="purple" type="button">
+        <span class="tab-num">03</span>
+        <span class="tab-label">malloc arena 碎片化</span>
+      </button>
+      <button class="tab-btn" data-tab="3" data-tone="amber" type="button">
+        <span class="tab-num">04</span>
+        <span class="tab-label">事件环阻塞一个包</span>
+      </button>
+      <button class="tab-btn" data-tab="4" data-tone="green" type="button">
+        <span class="tab-num">05</span>
+        <span class="tab-label">线程池无界队列</span>
+      </button>
+      <button class="tab-btn" data-tab="5" data-tone="teal" type="button">
+        <span class="tab-num">06</span>
+        <span class="tab-label">Little 定律定池大小</span>
+      </button>
+      <button class="tab-btn" data-tab="6" data-tone="red" type="button">
+        <span class="tab-num">07</span>
+        <span class="tab-label">连接池下超时壇潄</span>
+      </button>
+      <button class="tab-btn" data-tab="7" data-tone="slate" type="button">
+        <span class="tab-num">08</span>
+        <span class="tab-label">运行时时间剧场</span>
+      </button>
+    </nav>
+
+    <section class="workbench" aria-live="polite">
+      <div class="stage-col">
+        <div class="sketch-card stage-card">
+          <div class="stage-header">
+            <div>
+              <h2 id="stage-title" class="stage-title">加载中...</h2>
+              <div id="stage-subtitle" class="stage-subtitle"></div>
+            </div>
+            <div id="stage-header-extra"></div>
+          </div>
+          <div id="stage-host"></div>
+          <div id="stage-caption" class="event-strip hidden"></div>
+        </div>
+
+        <div id="playback-bar" class="playback-bar">
+          <div class="playback-btns">
+            <button id="btn-play" class="pb-btn primary" type="button">播放</button>
+            <button id="btn-prev" class="pb-btn" type="button">上一步</button>
+            <button id="btn-next" class="pb-btn" type="button">下一步</button>
+            <button id="btn-reset" class="pb-btn" type="button">重置</button>
+          </div>
+          <div class="timeline-wrap">
+            <input id="timeline-slider" class="timeline-slider" type="range" min="0" max="1" value="0" aria-label="演化时间轴" />
+            <span id="timeline-counter" class="timeline-counter">0 / 0</span>
+          </div>
+          <select id="speed-select" class="speed-select" aria-label="播放倍速">
+            <option value="1600">0.6x 慢速</option>
+            <option value="1000" selected>1.0x 标准</option>
+            <option value="550">1.8x 快速</option>
+            <option value="260">3.5x 极速</option>
+          </select>
+        </div>
+      </div>
+
+      <aside class="sidebar-col">
+        <div class="sketch-card" id="invariant-panel"></div>
+        <div class="sketch-card" id="controls-panel"></div>
+        <div class="sticky-card" id="explainer-panel"></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>《SRE-Runtime》配套浏览器交互实验室 · 纯原生 HTML5 / CSS3 / ES6 / 手绘 SVG</span>
+    <span>GC/线程/事件环/池化 口径取自 calc/ 与正文 · <a href="../">返回目录</a></span>
+  </footer>
+
+  <script src="./pg_core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
