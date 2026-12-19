@@ -1,115 +1,115 @@
 {
- "type": "graph",
- "title": "按下游和关键度拆池，满了就快速失败",
- "subtitle": "每个池只服务一类调用；池满或队满时走拒绝或降级，不向别的池借线程",
- "source": "来源：Hystrix wiki How it Works 与 Resilience4j Bulkhead 文档，本文第 3 章",
- "stages": [
-  {
-   "name": "入口",
-   "nodes": [
+  "type": "graph",
+  "title": "按下游和关键度拆池，满了就快速失败",
+  "subtitle": "每个池只服务一类调用；池满或队满时走拒绝或降级，不向别的池借线程",
+  "source": "来源：Hystrix wiki How it Works 与 Resilience4j Bulkhead 文档，本文第 3 章",
+  "stages": [
     {
-     "id": "in",
-     "title": "请求线程",
-     "sub": "Tomcat / Netty",
-     "tone": "base"
+      "name": "入口",
+      "nodes": [
+        {
+          "id": "in",
+          "title": "请求线程",
+          "sub": "Tomcat / Netty",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "舱壁",
+      "nodes": [
+        {
+          "id": "pcore",
+          "title": "核心接口池",
+          "sub": "下单、登录",
+          "tone": "main"
+        },
+        {
+          "id": "pio",
+          "title": "阻塞 I/O 池",
+          "sub": "文件、旧驱动",
+          "tone": "base"
+        },
+        {
+          "id": "pd",
+          "title": "下游 D 池",
+          "sub": "10 线程",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "下游与池满",
+      "nodes": [
+        {
+          "id": "dbh",
+          "title": "健康依赖",
+          "sub": "10 ms",
+          "tone": "good"
+        },
+        {
+          "id": "fs",
+          "title": "磁盘 / JDBC",
+          "tone": "base"
+        },
+        {
+          "id": "dd",
+          "title": "慢依赖 D",
+          "sub": "2 s",
+          "tone": "risk"
+        },
+        {
+          "id": "rej",
+          "title": "快速拒绝",
+          "sub": "RejectedExecution",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "备用保障",
+      "nodes": [
+        {
+          "id": "fb",
+          "title": "降级返回",
+          "sub": "缓存或默认值",
+          "tone": "good"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "name": "舱壁",
-   "nodes": [
+  ],
+  "edges": [
     {
-     "id": "pcore",
-     "title": "核心接口池",
-     "sub": "下单、登录",
-     "tone": "main"
+      "from": "in",
+      "to": "pcore"
     },
     {
-     "id": "pio",
-     "title": "阻塞 I/O 池",
-     "sub": "文件、旧驱动",
-     "tone": "base"
+      "from": "in",
+      "to": "pd"
     },
     {
-     "id": "pd",
-     "title": "下游 D 池",
-     "sub": "10 线程",
-     "tone": "contrast"
+      "from": "in",
+      "to": "pio"
+    },
+    {
+      "from": "pcore",
+      "to": "dbh"
+    },
+    {
+      "from": "pd",
+      "to": "dd"
+    },
+    {
+      "from": "pio",
+      "to": "fs"
+    },
+    {
+      "from": "pd",
+      "to": "rej"
+    },
+    {
+      "from": "rej",
+      "to": "fb"
     }
-   ]
-  },
-  {
-   "name": "下游与池满",
-   "nodes": [
-    {
-     "id": "dbh",
-     "title": "健康依赖",
-     "sub": "10 ms",
-     "tone": "good"
-    },
-    {
-     "id": "fs",
-     "title": "磁盘 / JDBC",
-     "tone": "base"
-    },
-    {
-     "id": "dd",
-     "title": "慢依赖 D",
-     "sub": "2 s",
-     "tone": "risk"
-    },
-    {
-     "id": "rej",
-     "title": "快速拒绝",
-     "sub": "RejectedExecution",
-     "tone": "risk"
-    }
-   ]
-  },
-  {
-   "name": "兜底",
-   "nodes": [
-    {
-     "id": "fb",
-     "title": "降级返回",
-     "sub": "缓存或默认值",
-     "tone": "good"
-    }
-   ]
-  }
- ],
- "edges": [
-  {
-   "from": "in",
-   "to": "pcore"
-  },
-  {
-   "from": "in",
-   "to": "pd"
-  },
-  {
-   "from": "in",
-   "to": "pio"
-  },
-  {
-   "from": "pcore",
-   "to": "dbh"
-  },
-  {
-   "from": "pd",
-   "to": "dd"
-  },
-  {
-   "from": "pio",
-   "to": "fs"
-  },
-  {
-   "from": "pd",
-   "to": "rej"
-  },
-  {
-   "from": "rej",
-   "to": "fb"
-  }
- ]
+  ]
 }

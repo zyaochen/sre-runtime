@@ -12,7 +12,7 @@
 
 本篇横跨全书两个维度。「执行与幂等」管进程的启停：RT-17 讲了一次计划内的停机怎样排空，本篇讲计划外的退出怎样不丢现场、不拖垮同组副本。「并发与调度」提供卡死的判据：RT-06 的 Event Loop Lag 和 RT-07 的死锁，在这里成为看门狗的输入。转储本身的停顿和内存代价放在 RT-19，本篇只算它和 kubelet 的时间预算是否相容。
 
-![进程判死，副本组限速，平台只做兜底](assets/20-service-degradation-self-healing/fig-01.svg)
+![进程判死，副本组限速，平台只做备用保障](assets/20-service-degradation-self-healing/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -116,13 +116,13 @@ SRE 书把两类检查分开：进程健康检查回答「这个二进制还能�
 
 这道刹车有公开的先例。第 5.1 节的 Windows Azure 2012 年闰日故障里，Fabric Controller 设有 HI 阈值，被判定故障的服务器过多时，整个集群进入类似 HI 的状态，停止内部发起的软件更新并关闭自动服务修复，复盘写明它是为了防止一个级联的软件缺陷让整个集群停机[[15]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)。SRE 书也给了同样的处置：一半任务在启动、另一半因过载探测失败即将被杀时，临时关掉健康检查，可能让系统稳定下来[[2]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
-### 2.4 降级开关：先关富字段，兜底数据要一直在用
+### 2.4 降级开关：先关富字段，备用保障数据要一直在用
 
 退出是最后一步。更早的一步是在进程内关掉非核心功能，把 CPU 和连接留给核心路径。示意：一个请求的核心路径耗 6 ms CPU，个性化推荐、富文本渲染等富字段再耗 4 ms；关掉富字段后，单核容量从 100 req/s 升到 166.7 req/s，提高 66.7%（`degrade_capacity()`）。这部分容量可以抵消一个僵尸副本被摘掉后其余副本多承担的负载。
 
 降级路径有一个常见陷阱：平时从不执行。AWS Builders' Library 的文章总结了回退逻辑的几个问题：它难以测试；文中的例子是各台 Web 服务器的本地缓存最终在差不多同一时间失效，所有服务器同时直接访问数据库；平时不执行的回退在故障时触发，很可能失败或扩大影响范围[[16]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。文章给出的改法是把回退变成故障转移，服务持续运行回退与非回退两套逻辑，以及主动把数据推到服务所在处，减少响应请求时的活动部件；结论是偏爱在生产中持续执行的代码路径，而不是很少执行的那些[[16]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 
-落到进程内：「降级到本地静态兜底」的那份数据，最好由后台任务定期刷新并在正常路径上也被读取（例如作为远程配置不可用时的默认值，平时每次启动都加载并校验），这样它坏掉的时候在平时就能发现。AWS 的静态稳定性文章给出同一个方向：在静态稳定的设计里，依赖受损时整个系统仍能继续工作[[17]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。全站级的功能开关与熔断开关架构（开关评估一致性、开关系统自身故障）在 CTL-16，本篇只讨论单个进程在本地能做的降级。
+落到进程内：「降级到本地静态备用保障」的那份数据，最好由后台任务定期刷新并在正常路径上也被读取（例如作为远程配置不可用时的默认值，平时每次启动都加载并校验），这样它坏掉的时候在平时就能发现。AWS 的静态稳定性文章给出同一个方向：在静态稳定的设计里，依赖受损时整个系统仍能继续工作[[17]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。全站级的功能开关与熔断开关架构（开关评估一致性、开关系统自身故障）在 CTL-16，本篇只讨论单个进程在本地能做的降级。
 
 值班期间核查看门狗、熔断器状态以及 OOM 转储与退出参数是否就位，可执行：
 
@@ -321,7 +321,7 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - [ ] **JVM 死锁**：看门狗周期调用 `ThreadMXBean.findDeadlockedThreads()`，返回非空 → `jcmd <pid> Thread.print > <dump-dir>/threads.txt` 后按约定退出码退出。
 - [ ] **组级刹车**：运行 `kubectl get pods -l app=<app> -o jsonpath='{range .items[*]}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}{end}' | sort | uniq -c`。单窗口内看门狗退出码副本超 25%（示意阈值）→ 看门狗切为只摘流，先查下游与配置等共模原因。
 - [ ] **OOM 参数**：执行 `jcmd <pid> VM.flags -all | grep -E 'HeapDumpOnOutOfMemoryError|HeapDumpPath|ExitOnOutOfMemoryError'`。未开转储 → 用 `jcmd <pid> VM.set_flag HeapDumpOnOutOfMemoryError true` 临时打开；未开 `ExitOnOutOfMemoryError` → 下次发布补上，防首次 OOM 后带病运行。
-- [ ] **退出码分流**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`exitCode=3` → JVM 堆 OOM，查转储；`137` 且 `OOMKilled` → 容器上限，转 RT-01/RT-04；看门狗约定退出码 → 查日志与刹车计数。
+- [ ] **退出码分流**：执行 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'`。`exitCode=3` → JVM 堆 OOM，查转储；137 且 `OOMKilled` → 容器上限，转 RT-01/RT-04；看门狗约定退出码 → 查日志与刹车计数。
 - [ ] **转储文件名**：`kubectl exec <pod> -c <sidecar> -- ls -l <dump-dir>`；存在未上传的 `java_pid1.hprof` → 下一次 OOM 的转储会失败（推断），把 `HeapDumpPath` 改为按启动时间分目录，边车上传后删除。
 - [ ] **转储时间预算**：将「已用堆 MiB ÷ 转储盘写入 MiB/s」与 `periodSeconds × failureThreshold + terminationGracePeriodSeconds`（默认 60 s）对比，并用 `dump_budget()` 复算。转储时间更长 → 放宽 liveness 或移除由 JVM 应答的 liveness。
 - [ ] **转储空间**：`kubectl get pod <pod> -o jsonpath='{.spec.containers[*].resources.limits.ephemeral-storage}'`；上限 ÷ 堆大小小于 1 → 提高上限或换独立卷；emptyDir 的 `medium` 为 `Memory` → 改回磁盘。
@@ -332,17 +332,17 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 ## 延伸阅读
 
 - 本书：[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)，探针语义、端点收敛与计划内停机的排空预算。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，转储本身的停顿代价与拿到转储之后怎样分析。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，转储本身的停顿代价与拿到转储之后怎样分析。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，看门狗所用的 Event Loop Lag 口径。
 - 本书：[RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)，退出码 137 与 `OutOfMemoryError` 的分流。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)：全站级的开关与熔断开关架构。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：瞬时过载用弃载处理，不用重启。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)：客户端侧的异常摘除与摘除上限。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率上限，组级刹车的控制面版本。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率上限，组级刹车的控制面版本。
 - [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](https://zyaochen.github.io/sre-system/09-boot-kpatch-kdump/)：系统级看门狗与内核崩溃转储。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：临时存储与内存驱逐的 kubelet 侧机制。
 - [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)：Kubernetes 舰队升级、节点滚动排空与 PDB 死锁的平台侧治理。
-- [PLT-17｜混沌与冷启动｜混沌工程实验设计与安全护栏：稳态假说、故障注入层次、自动中止与演练真效度](https://zyaochen.github.io/sre-platform/17-chaos-engineering-game-days/)：混沌工程实验设计与自动中止的安全护栏。
+- [PLT-17｜混沌与冷启动｜混沌工程实验设计与安全保护：稳态假说、故障注入层次、自动中止与演练真效度](https://zyaochen.github.io/sre-platform/17-chaos-engineering-game-days/)：混沌工程实验设计与自动中止的安全保护。
 
 ## 参考文献
 
@@ -404,4 +404,4 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 
 ---
 
-上一篇：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md) · [目录](./README.md) · 下一篇：[RT-21｜索引｜应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md)
+上一篇：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md) · [目录](./README.md) · 下一篇：[RT-21｜索引｜应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md)

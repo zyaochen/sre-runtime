@@ -154,7 +154,7 @@ $$
 
 把共享数据从大量 Python 对象改成少量大对象，是同时消掉两种写入的办法。PyTorch DataLoader 议题里的总结建议把 `__getitem__` 用到的列表、字典换成 NumPy 数组[[25]](https://github.com/pytorch/pytorch/issues/13246)；一个 NumPy 数组只有一个对象头，数据区不会因为读取被写（第 5.2 节有实测）。
 
-worker 定期重启是兜底。Gunicorn 的 `max_requests` 默认是 0，即不重启，文档称它是「limit the damage of memory leaks」的简单办法；配合 `max_requests_jitter`（19.2 加入）在 0 到设定值之间随机加一个数，避免全部 worker 同时重启[[11]](https://gunicorn.org/reference/settings/)。重启让 $`d`$ 周期性归零，代价是重启时的冷启动与连接中断，排空窗口见 RT-17。
+worker 定期重启是备用保障。Gunicorn 的 `max_requests` 默认是 0，即不重启，文档称它是「limit the damage of memory leaks」的简单办法；配合 `max_requests_jitter`（19.2 加入）在 0 到设定值之间随机加一个数，避免全部 worker 同时重启[[11]](https://gunicorn.org/reference/settings/)。重启让 $`d`$ 周期性归零，代价是重启时的冷启动与连接中断，排空窗口见 RT-17。
 
 换启动方式会放弃共享。3.14 起 Unix（macOS 除外）上 multiprocessing 与 `ProcessPoolExecutor` 的默认启动方式从 fork 改为 forkserver[[22]](https://docs.python.org/3/whatsnew/3.14.html)。spawn 与 forkserver 的子进程是全新进程，每个都要自己 import 依赖：同一篇 DataLoader 内存分析里，`import torch` 一项就让每个 worker 有约 160MB 的 USS，改用 spawn 后，序列化好的数组也不再共享，每个 worker 的 USS 约 672M[[10]](https://ppwwyyxx.com/blog/2022/Demystify-RAM-Usage-in-Multiprocess-DataLoader/)。从 fork 切到 forkserver 时，按第 1 章的式子把 $`S`$ 挪进每个 worker 的 $`w`$ 再算一遍。
 
@@ -330,7 +330,7 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 - [ ] **Python 多进程看 PSS**：执行 `for p in $(pgrep -f gunicorn); do grep -E '^(Pss|Private_Dirty)' /proc/$p/smaps_rollup; done`。PSS 之和接近 `memory.current` 且单个 worker 的 Private_Dirty 随运行时间上涨时，判定写时复制失效，按第 2.4 节处理，不要用 RSS 之和告警。
 - [ ] **preload 与 gc.freeze 的顺序**：检查是否在加载前 `gc.disable()`、`pre_fork` 里 `gc.freeze()`、`post_fork` 里 `gc.enable()`；只在 fork 前调 `gc.freeze()` → 补齐前后两步；共享数据是大量列表或字典 → 改成 NumPy 数组等少量大对象。
 - [ ] **Python 释放后 RSS 不降**：用 `PYTHONMALLOCSTATS=1` 启动一次批任务，或在进程里调 `sys._debugmallocstats()`。arena 数量多而使用中的块很少，说明是 pymalloc 高水位，把大批量短命数据移到子进程处理；`tracemalloc` 快照对比也平稳时，转 RT-04 查原生扩展或 C 分配器。
-- [ ] **worker 定期重启兜底**：`gunicorn --max-requests 10000 --max-requests-jitter 1000`（数值为示意）；重启后 PSS 回落且随时间重新上涨 → 说明存在泄漏或写时复制，重启只是止血，按上面两条定位；确认 jitter 不为 0，避免全部 worker 同时重启。
+- [ ] **worker 定期重启备用保障**：`gunicorn --max-requests 10000 --max-requests-jitter 1000`（数值为示意）；重启后 PSS 回落且随时间重新上涨 → 说明存在泄漏或写时复制，重启只是止血，按上面两条定位；确认 jitter 不为 0，避免全部 worker 同时重启。
 - [ ] **CPython 补丁号**：`python3 -c 'import sys; print(sys.version)'`；版本在 3.14.0 到 3.14.4 之间且内存明显高于 3.13 → 升级到 3.14.5 及以上，并在变更记录里写明补丁号。
 
 ## 延伸阅读
@@ -340,12 +340,12 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 - 本书下一篇：[RT-04｜内存与回收｜原生内存分配器与容器 OOM 谜题：glibc malloc、jemalloc、tcmalloc 与 RSS 虚高](./04-native-allocators-offheap.md)，本篇第 4 章与 5.3 节留下的分配器碎片问题。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，GC 停顿之外让事件循环卡顿的原因。
 - 本书：[RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)，第 4.3 节在途峰值里放大倍数的来源。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，堆快照与 `tracemalloc` 在生产上的代价。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，堆快照与 `tracemalloc` 在生产上的代价。
 - [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：写时复制、缺页与 OOM Killer 的内核侧机制。
 - [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：`memory.current`、`memory.max` 与 libuv 读取的限额从哪来。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：WorkingSet 口径与容器 OOM 归因。
 - [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：V8 JIT 代码的符号化，对应 5.1 节的火焰图取证。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：第 3.2 节的回收螺旋与重试叠加时的维持效应。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：第 3.2 节的回收螺旋与重试叠加时的维持效应。
 
 ## 参考文献
 

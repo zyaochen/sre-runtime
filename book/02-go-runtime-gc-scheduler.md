@@ -406,14 +406,14 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](https://zyaochen.github.io/sre-runtime/01-jvm-memory-gc-sre/)：JVM 侧的同类问题。
 - [RT-04｜内存与回收｜原生内存分配器与容器 OOM 谜题：glibc malloc、jemalloc、tcmalloc 与 RSS 虚高](https://zyaochen.github.io/sre-runtime/04-native-allocators-offheap/)：cgo 侧不在 `GOMEMLIMIT` 口径内的内存与 RSS 虚高。
 - [RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](https://zyaochen.github.io/sre-runtime/06-event-loop-async-gil/)：goroutine 泄漏与调度等待。
-- [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](https://zyaochen.github.io/sre-runtime/19-online-leak-deadlock-profiling/)：第 6 章止损后的泄漏取证流程。
+- [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](https://zyaochen.github.io/sre-runtime/19-online-leak-deadlock-profiling/)：第 6 章止损后的泄漏取证流程。
 - [RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](https://zyaochen.github.io/sre-runtime/22-runtime-arithmetic/)：本篇算例的公式汇总。
 - [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CFS 配额与 `memory.max` 的内核实现。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：容器内存口径与 OOM 归因。
 - [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：RSS 与 OOM Killer 的内核视角。
 - [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)：采集组件的内存防线。
 - [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：持续剖析。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：GC 死亡螺旋可以按亚稳态的维持效应来分析。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：GC 死亡螺旋可以按亚稳态的维持效应来分析。
 
 ## 参考文献
 

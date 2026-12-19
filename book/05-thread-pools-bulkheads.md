@@ -72,7 +72,7 @@ Q(t) = (\lambda - \mu)\,t, \qquad \text{wait}(t) = \frac{Q(t)}{\mu}, \qquad t^{*
 
 内存是第二条线。假设每个排队任务连同它捕获的请求对象与载荷占 16 KiB 堆（示意），队列每秒多占 1.25 MiB；持续 1 小时，队列里有 288000 个任务、4.39 GiB；如果堆里只剩 2 GiB 空闲，27.3 分钟后就是 `OutOfMemoryError`，或者先进入 GC 频繁回收却回收不出空间的状态（`unbounded_queue()`）。上面几个数字里，「超时」在 10 s 内出现，「内存耗尽」要半小时，所以无界队列的第一个症状通常是延迟，不是内存。
 
-调用方超时以后如果重试，到达率会在原来的 880 req/s 上再叠一层，积压更快。Google SRE 书把这一类现象归入级联故障：稳态下处理不过来时队列会被占满，请求排得更久、延迟上升，队列本身也用掉更多内存[[15]](https://sre.google/sre-book/addressing-cascading-failures/)。重试放大与恢复需要多深的降载，见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)；排队论在利用率接近 1 时的拐点，见 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)。
+调用方超时以后如果重试，到达率会在原来的 880 req/s 上再叠一层，积压更快。Google SRE 书把这一类现象归入级联故障：稳态下处理不过来时队列会被占满，请求排得更久、延迟上升，队列本身也用掉更多内存[[15]](https://sre.google/sre-book/addressing-cascading-failures/)。重试放大与恢复需要多深的降载，见 [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)；排队论在利用率接近 1 时的拐点，见 [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)。
 
 把同样的参数换成有界队列：队列容量取 80 个任务（示意，约等于处理率乘 0.1 s），排队时间最多约 0.1 s，超出的 10% 被立刻拒绝，其余 90% 多的请求在 1 s 内完成（推断，依据是排队上限为容量除以处理率）。有界队列把「所有人一起超时」换成「一小部分人马上失败」，后者能被调用方重试或降级，前者不能。
 
@@ -214,7 +214,7 @@ JDK 24 之后的变化与剩余场景：
 
 ### 4.4 观测：jstack 看不到虚拟线程
 
-传统的 `jstack` 线程转储不包含虚拟线程的调用栈，Netflix 的排查一开始就因此看到了「完全空闲的 JVM」[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。要看虚拟线程，用 `jcmd <pid> Thread.dump_to_file -format=text <file>` 或 `-format=json`，它列出平台线程和虚拟线程，但不包含对象地址、锁、JNI 统计等传统转储里的信息[[27]](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)。Netflix 的文章也指出，JDK 21 的 jcmd 转储里没有加锁、park 与等待的信息，他们最后是从堆转储里读出锁的状态[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。这意味着「谁持有锁」这个问题在 JDK 21 上可能要靠堆转储回答，堆转储本身的停顿与内存代价见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)。
+传统的 `jstack` 线程转储不包含虚拟线程的调用栈，Netflix 的排查一开始就因此看到了「完全空闲的 JVM」[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。要看虚拟线程，用 `jcmd <pid> Thread.dump_to_file -format=text <file>` 或 `-format=json`，它列出平台线程和虚拟线程，但不包含对象地址、锁、JNI 统计等传统转储里的信息[[27]](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)。Netflix 的文章也指出，JDK 21 的 jcmd 转储里没有加锁、park 与等待的信息，他们最后是从堆转储里读出锁的状态[[8]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)。这意味着「谁持有锁」这个问题在 JDK 21 上可能要靠堆转储回答，堆转储本身的停顿与内存代价见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)。
 
 现场取证时，可先用 `jstack` 与 `jcmd` 同时抓取平台线程、虚拟线程与钉住事件：
 
@@ -299,10 +299,10 @@ Hystrix 的设计文档是一份公开的工程实践，可以当作舱壁的参
 - 本书下一篇：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，同样的阻塞传染发生在事件循环与协程上。
 - 本书：[RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md)，第 1.1 节 Amdahl 串行部分背后的锁争用。
 - 本书：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，线程池之外的进程内队列与背压。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，线程转储、堆转储与死锁的线上取证。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，线程转储、堆转储与死锁的线上取证。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：舱壁的上限从固定值变成自适应值。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：队列满了以后丢哪些请求、在哪一层丢。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：积压加重试让系统停在坏状态。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：积压加重试让系统停在坏状态。
 - [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：利用率与排队延迟的基础。
 - [SRE-15｜韧性｜依赖治理：超时、重试预算、熔断、降级与亚稳态故障](https://zyaochen.github.io/sre-runbook/15-dependency-governance/)：舱壁与超时、熔断、降级的整体配合。
 - [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：容器 CPU 配额与运行时看到的处理器数。

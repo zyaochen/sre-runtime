@@ -244,7 +244,7 @@ ss -tanp | awk '$1=="ESTAB" && $5 ~ /:<port>$/ {print $5}' | sort | uniq -c | so
 
 ## 第 5 章 · 典型故障与公开事故：连接钉在先就绪的实例、apiserver 负载不回流、保活误判与上传窗口过小
 
-本章四个案例各对应一个机制：HTTP/1.1 keepalive 让连接钉在先就绪的 Pod 上，HTTP/2 长连接让滚动重启后的负载不再回流，保活参数相等导致误判断流，固定的 HTTP/2 接收缓冲限制上传吞吐。全系列已写过的相邻案例这里只带过。Miro 的 ALB 粘滞 Cookie 不断续期，长时间在线的用户一直钉在老实例上，部分实例承载的用户数是其他实例的 2–3 倍，完整分析见 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/) 第 5.3 节，那起事故的粘滞来自 Cookie，与本篇的连接粘滞机制不同。HTTP/2 Rapid Reset（CVE-2023-44487）是服务端被流重置洪泛的问题，见 [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)。
+本章四个案例各对应一个机制：HTTP/1.1 keepalive 让连接钉在先就绪的 Pod 上，HTTP/2 长连接让滚动重启后的负载不再回流，保活参数相等导致误判断流，固定的 HTTP/2 接收缓冲限制上传吞吐。全系列已写过的相邻案例这里只带过。Miro 的 ALB 粘滞 Cookie 不断续期，长时间在线的用户一直钉在老实例上，部分实例承载的用户数是其他实例的 2–3 倍，完整分析见 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/) 第 5.3 节，那起事故的粘滞来自 Cookie，与本篇的连接粘滞机制不同。HTTP/2 Rapid Reset（CVE-2023-44487）是服务端被流重置洪泛的问题，见 [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)。
 
 ### 5.1 【公开事故】Tinder 2019：HTTP keepalive 把连接钉在每轮发布最先就绪的 Pod 上
 

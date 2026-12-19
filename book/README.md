@@ -1,8 +1,8 @@
 # RT-00｜索引｜SRE-Runtime：地图、篇目与阅读路径
 
-> 🎯 **这本书解决什么问题**：机房、网络、容器集群和数据库监控全绿时，线上服务仍会大面积超时、雪崩、反复被 `OOMKilled` 或留下重复扣款与错乱状态——根因常常藏在应用进程内部。语言运行时的内存模型与容器限额错位，GC 停顿或分配速率打穿尾延迟预算，线程池、协程、事件循环与 GIL 在阻塞调用下发生隐蔽死锁或饥饿，HTTP/2 与 gRPC 长连接失衡放大热点，序列化与正则回溯耗尽 CPU，异步任务与长工作流在缺少幂等、续期与毒丸隔离时把一次偶发抖动放大成持续故障。这本书把 JVM、Go、Python、Node.js/V8 等主流在线微服务的进程内故障放进一套可复算的工程语言，每篇讲清机制、算术、公开案例和一份能直接照做的 Runbook 清单。
+> 🎯 **这本书解决什么问题**：机房、网络、容器集群和数据库监控全绿时，线上服务仍会大面积超时、雪崩、反复被 `OOMKilled` 或留下重复扣款与错乱状态——根因常常藏在应用进程内部。语言运行时的内存模型与容器限额错位，GC 停顿或分配速率压垮尾延迟预算，线程池、协程、事件循环与 GIL 在阻塞调用下发生隐蔽死锁或饥饿，HTTP/2 与 gRPC 长连接失衡放大热点，序列化与正则回溯耗尽 CPU，异步任务与长工作流在缺少幂等、续期与异常载荷隔离时把一次偶发抖动放大成持续故障。这本书把 JVM、Go、Python、Node.js/V8 等主流在线微服务的进程内故障放进一套可复算的工程语言，每篇讲清机制、算术、公开案例和一份能直接照做的 Runbook 清单。
 >
-> 使用方式：想系统建立进程级稳定性框架，从 RT-01 按顺序读，前四篇内存与回收和中间四篇并发与过载是后面各篇的底座；带着线上问题来的，按下面的症状表跳读，或者先翻 RT-21 的六组 Runbook 总表与案例库、RT-22 的 39 个公式子命令速查。文中公开资料核对于 2026 年 12 月。
+> 使用方式：想系统建立进程级稳定性框架，从 RT-01 按顺序读，前四篇内存与回收和中间四篇并发与过载是后面各篇的基础设施；带着线上问题来的，按下面的症状表跳读，或者先翻 RT-21 的六组 Runbook 总表与案例库、RT-22 的 39 个公式子命令速查。文中公开资料核对于 2026 年 12 月。
 
 ## 一句话主张
 
@@ -36,14 +36,14 @@
 | 09 | 客户端与协议 | [HTTP/1.1、HTTP/2 与 gRPC 客户端运维：长连接失衡、多路复用队头阻塞与保活断流](./09-http-grpc-client-pooling.md) | 9 | 3.3 万 |
 | 10 | 客户端与协议 | [客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏](./10-client-dns-tls-keepalive.md) | 9 | 3.6 万 |
 | 11 | 客户端与协议 | [序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md) | 9 | 3.5 万 |
-| 12 | 客户端与协议 | [正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md) | 9 | 3.6 万 |
+| 12 | 客户端与协议 | [正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md) | 9 | 3.6 万 |
 | 13 | 异步与工作流 | [消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) | 9 | 3.8 万 |
 | 14 | 异步与工作流 | [异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) | 9 | 3.6 万 |
 | 15 | 异步与工作流 | [长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](./15-durable-execution-workflows.md) | 9 | 3.4 万 |
 | 16 | 异步与工作流 | [滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md) | 9 | 3.5 万 |
 | 17 | 韧性与诊断 | [优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md) | 9 | 3.5 万 |
 | 18 | 韧性与诊断 | [热配置加载、SDK 依赖与进程内故障半径：动态配置撕裂、传递依赖回归与日志阻塞业务线程](./18-runtime-config-reload-sdk-bloat.md) | 9 | 3.1 万 |
-| 19 | 韧性与诊断 | [线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md) | 9 | 3.6 万 |
+| 19 | 韧性与诊断 | [线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md) | 9 | 3.6 万 |
 | 20 | 韧性与诊断 | [进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md) | 9 | 3.6 万 |
 | 21 | 索引 | [应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md) | 9 | 4.6 万 |
 | 22 | 索引 | [应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](./22-runtime-arithmetic.md) | 9 | 3.5 万 |
@@ -76,7 +76,7 @@
 
 ## 与系列其他书的分工
 
-本书只聚焦在线应用进程内部：语言运行时、进程内并发、客户端 SDK 与编解码、异步消费与工作流、以及单进程启停、活体取证与防共振自保。下表是正文明确交给系列其他书展开的边界。
+本书只聚焦在线应用进程内部：语言运行时、进程内并发、客户端 SDK 与编解码、异步消费与工作流、以及单进程启停、在线真实取证与防共振自保。下表是正文明确交给系列其他书展开的边界。
 
 | 主题 | 在这里 | 在别处 |
 |---|---|---|
@@ -85,8 +85,8 @@
 | TCP/QUIC/DNS/TLS 协议机制、Linux 网络栈与 Envoy/Nginx 服务端网关 | RT-09–12 站在应用客户端 SDK 与进程内编解码视角写连接池、粘滞与解析防线 | [SRE-Network](https://zyaochen.github.io/sre-network/) NET-03、NET-04、NET-05、NET-16 |
 | 跨服务自适应并发、弃载、重试预算、熔断与 HPA 反馈控制理论 | RT-05–08 只写单进程内部线程池、事件循环、锁与内存队列背压 | [SRE-Control](https://zyaochen.github.io/sre-control/) CTL-05、CTL-06、CTL-07、CTL-08 |
 | 数据库连接池与慢查询、分布式事务（2PC/Saga/Outbox）、在线 DDL 与 Kafka/Pulsar 服务端引擎 | RT-13–16 只写应用消费端反压、异步任务幂等、工作流重放与混跑 Schema 兼容 | [SRE-Data](https://zyaochen.github.io/sre-data/) DATA-04、DATA-09、DATA-11、DATA-16 |
-| 集群级 eBPF 持续剖析平台、日志与追踪管线建设 | RT-19–20 只讲值班 SRE 对单个故障进程的活体安全取证与火焰图判读 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-03、OBS-14 |
-| WAF 边缘正则护栏与供应链签名安全 | RT-12、RT-18 只讲进程内正则引擎选型、热配置与传递依赖故障半径 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-16、SEC-17 |
+| 集群级 eBPF 持续剖析平台、日志与追踪管线建设 | RT-19–20 只讲值班 SRE 对单个故障进程的在线真实安全取证与火焰图判读 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-03、OBS-14 |
+| WAF 边缘正则保护机制与供应链签名安全 | RT-12、RT-18 只讲进程内正则引擎选型、热配置与传递依赖故障半径 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-16、SEC-17 |
 | 供电链、制冷与热余量、物理故障域与硬件机群失效率 | 本书聚焦在线服务进程内部，底层物理机房与硬件故障外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
 | GPU 算力池化、万卡训练容错、LLM 在线推理与 Agent 运行时 | 本书聚焦通用语言服务进程（JVM/Go/Python/Node.js），AI 推理与训练平台外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
 | IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、容量压测与区域冷启动 | RT-16、RT-17 只写单服务优雅启停与混跑兼容，集群与交付平台外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上活体取证五步：先摘流、再采样、算预算、留现场、后重启</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上在线真实取证五步：先摘流、再采样、算预算、留现场、后重启</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">在役实例直接执行全量堆转储可能触发数秒 STW 或把 tmpfs 打满导致 OOMKilled</text>
 <rect x="40" y="143.2" width="179.2" height="190" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="169.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>

@@ -5,7 +5,7 @@
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">舱壁</text>
 <text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">下游与池满</text>
-<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">兜底</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">备用保障</text>
 <polyline points="252,289.7 293,289.7 293,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
 <polyline points="252,289.7 293,289.7 293,403 330,403" fill="none" stroke="#8F959E" stroke-width="2"/>

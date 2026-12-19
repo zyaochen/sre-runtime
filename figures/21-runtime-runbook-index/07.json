@@ -13,8 +13,14 @@
         "sub": "看 exitCode 与堆差",
         "tone": "risk",
         "children": [
-          { "label": "137 且堆远小于 RSS", "sub": "RT-01 / RT-04" },
-          { "label": "堆涨或 COW 膨胀", "sub": "RT-02 / RT-03 / RT-19" }
+          {
+            "label": "137 且堆远小于 RSS",
+            "sub": "RT-01 / RT-04"
+          },
+          {
+            "label": "堆涨或 COW 膨胀",
+            "sub": "RT-02 / RT-03 / RT-19"
+          }
         ]
       },
       {
@@ -22,8 +28,14 @@
         "sub": "看 STW 与 Loop Lag",
         "tone": "contrast",
         "children": [
-          { "label": "周期性 GC 或写盘阻塞", "sub": "RT-01 / RT-02 / RT-18" },
-          { "label": "Event Loop 或 GIL 卡顿", "sub": "RT-06" }
+          {
+            "label": "周期性 GC 或写盘阻塞",
+            "sub": "RT-01 / RT-02 / RT-18"
+          },
+          {
+            "label": "Event Loop 或 GIL 卡顿",
+            "sub": "RT-06"
+          }
         ]
       },
       {
@@ -31,8 +43,14 @@
         "sub": "看单线程与锁剖面",
         "tone": "base",
         "children": [
-          { "label": "单核打满在正则/解析", "sub": "RT-11 / RT-12" },
-          { "label": "多核加线程反而变慢", "sub": "RT-07" }
+          {
+            "label": "单核打满在正则/解析",
+            "sub": "RT-11 / RT-12"
+          },
+          {
+            "label": "多核加线程反而变慢",
+            "sub": "RT-07"
+          }
         ]
       },
       {
@@ -40,8 +58,14 @@
         "sub": "看活跃线程与队列",
         "tone": "base",
         "children": [
-          { "label": "池满或载体被钉住", "sub": "RT-05 / RT-08" },
-          { "label": "半开连接或 FD 耗尽", "sub": "RT-10 / RT-19" }
+          {
+            "label": "池满或载体被钉住",
+            "sub": "RT-05 / RT-08"
+          },
+          {
+            "label": "半开连接或 FD 耗尽",
+            "sub": "RT-10 / RT-19"
+          }
         ]
       },
       {
@@ -49,8 +73,14 @@
         "sub": "看混跑与停机链",
         "tone": "base",
         "children": [
-          { "label": "长连接偏斜或 GOAWAY", "sub": "RT-09 / RT-17" },
-          { "label": "反序列化错或热配撕裂", "sub": "RT-16 / RT-18" }
+          {
+            "label": "长连接偏斜或 GOAWAY",
+            "sub": "RT-09 / RT-17"
+          },
+          {
+            "label": "反序列化错或热配撕裂",
+            "sub": "RT-16 / RT-18"
+          }
         ]
       },
       {
@@ -58,8 +88,14 @@
         "sub": "看位点与重放日志",
         "tone": "base",
         "children": [
-          { "label": "再均衡循环或毒丸卡死", "sub": "RT-13 / RT-14" },
-          { "label": "重放非确定性或超限", "sub": "RT-15 / RT-20" }
+          {
+            "label": "再均衡循环或异常载荷卡死",
+            "sub": "RT-13 / RT-14"
+          },
+          {
+            "label": "重放非确定性或超限",
+            "sub": "RT-15 / RT-20"
+          }
         ]
       }
     ]

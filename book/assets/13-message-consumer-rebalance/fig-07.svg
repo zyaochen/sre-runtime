@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
 <rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">毒丸无限重试时积压每小时涨 72 万条</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">异常载荷无限重试时积压每小时涨 72 万条</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：分区写入 200 msg/s；无限重试时分区有效吞吐为 0，有界重试 3 次后转 DLQ</text>
 <text x="40" y="140" font-size="12" fill="#646A73">积压（万条）</text>
 <line x1="79.6" y1="452" x2="966.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
@@ -22,7 +22,7 @@
 <text x="671" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 h</text>
 <text x="818.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">5 h</text>
 <text x="966.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">6 h</text>
-<text x="523.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">毒丸出现后的时间</text>
+<text x="523.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">异常载荷出现后的时间</text>
 <polyline points="79.6,452 227.5,408.8 375.3,365.6 523.2,322.4 671,279.2 818.9,236 966.8,192.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
 <circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="227.5" cy="408.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>

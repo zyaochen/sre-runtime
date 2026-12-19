@@ -90,7 +90,7 @@ Worker 重放时，SDK 把代码产出的每一条命令和历史里对应位置
 (ActivityId:5, ActivityType:(Name:e) ...)
 ```
 
-这个比对的粒度有限。Temporal Go 版本控制文档指出，Go SDK 运行时检查只覆盖增删或调换 `ExecuteActivity`、`NewTimer`、`SideEffect` 等调用，不检查活动入参和定时器时长；各 SDK 实现也不同，不能代替重放测试[[9]](https://docs.temporal.io/develop/go/versioning)。sdk-go 有一个 2026-11-19 提交、截至 12 月仍未关闭且无维护者回复的 issue：Worker 重启后加载了调换两项活动顺序的代码，等在最后活动上的执行未报非确定性错误，反而把两个活动的结果对调后完成。报告者称 Java 与 Python SDK 在同样步骤下会报错[[15]](https://github.com/temporalio/sdk-go/issues/2908)。该 issue 尚未获确认，但它说明运行时检查只能作兜底。
+这个比对的粒度有限。Temporal Go 版本控制文档指出，Go SDK 运行时检查只覆盖增删或调换 `ExecuteActivity`、`NewTimer`、`SideEffect` 等调用，不检查活动入参和定时器时长；各 SDK 实现也不同，不能代替重放测试[[9]](https://docs.temporal.io/develop/go/versioning)。sdk-go 有一个 2026-11-19 提交、截至 12 月仍未关闭且无维护者回复的 issue：Worker 重启后加载了调换两项活动顺序的代码，等在最后活动上的执行未报非确定性错误，反而把两个活动的结果对调后完成。报告者称 Java 与 Python SDK 在同样步骤下会报错[[15]](https://github.com/temporalio/sdk-go/issues/2908)。该 issue 尚未获确认，但它说明运行时检查只能作备用保障。
 
 ### 2.2 时间、随机数和 map 遍历
 
@@ -220,7 +220,7 @@ if v == workflow.DefaultVersion {
 
 新版本可以先作为 Ramping Version 接一部分新工作流，比例在 0 到 100 之间[[10]](https://docs.temporal.io/worker-versioning)。可见性里有 `TemporalWorkerDeploymentVersion` 这类搜索属性，用来查某个版本上还有多少执行[[24]](https://docs.temporal.io/search-attribute)。
 
-怎么选取决于执行时长。几分钟到几小时的工作流适合 Pinned，旧版本很快排空，发版基本无需补丁；跑几十天的工作流若用 Pinned，每次发版都会多出一组需留存几十天的旧 Worker，此时 Auto-Upgrade 加补丁更省资源。确需将钉住的执行迁往新版本时，可用 `temporal workflow update-options`[[10]](https://docs.temporal.io/worker-versioning)，迁移前同样要过重放测试。两种方式都需要第 2.4 节的重放测试兜底。
+怎么选取决于执行时长。几分钟到几小时的工作流适合 Pinned，旧版本很快排空，发版基本无需补丁；跑几十天的工作流若用 Pinned，每次发版都会多出一组需留存几十天的旧 Worker，此时 Auto-Upgrade 加补丁更省资源。确需将钉住的执行迁往新版本时，可用 `temporal workflow update-options`[[10]](https://docs.temporal.io/worker-versioning)，迁移前同样要过重放测试。两种方式都需要第 2.4 节的重放测试备用保障。
 
 ### 4.3 缓存命中率决定 CPU，历史长度决定重放时的内存
 
@@ -327,7 +327,7 @@ Python SDK：更早的 2026-09-17，另一位用户报告在 1.32.0 和 1.33.0 �
 - [ ] **粘性缓存命中率**：计算 `temporal_sticky_cache_miss / (temporal_sticky_cache_hit + temporal_sticky_cache_miss)`。稳态超过 5%（示意阈值）或 `temporal_sticky_cache_total_forced_eviction` 持续上升 → 缓存容量小于活跃执行数，调大 `worker.SetStickyWorkflowCacheSize()` 或扩容 Worker，并按 4.3 节公式估算 CPU。
 - [ ] **重放耗时**：看 `temporal_workflow_task_replay_latency` 的 P99；P99 超过 1 s（示意阈值）→ 查对应工作流类型的历史长度，长历史的类型优先续新；发版期间上涨属于预期，发版后 30 min 仍不回落 → 查是否有执行在反复重试（上一条非确定性检查）。
 - [ ] **工作流任务排队**：`temporal_workflow_task_schedule_to_start_latency` P99 超过 1 s（示意阈值）→ Worker 处理不过来，对照默认 1,000 的并发工作流任务上限和 CPU 使用率，加 Worker 或错开滚动发布的批次。
-- [ ] **发版前门禁**：CI 里跑 `WorkflowReplayer` 重放从生产导出的历史，每种工作流类型、每个长等待阶段至少一份；跑 `workflowcheck ./...`（sdk-go `contrib/tools/workflowcheck`）；任一失败 → 不发版；SDK 升级同样走这道门禁。
+- [ ] **发版前校验机制**：CI 里跑 `WorkflowReplayer` 重放从生产导出的历史，每种工作流类型、每个长等待阶段至少一份；跑 `workflowcheck ./...`（sdk-go `contrib/tools/workflowcheck`）；任一失败 → 不发版；SDK 升级同样走这道校验机制。
 - [ ] **补丁清理**：列出代码里的 `GetVersion` 调用及引入日期。当旧分支对应执行已全部关闭且早于命名空间保留期 → 先把最小版本升至 1 发版，观察一个保留期无报错后再删旧分支。采用 Pinned 时，确认旧部署版本进入 Drained 后再下线旧 Worker。
 
 ## 延伸阅读

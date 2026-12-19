@@ -7,7 +7,7 @@
 - **全书 20 份正文清单共 249 项，加上两篇索引卷各 12 项共 273 项**：内存与回收 51 项、并发与过载 49 项、客户端与协议 50 项、异步与工作流 48 项、韧性与诊断 51 项。按六组重排后，语言运行时占 55 项（JVM 14、Go 20、Python 9、Node.js/V8 12），异步·工作流 48 项，客户端·协议 43 项，韧性·诊断 40 项，并发·过载 33 项，内存·GC 30 项；合并 5 处跨篇重合条目后为 244 项独立检查。
 - **77 个案例严格区分一手公开材料与机制示意**：全书收录 59 个公开案例，其中【公开事故】28 个（47.5%）、【公开事件·审计报告】17 个（28.8%）、【厂商公告】14 个（23.7%），另单列 18 个【示意】场景。典型公开事故包括 LinkedIn 写 GC 日志阻塞 1.59 s[[1]](https://engineering.linkedin.com/blog/2016/02/eliminating-large-jvm-gc-pauses-caused-by-background-io-traffic)、Discord Go 每 2 分钟延迟尖峰[[2]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)与 Cloudflare RocksDB 堆只有 RSS 三分之一[[5]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。此外还涵盖 Netflix Java 21 虚拟线程锁钉住载体[[6]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)、Stack Overflow 单条帖子停机 34 分钟[[14]](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016) 与 GitLab Pages PID 1 收不到 `SIGTERM` 致发版 502[[23]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)。
 - **排障先按外层症状分流，再落到语言或协议细节**：容器 137 杀进程先看 `memory.stat` 与堆外差值再决定查 NMT、arena 还是 COW；单核 CPU 打满先拿线程栈看正则与解析器；假死与连接积压先查线程池、事件循环 Lag 与载体钉住；发版期报错先核对 PID 1、长连接偏斜与混跑 Schema 兼容。
-- **线上活体取证守住「先摘流、再采样、算预算、留现场、后重启」五步**：直接对在役大堆进程跑全量转储或把堆转储写进内存盘，常在取证途中把容器推向二次 OOMKilled；先用低开销采样（JFR、pprof、py-spy）与 `tools/arith.py dumpbudget` 算清停顿和磁盘预算，再决定是否全量转储。
+- **线上在线真实取证守住「先摘流、再采样、算预算、留现场、后重启」五步**：直接对在役大堆进程跑全量转储或把堆转储写进内存盘，常在取证途中把容器推向二次 OOMKilled；先用低开销采样（JFR、pprof、py-spy）与 `tools/arith.py dumpbudget` 算清停顿和磁盘预算，再决定是否全量转储。
 
 全书四条核心维度在本篇汇合：内存与回收落入第 2.1、2.2 节与第 4.1 节；并发与调度落入第 2.1、2.3 节与第 4.2–4.4 节；连接与协议落入第 2.4 节与第 4.3、4.5 节；执行与幂等落入第 2.5、2.6 节与第 4.5–4.6 节。
 
@@ -18,7 +18,7 @@
 | 第 1 章 · 清单统计与重排 | 全书有多少项检查，按六组与四个时机怎么查 | 计数脚本、六组映射、去重表、时机表 | 计数脚本 |
 | 第 2 章 · 六组 Runbook 总表 | 不同语言和故障面分别先敲哪条命令、阈值是多少 | 249 项正文检查重排为六组速查表 | 各篇 Runbook |
 | 第 3 章 · 公开案例库与示意索引 | 某类运行时机制在生产里出过什么事、共性在哪 | 59 个公开案例编号表、五类放大器、18 个示意 | 一手复盘与公告 |
-| 第 4 章 · 进程级排障决策树 | 告警响了先查什么，怎么避免误操作扩大故障 | 六类起始症状分支、五步活体取证 | `jcmd` / `pprof` / `ss` |
+| 第 4 章 · 进程级排障决策树 | 告警响了先查什么，怎么避免误操作扩大故障 | 六类起始症状分支、五步在线真实取证 | `jcmd` / `pprof` / `ss` |
 | 第 5 章 · Runbook | 值班与评审时怎样把清单和案例库用起来 | 12 条使用与演练检查项 | `tools/arith.py` |
 
 ## 第 1 章 · 全书 249 项正文清单的实数统计与六组重排规则
@@ -73,14 +73,14 @@ EOF
 | 3. 并发·过载 | 33 | 32 | RT-05（10）、RT-06（3）、RT-07（11）、RT-08（9） | 线程池饱和与饥饿死锁、舱壁隔离、USL 锁争用、进程内队列与背压 |
 | 4. 客户端·协议 | 43 | 43 | RT-09（12）、RT-10（11）、RT-11（9）、RT-12（11） | HTTP/1.1/2 与 gRPC 连接池、DNS/TLS/保活、编解码与压缩、正则与解析器 |
 | 5. 异步·工作流 | 48 | 48 | RT-13（12）、RT-14（12）、RT-15（12）、RT-16（12） | Kafka 消费组与永远失败的记录、任务队列租约与幂等、Durable 重放、Schema 混跑 |
-| 6. 韧性·诊断 | 40 | 38 | RT-17（13）、RT-18（11）、RT-19（6）、RT-20（10） | PID 1 与排空窗口、热配置与同步日志阻塞、FD 与活体取证、防群体共振重启 |
+| 6. 韧性·诊断 | 40 | 38 | RT-17（13）、RT-18（11）、RT-19（6）、RT-20（10） | PID 1 与排空窗口、热配置与同步日志阻塞、FD 与在线真实取证、防群体共振重启 |
 | 合计 | 249 | 244 | 全书 20 篇正文全部覆盖 | 合并 5 处跨篇重合条目 |
 
 5 处跨篇重合条目来自不同章节从各自视角重复核对的同一入口，在总表中保留主归属条目并注明关联篇目，避免值班时重复敲同一条命令：
 
 1. **退出码 137（OOMKilled）与进程内 OOM 分流**：`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated}'` 同时出现在 RT-01 #5、RT-03 #1、RT-04 #1 与 RT-20 #7。4 条合为 1 条通用入口后净减 3 项，其中 2 项在组 2 内部合并、1 项在组 6 与组 2 跨组合并。
 2. **异步日志 appender 满队列策略**：Logback `AsyncAppender` 的 `queueSize` / `discardingThreshold` / `neverBlock` 检查同时出现在 RT-08 #5 与 RT-18 #4（2 条合为 1 条，净减 1 项，保留在组 3，组 6 注明交叉引用）。
-3. **JVM 死锁与活体线程转储**：`jcmd <pid> Thread.print -l` 同时出现在 RT-07 #10 与 RT-19 #5（2 条合为 1 条，净减 1 项，保留在组 6 活体取证入口，组 3 注明死锁关键字）。
+3. **JVM 死锁与在线真实线程转储**：`jcmd <pid> Thread.print -l` 同时出现在 RT-07 #10 与 RT-19 #5（2 条合为 1 条，净减 1 项，保留在组 6 在线真实取证入口，组 3 注明死锁关键字）。
 
 249 减去这 5 处重合，正好是 244 项独立检查。
 
@@ -168,9 +168,9 @@ EOF
 
 ### 2.5 第五组 · 异步·工作流（48 项）
 
-- **消息消费端再均衡与毒丸隔离（RT-13 #1–12；12 项）**：
+- **消息消费端再均衡与异常载荷隔离（RT-13 #1–12；12 项）**：
   - `RT-13 #1–4`：运行 `grep -cE 'CommitFailedException|LeaveGroup|Revoke' consumer.log` 判再均衡循环，并用 `arith.py poll` 确保批耗时留 50% 余量低于 `max.poll.interval.ms`。同时核对 `session.timeout.ms` 与协作式分配协议（避开 Kafka 3.2.0）。
-  - `RT-13 #5–12`：用 `kafka-consumer-groups.sh --describe` 按分区看 Lag 与位点，定位毒丸转 DLQ，捕获 `RecordDeserializationException` 并设有限 `BackOff`（禁无限重试或静默丢 400）。关闭 `enable.auto.commit`、估重试容量、建 DLQ 告警，存活探针按分区核对已提交位点是否前进（排除空闲分区），不只查 Broker 连接。
+  - `RT-13 #5–12`：用 `kafka-consumer-groups.sh --describe` 按分区看 Lag 与位点，定位异常载荷转 DLQ，捕获 `RecordDeserializationException` 并设有限 `BackOff`（禁无限重试或静默丢 400）。关闭 `enable.auto.commit`、估重试容量、建 DLQ 告警，存活探针按分区核对已提交位点是否前进（排除空闲分区），不只查 Broker 连接。
 - **异步任务队列、定时调度与幂等工程（RT-14 #1–12；12 项）**：
   - `RT-14 #1–5`：查 SQS `ApproximateReceiveCount` 与 `VisibilityTimeout` 对比执行分位数（`arith.py lease`），按 `arith.py renew` 验心跳停顿预算；盯 BullMQ `stalled` 与过期句柄。
   - `RT-14 #6–12`：扫 Celery 长延迟 `countdown`/`eta`，按秒看定时启动数并用哈希散列整点惊群（`arith.py herd`），核对 CronJob 并发与截止策略。固定幂等键、SQL 巡检僵尸 `processing` 锁、外部调用 `unknown` 走异步对账，用 `arith.py idemtable` 规划保留期容量。
@@ -312,11 +312,11 @@ EOF
 
 ## 第 4 章 · 进程级排障决策树：按六类起始症状分流
 
-值班收到告警时，往往不知道是哪一层坏了。先按最外层的六类可观测症状进入对应分支，每一步只敲低开销只读命令；在进入全量堆转储或重启前，统一走五步活体取证流程。
+值班收到告警时，往往不知道是哪一层坏了。先按最外层的六类可观测症状进入对应分支，每一步只敲低开销只读命令；在进入全量堆转储或重启前，统一走五步在线真实取证流程。
 
 ![进程级排障决策树：先按六类症状分流，再直达对应篇目](assets/21-runtime-runbook-index/fig-07.svg)
 
-![线上活体取证五步：先摘流、再采样、算预算、留现场、后重启](assets/21-runtime-runbook-index/fig-08.svg)
+![线上在线真实取证五步：先摘流、再采样、算预算、留现场、后重启](assets/21-runtime-runbook-index/fig-08.svg)
 
 ### 4.1 起始症状 A：容器 OOMKilled（137）或 RSS 持续上涨
 
@@ -373,14 +373,14 @@ EOF
 
 下面 12 条面向团队落地，将前 20 篇的 249 项检查与 59 个公开案例接进告警卡片、上线评审与季度演练。阈值均为起点建议。
 
-![从公开事故到进程级演练的四步闭环](assets/21-runtime-runbook-index/fig-09.svg)
+![从公开事故到进程级演练的四步完整链路](assets/21-runtime-runbook-index/fig-09.svg)
 
 - [ ] **1. 告警卡片绑定决策树分支与首条命令**：运行 `grep -L 'RT-' alerts/*.yaml` 查出未挂 Runbook 的进程级告警；有命中则按第 4 章六类症状补上对应篇号与只读首条命令。
 - [ ] **2. 服务注册表标明主语言与专属清单组**：核对每个核心服务的运行时（JVM / Go / Python / Node.js）与大版本。若处于已知边界版本，如 OpenJDK 低于 8u372/11.0.16、Go 1.24 升级前、CPython 3.14 增量 GC 窗口或 Kafka 客户端 3.2.0，先列升级排期。
 - [ ] **3. 上线前过一遍 `tools/arith.py` 预算**：按 [RT-22](./22-runtime-arithmetic.md) 第 3 章对容器内存、优雅停机窗口、消费批大小与幂等表容量各跑一次；实配值超出安全边界时调整配置再放行。
 - [ ] **4. 故障取证先执行摘流标签动作**：对濒临崩溃的 Pod 先执行 `kubectl label pod <pod> app=<app>-debug --overwrite` 脱离服务转发，再开始采火焰图、线程栈或转储；避免对在役大堆实例直接执行全量 `jmap`。
 - [ ] **5. 转储与诊断落盘前核对内存盘**：敲 `df -h -t tmpfs` 并跑 `python3 tools/arith.py tmpfsdump <heap> <limit> <nonheap>`；输出出现正值超限时改用独立磁盘卷或低开销采样。
-- [ ] **6. 发版门禁同时覆盖混跑兼容与 PID 1**：在 CI 加入 `buf breaking`（或 Schema 兼容性测试）与镜像 `ENTRYPOINT/CMD` exec 形式检查；出现 shell 形式启动或破坏前向兼容即阻断合入。
+- [ ] **6. 发版校验机制同时覆盖混跑兼容与 PID 1**：在 CI 加入 `buf breaking`（或 Schema 兼容性测试）与镜像 `ENTRYPOINT/CMD` exec 形式检查；出现 shell 形式启动或破坏前向兼容即阻断合入。
 - [ ] **7. 探针配置独立审计**：扫描集群全部 `Deployment` 的 `livenessProbe` 与 `startupProbe`；凡 `livenessProbe` 穿透到数据库、Redis 或下游 HTTP 服务的，拆回 `readinessProbe` 或仅查进程自身。
 - [ ] **8. 无界队列与同步日志全局盘点**：代码库检索 `newFixedThreadPool`、无参 `subscribe()`、同步 `FileAppender` 与未设上限的 `MaxRecvMsgSize`；核心链路每条队列均需有界且带满队指标。
 - [ ] **9. 副本组防群体共振巡检**：核对核心服务是否同时满足三项：合理 `PodDisruptionBudget`、定期轮换带随机寿命抖动、自动自愈看门狗配组级刹车；缺任一项列入加固清单。
@@ -392,7 +392,7 @@ EOF
 
 - [RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](./22-runtime-arithmetic.md)：本篇多处引用的 `tools/arith.py` 39 个子命令与完整公式说明。
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：全书样板篇与容器内存预算式起点。
-- [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)：第 4 章五步活体取证的完整操作细节。
+- [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)：第 4 章五步在线真实取证的完整操作细节。
 - [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：SRE 方法论层的 Runbook 索引与故障案例库。
 - [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/)：内核 cgroup、虚拟内存、调度器与 kubelet 驱逐侧的排障总表。
 - [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：跨服务限流、重试、HPA 与全局切流控制器的案例库。

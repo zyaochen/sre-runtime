@@ -34,7 +34,7 @@
 
 Event Loop Lag 指一个本该按时触发的回调实际被推迟了多久。Node.js 的 `perf_hooks.monitorEventLoopDelay()` 自 v11.10.0 起提供，它用一个定时器按 `resolution`（默认 10 ms）采样，把延迟记进直方图，单位是纳秒，可以直接取 `percentile(99)`[[10]](https://nodejs.org/api/perf_hooks.html)。同一模块的 `eventLoopUtilization()` 返回事件循环处于活跃与空闲的累计时间，其比值就是 ELU[[10]](https://nodejs.org/api/perf_hooks.html)。两者回答的问题不同：ELU 是平均忙碌程度，对应下面公式里的利用率 $`\rho`$；Lag 的分位数反映单次阻塞有多长，ELU 不高时它也可以很大。
 
-Python 的 asyncio 在调试模式下会记录执行超过 100 ms 的回调，阈值由 `loop.slow_callback_duration` 设置（单位秒）；调试模式可以用 `PYTHONASYNCIODEBUG=1`、Python 开发模式、`debug=True` 或 `loop.set_debug()` 打开[[11]](https://docs.python.org/3/library/asyncio-dev.html)。CPython 3.15.0 源码里这个属性的初值就是 `0.1`[[12]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/base_events.py)。文档对后果的描述很直接：一个函数做 1 秒 CPU 计算，所有并发的 asyncio Task 和 I/O 操作都会被推迟 1 秒[[11]](https://docs.python.org/3/library/asyncio-dev.html)。Netty 的模型相同：一个 Channel 注册到 EventLoop 之后，它的全部 I/O 操作都由这个 EventLoop 处理，一个 EventLoop 通常同时服务多个 Channel[[13]](https://netty.io/4.1/api/io/netty/channel/EventLoop.html)。
+Python 的 asyncio 在调试模式下会记录执行超过 100 ms 的回调，阈值由 `loop.slow_callback_duration` 设置（单位秒）；调试模式可以用 `PYTHONASYNCIODEBUG=1`、Python 开发模式、`debug=True` 或 `loop.set_debug()` 打开[[11]](https://docs.python.org/3/library/asyncio-dev.html)。CPython 3.15.0 源码里这个属性的初值就是 0.1[[12]](https://github.com/python/cpython/blob/v3.15.0/Lib/asyncio/base_events.py)。文档对后果的描述很直接：一个函数做 1 秒 CPU 计算，所有并发的 asyncio Task 和 I/O 操作都会被推迟 1 秒[[11]](https://docs.python.org/3/library/asyncio-dev.html)。Netty 的模型相同：一个 Channel 注册到 EventLoop 之后，它的全部 I/O 操作都由这个 EventLoop 处理，一个 EventLoop 通常同时服务多个 Channel[[13]](https://netty.io/4.1/api/io/netty/channel/EventLoop.html)。
 
 ### 1.2 预算式：排队时间与服务时间的平方成正比
 
@@ -92,7 +92,7 @@ T = 50 ms 时，P99 是无长任务时的 37 倍；换随机种子 1、2、3，P
 
 ![一次 1.3 s 解析，2.6 s 内的请求都受影响](assets/06-event-loop-async-gil/fig-03.svg)
 
-利用率越高，消化越慢：同样的 1.3 s 停顿，如果平时利用率是 0.9，净消化只有每秒 100 个（推断，依据是同一流体近似）。调用方的超时如果短于 1.3 s，这批请求会被重试，重试又进入同一个积压队列，跨服务的重试放大见 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)。正则表达式的灾难性回溯也属于这一类单次长停顿，机制与防护见 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；V8 回收造成的周期性卡顿见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md) 第 3.2 节。
+利用率越高，消化越慢：同样的 1.3 s 停顿，如果平时利用率是 0.9，净消化只有每秒 100 个（推断，依据是同一流体近似）。调用方的超时如果短于 1.3 s，这批请求会被重试，重试又进入同一个积压队列，跨服务的重试放大见 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)。正则表达式的灾难性回溯也属于这一类单次长停顿，机制与防护见 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)；V8 回收造成的周期性卡顿见 [RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md) 第 3.2 节。
 
 ## 第 2 章 · 线程池藏在异步 API 后面：libuv 的 4 个线程与 asyncio 的默认执行器
 
@@ -348,7 +348,7 @@ David Beazley 在 2010 年 2 月 16 日提交 bpo-7946「Convoy effect with I/O 
 - 本书下一篇：[RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md)，锁上的护航与饥饿，与 GIL 的护航效应同源。
 - 本书：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，线程池积压之后的内存与背压。
 - 本书：[RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md)，GMP 调度、异步抢占与 runtime/metrics。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，泄漏与死锁的线上取证。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，泄漏与死锁的线上取证。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：事件循环积压时按排队时间弃载。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：用延迟信号限制进入单执行者的并发。
 - [SYS-02｜内核｜进程线程与调度器：CFS 到 EEVDF、负载计算、抢占毛刺与 D 状态进程](https://zyaochen.github.io/sre-system/02-process-scheduler/)：GIL 交接时线程唤醒的内核侧延迟。

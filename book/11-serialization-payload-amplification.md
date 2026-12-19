@@ -128,7 +128,7 @@ Python 的 orjson 在数组或对象嵌套到 1024 层时抛 `JSONDecodeError`�
 
 ![默认上限多半限深度和单值，很少限总量](assets/11-serialization-payload-amplification/fig-04.svg)
 
-把这些默认值放在一起看：限深度、限单个字符串的约束主要防的是解析器 CPU 和栈耗尽，那部分在 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)；限总量的那一道，多数库默认留给调用方，需要在读请求体的地方自己设。
+把这些默认值放在一起看：限深度、限单个字符串的约束主要防的是解析器 CPU 和栈耗尽，那部分在 [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)；限总量的那一道，多数库默认留给调用方，需要在读请求体的地方自己设。
 
 ## 第 3 章 · 压缩是用 CPU 换带宽：1 Gbps 上的拐点与小载荷的反效果
 
@@ -257,7 +257,7 @@ protoc --decode=<pkg.MessageName> -I proto proto/service.proto < payload.pb | he
 
 ## 第 5 章 · 典型故障与公开事故：多跳消息上限不一致、流式解压绕过与解析期 GC 停顿
 
-本章第一个案例是运营方一手复盘，讲多跳链路上消息大小上限的不一致；第二、三个是厂商安全公告，分别对应解压炸弹和解码期的 GC 放大；第四个是示意。全系列已经写过的 Cloudflare 2025-11-18 中断同样是载荷超出预设上限：Bot 管理的特征文件体积翻倍，超过了为预分配内存而设的 200 个特征上限（当时实际使用约 60 个），代理随之 panic[[32]](https://blog.cloudflare.com/18-november-2025-outage/)，完整分析见 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。
+本章第一个案例是运营方一手复盘，讲多跳链路上消息大小上限的不一致；第二、三个是厂商安全公告，分别对应解压炸弹和解码期的 GC 放大；第四个是示意。全系列已经写过的 Cloudflare 2025-11-18 中断同样是载荷超出预设上限：Bot 管理的特征文件体积翻倍，超过了为预分配内存而设的 200 个特征上限（当时实际使用约 60 个），代理随之 panic[[32]](https://blog.cloudflare.com/18-november-2025-outage/)，完整分析见 [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。
 
 ### 5.1 【公开事故】Wikimedia 2017 与 2023：消息大小上限只改了一跳
 
@@ -313,7 +313,7 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 
 - 本书上一篇：[RT-10｜客户端与协议｜客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏](./10-client-dns-tls-keepalive.md)，连接本身的生命周期。
 - 本书：[RT-09｜客户端与协议｜HTTP/1.1、HTTP/2 与 gRPC 客户端运维：长连接失衡、多路复用队头阻塞与保活断流](./09-http-grpc-client-pooling.md)，大消息在 HTTP/2 多路复用连接上造成的队头阻塞。
-- 本书下一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)，深嵌套与解析器 CPU 耗尽。
+- 本书下一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)，深嵌套与解析器 CPU 耗尽。
 - 本书：[RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md)，Python 对象与 V8 堆的内存结构。
 - 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，Schema 演进与混跑期的反序列化故障。
 - [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：解码峰值落到内核侧时的回收与 OOM Killer。
@@ -399,4 +399,4 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 
 ---
 
-上一篇：[RT-10｜客户端与协议｜客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏](./10-client-dns-tls-keepalive.md) · [目录](./README.md) · 下一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)
+上一篇：[RT-10｜客户端与协议｜客户端 DNS、TLS 复用与连接生命周期：TTL 缓存固化、握手风暴与半开连接泄漏](./10-client-dns-tls-keepalive.md) · [目录](./README.md) · 下一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)

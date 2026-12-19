@@ -106,7 +106,7 @@ Cloudflare 的文章还纠正了一个流传很久的说法：`free` 不会自�
 
 glibc 有三类旋钮，每个都有代价。
 
-第一类是 arena 上限。`MALLOC_ARENA_MAX=2` 或 `4` 是最常见的处置，HADOOP-7154 建议在 `hadoop-env.sh` 里设为 4[[13]](https://issues.apache.org/jira/browse/HADOOP-7154)，Heroku 从 2019 年起对新应用默认设为 2[[15]](https://devcenter.heroku.com/articles/tuning-glibc-memory-behavior)。代价是锁争用，2.2 节的 Speedshop 转述里，执行时间的收益基本被抵消[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。服务对分配延迟敏感时，先在一个实例上比较 P99。
+第一类是 arena 上限。`MALLOC_ARENA_MAX=2` 或 4 是最常见的处置，HADOOP-7154 建议在 `hadoop-env.sh` 里设为 4[[13]](https://issues.apache.org/jira/browse/HADOOP-7154)，Heroku 从 2019 年起对新应用默认设为 2[[15]](https://devcenter.heroku.com/articles/tuning-glibc-memory-behavior)。代价是锁争用，2.2 节的 Speedshop 转述里，执行时间的收益基本被抵消[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。服务对分配延迟敏感时，先在一个实例上比较 P99。
 
 第二类是 mmap 阈值与收缩阈值。`M_MMAP_THRESHOLD` 初始值 128 × 1024 字节，但默认是动态的：释放一个大于当前阈值、不超过 `DEFAULT_MMAP_THRESHOLD_MAX` 的块时，阈值上调到这个块的大小，收缩阈值同时调到 mmap 阈值的 2 倍。只要显式设置了 `M_TRIM_THRESHOLD`、`M_TOP_PAD`、`M_MMAP_THRESHOLD`、`M_MMAP_MAX` 中的任一个，动态调整就关闭[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)。动态上调的后果是：程序释放过一次 1 MiB 的 mmap 块后，后续的 1 MiB 分配改从堆上拿，堆顶问题随之扩大（推断，依据是上述动态规则）。固定 `MALLOC_MMAP_THRESHOLD_` 能让大块始终走 `mmap`、释放即归还，代价是每次分配都是系统调用和缺页。`malloc.c` 里收缩阈值的默认值是 128 × 1024 字节[[2]](https://github.com/bminor/glibc/blob/master/malloc/malloc.c)。
 
@@ -241,7 +241,7 @@ Cloudflare 工程博客 2021 年 2 月 3 日的文章记录了配置分发系统
 
 两处细节与本篇其他来源有出入，引用时要注意。其一，文章把 `MALLOC_ARENA_MAX` 描述为每个核的 arena 数上限[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)，mallopt(3) 的说明是它直接设定 arena 数的上限，默认值 0 时才按 `M_ARENA_TEST` 的规则推算[[3]](https://man7.org/linux/man-pages/man3/mallopt.3.html)，本篇按 mallopt(3) 的口径。其二，文章开头说换分配器让内存消耗改善了将近三倍，结论部分写的是 2.5 倍[[1]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)，本篇取结论部分的数字。
 
-这个案例对应第 2 章的两种机制：arena 数随线程争用增长，空闲内存困在各个 arena 和堆顶之下。RSS 在几天内缓慢上升然后趋平，也与 Speedshop 文章描述的特征一致：碎片带来的增长呈对数形状，泄漏是线性的[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。这条区分在排障时很实用：曲线趋平的多半先查分配器，持续线性上涨的先查泄漏，后者见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)。
+这个案例对应第 2 章的两种机制：arena 数随线程争用增长，空闲内存困在各个 arena 和堆顶之下。RSS 在几天内缓慢上升然后趋平，也与 Speedshop 文章描述的特征一致：碎片带来的增长呈对数形状，泄漏是线性的[[14]](https://www.speedshop.co/2017/12/04/malloc-doubles-ruby-memory.html)。这条区分在排障时很实用：曲线趋平的多半先查分配器，持续线性上涨的先查泄漏，后者见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)。
 
 ### 5.2 【公开事件·审计报告】Apache Flink 2020：TaskManager 反复提交作业后内存增长至 OOM
 
@@ -294,7 +294,7 @@ Heroku 的文档《Tuning glibc Memory Behavior》写道，自 2019 年 9 月 24
 - 本书上一篇：[RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md)，Python 与 Node.js 的原生扩展同样经过本篇的分配器。
 - 本书：[RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)，JVM 堆与非堆的预算式和 NMT 用法。
 - 本书：[RT-02｜内存与回收｜Go 运行时内存、GC 与 GMP 调度：GOGC、GOMEMLIMIT、大对象与调度器卡顿](./02-go-runtime-gc-scheduler.md)，Go 运行时的内存归还与 `GOMEMLIMIT`。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，区分泄漏与碎片之后的取证方法。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，区分泄漏与碎片之后的取证方法。
 - [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：内核侧的页回收、大页与 OOM Killer。
 - [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：`memory.current`、`memory.max` 与内存水线。
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：WorkingSet 口径与容器 OOM 归因。

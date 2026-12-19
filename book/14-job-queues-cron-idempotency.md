@@ -10,7 +10,7 @@
 - **幂等处理分四步**：调用方生成幂等键，IETF 草案推荐用 UUID[[22]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；服务端用唯一约束原子抢占[[25]](https://www.postgresql.org/docs/current/sql-insert.html)。处理中的键须带过期时间，同键并发返回 409、参数不同返回 422[[22]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；外部调用超时结果未知时先查下游，再决定重发还是补偿[[28]](https://stripe.com/blog/idempotency)。
 - **幂等表的保留期要盖住最长的重投窗口**：5,000 TPS、保留 7 天、每行 200 B 对应 30.24 亿行、604.8 GB 数据，唯一索引约 121.0 GB（示意）。Sidekiq 默认 25 次重试约 20 天[[11]](https://github.com/sidekiq/sidekiq/wiki/Error-Handling)，按公式算出的期望值是 20.4 d，比 7 天保留期多出 13.4 d，第 8 天起的重试将查不到幂等记录。
 
-本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关注如何防止至少一次投递演变为重复副作用，核心度量是幂等键、租约超时、DLQ 积压和排空窗口。RT-13 讨论消费端的位点提交与毒丸隔离；本篇下探一层，讨论任务被领走后的租约、定时触发分布以及幂等键全生命周期。跨服务事务（2PC、Saga、Outbox）与 HTTP 写接口的五分支幂等状态机见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)，本篇只写应用进程内的任务队列、定时调度与幂等键工程。
+本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关注如何防止至少一次投递演变为重复副作用，核心度量是幂等键、租约超时、DLQ 积压和排空窗口。RT-13 讨论消费端的位点提交与异常载荷隔离；本篇下探一层，讨论任务被领走后的租约、定时触发分布以及幂等键全生命周期。跨服务事务（2PC、Saga、Outbox）与 HTTP 写接口的五分支幂等状态机见 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)，本篇只写应用进程内的任务队列、定时调度与幂等键工程。
 
 下图把三处重复来源画在一条链路上：定时器把 10 万租户的任务在同一秒放进队列，Worker 领取后租约到期、同一任务被第二个 Worker 领走，两个副本都去调用外部接口。
 
@@ -83,7 +83,7 @@ $$
 
 ![租约设在 P90，Worker 时间多出 79%](assets/14-job-queues-cron-idempotency/fig-04.svg)
 
-并发放大还会反过来拉长执行时间。Worker 池按无重复时的 1649 留余量配置时，2946 的并发需求会让任务排队。排队本身不消耗 SQS 可见性超时（计时从投递开始），但重复副本会同时冲击同一个下游，下游变慢后 $`D`$ 整体右移，越过租约的比例继续上升（推断，依据是上述预算式）。这是一个正反馈，[CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/) 讲了这类回路为什么在触发因素消失后还能自我维持。
+并发放大还会反过来拉长执行时间。Worker 池按无重复时的 1649 留余量配置时，2946 的并发需求会让任务排队。排队本身不消耗 SQS 可见性超时（计时从投递开始），但重复副本会同时冲击同一个下游，下游变慢后 $`D`$ 整体右移，越过租约的比例继续上升（推断，依据是上述预算式）。这是一个正反馈，[CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/) 讲了这类回路为什么在触发因素消失后还能自我维持。
 
 SQS 默认的 30 s 落在中位数 20 s 和 P90 之间，34.3% 的任务会被重投。把租约直接改到 P99 的 204.8 s，Worker 时间倍数降到 1.13，但 Worker 真崩溃时，任务要等 204.8 s 才会被别人接手。Celery 文档对调大可见性超时给过同样的提醒：Worker 正常关闭时会重新投递消息，调长可见性超时只会推迟断电或强杀 Worker 后丢失任务的重新投递[[7]](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html)。短租约加心跳续期（第 2 章）可以同时满足两头。
 
@@ -344,7 +344,7 @@ GitHub Actions 的事件文档对 `schedule` 触发器注明：高负载期间�
 
 ## 延伸阅读
 
-- 本书上一篇：[RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)，位点提交、毒丸隔离与有界重投。
+- 本书上一篇：[RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)，位点提交、异常载荷隔离与有界重投。
 - 本书下一篇：[RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](./15-durable-execution-workflows.md)，跑几小时到几天的工作流怎样用事件历史保存进度。
 - 本书：[RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)，GC 停顿是续期预算里最常见的一项。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，事件循环阻塞会把心跳一起卡住。
@@ -354,7 +354,7 @@ GitHub Actions 的事件文档对 `schedule` 触发器注明：高负载期间�
 - [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)：租约与 fencing token 的完整推导。
 - [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：数据库当队列时连接池的容量。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)：重试对下游的放大与退避抖动。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：执行变慢、重投增多、下游更慢的正反馈。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：执行变慢、重投增多、下游更慢的正反馈。
 
 ## 参考文献
 

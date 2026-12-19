@@ -1,6 +1,6 @@
 # RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式
 
-> 本卷将前 20 篇正文用于容量边界、GC 停顿、排队过载、载荷放大、消费反压、幂等存储、停机排空与活体取证的算式统一收拢为 `tools/arith.py` 的 39 个子命令。每个子命令均列出数学表达式、适用条件、失效边界与可复跑的真实终端输出。
+> 本卷将前 20 篇正文用于容量边界、GC 停顿、排队过载、载荷放大、消费反压、幂等存储、停机排空与在线真实取证的算式统一收拢为 `tools/arith.py` 的 39 个子命令。每个子命令均列出数学表达式、适用条件、失效边界与可复跑的真实终端输出。
 
 ## 核心结论
 
@@ -68,7 +68,7 @@ $$\text{fixed} = N_{\text{thread}} X_{\text{ss}} + \text{Metaspace} + \text{Code
 
 出处：Oracle JDK 容器内存与非堆构成[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)；正文见 [RT-01](./01-jvm-memory-gc-sre.md) 第 1 章。CLI 内部采用默认参数：`xss=1 MiB`、`metaspace=256 MiB`、`codecache=240 MiB`、`direct=512 MiB`、`other=256 MiB`、`gc_meta=3%`、`margin=10%`。
 
-适用条件：容器 cgroup 限额按二进制 `MiB` 传入（若 YAML 误写成 `4G` 须先折算为 `3814.7 MiB`）。进程内若有 JNI/RocksDB 或 Netty 超大直接内存池，实际固定非堆高于默认值，需先用 NMT 实测后再留余量。
+适用条件：容器 cgroup 限额按二进制 `MiB` 传入（若 YAML 误写成 4G 须先折算为 3814.7 MiB）。进程内若有 JNI/RocksDB 或 Netty 超大直接内存池，实际固定非堆高于默认值，需先用 NMT 实测后再留余量。
 
 ```text
 $ python3 tools/arith.py jvmheap 4096 250
@@ -387,7 +387,7 @@ $$T_{\text{stall}} = T_{\text{lease}} - T_{\text{renew}}$$
 
 出处：[RT-14](./14-job-queues-cron-idempotency.md) 第 2 章租约心跳安全边界。
 
-适用条件：Worker 刚续期成功即发生 GC STW、CPU 节流或网络分区时，在丢失租约前最多能承受的停顿时间。若续期网络调用本身超时，实际可容忍停顿还需再减去续期请求超时。
+适用条件：Worker 刚续期成功即发生 GC STW、CPU 节流或网络分区时，在丢租约过期约前最多能承受的停顿时间。若续期网络调用本身超时，实际可容忍停顿还需再减去续期请求超时。
 
 ```text
 $ python3 tools/arith.py renew 30 15
@@ -638,7 +638,7 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 - [ ] **9. 任务租约、定时散列与幂等表容量**：跑 `lease` 使重投率低于 5% 或启用 `renew` 心跳；整点定时跑 `herd` 散列峰值；跑 `idemtable` 确认数据与唯一索引留足 2 倍冗余（2.21–2.24 节）。
 - [ ] **10. 工作流续新与滚动混跑预算**：长周期轮询工作流跑 `history` 确定 `Continue-As-New` 步数（留足 51,200 事件余量）；破坏前向兼容的变更跑 `skewbudget`，预算消耗超 10% 时改扩展-迁移-收缩三阶段发布（2.25–2.27 节）。
 - [ ] **11. 优雅停机与启动探针核对**：跑 `shutdown <converge> <drain> <flush>` 与 `startprobe <worst> 10 1.5`。确认 YAML 中 `preStop`、`terminationGracePeriodSeconds` 与 `startupProbe.failureThreshold` 均不低于输出值（2.28、2.31 节）。
-- [ ] **12. 活体取证与看门狗刹车核对**：大堆转储前必跑 `dumpbudget` 与 `tmpfsdump`，超限为正时改写磁盘卷；自动重启看门狗跑 `watchdog` 确认保底副本数满足峰值可用性，并核对 `crashdelay` 退避节奏（2.34、2.35、2.37、2.39 节）。
+- [ ] **12. 在线真实取证与看门狗刹车核对**：大堆转储前必跑 `dumpbudget` 与 `tmpfsdump`，超限为正时改写磁盘卷；自动重启看门狗跑 `watchdog` 确认保底副本数满足峰值可用性，并核对 `crashdelay` 退避节奏（2.34、2.35、2.37、2.39 节）。
 
 ## 延伸阅读
 

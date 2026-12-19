@@ -1,23 +1,64 @@
 {
- "type": "tree",
- "title": "先看火焰图栈顶，再按增长阶选护栏",
- "subtitle": "适用于 CPU 打满或进程崩溃、但 GC、I/O 和下游都正常的情况",
- "source": "来源：本文第 1–4 章与第 6 章 Runbook",
- "root": {"label": "CPU 打满或进程崩溃", "sub": "GC、I/O、下游正常", "children": [
-  {"label": "栈顶在正则引擎", "tone": "risk", "children": [
-   {"label": "嵌套量词", "sub": "2^n：换线性引擎"},
-   {"label": "长空白 + 锚点", "sub": "n²：先限长再匹配"}
-  ]},
-  {"label": "栈顶在解析器", "tone": "contrast", "children": [
-   {"label": "XML 实体展开", "sub": "升级 Expat 或禁 DTD"},
-   {"label": "深嵌套", "sub": "设深度上限"}
-  ]},
-  {"label": "栈顶在模板或查询", "tone": "extra", "children": [
-   {"label": "模板循环", "sub": "沙箱加 CPU 时限"},
-   {"label": "GraphQL 扇出", "sub": "深度与节点数上限"}
-  ]},
-  {"label": "进程直接退出", "tone": "main", "children": [
-   {"label": "栈溢出", "sub": "Go 致命错误、JVM SOE"}
-  ]}
- ]}
+  "type": "tree",
+  "title": "先看火焰图栈顶，再按增长阶选保护机制",
+  "subtitle": "适用于 CPU 打满或进程崩溃、但 GC、I/O 和下游都正常的情况",
+  "source": "来源：本文第 1–4 章与第 6 章 Runbook",
+  "root": {
+    "label": "CPU 打满或进程崩溃",
+    "sub": "GC、I/O、下游正常",
+    "children": [
+      {
+        "label": "栈顶在正则引擎",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "嵌套量词",
+            "sub": "2^n：换线性引擎"
+          },
+          {
+            "label": "长空白 + 锚点",
+            "sub": "n²：先限长再匹配"
+          }
+        ]
+      },
+      {
+        "label": "栈顶在解析器",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "XML 实体展开",
+            "sub": "升级 Expat 或禁 DTD"
+          },
+          {
+            "label": "深嵌套",
+            "sub": "设深度上限"
+          }
+        ]
+      },
+      {
+        "label": "栈顶在模板或查询",
+        "tone": "extra",
+        "children": [
+          {
+            "label": "模板循环",
+            "sub": "沙箱加 CPU 时限"
+          },
+          {
+            "label": "GraphQL 扇出",
+            "sub": "深度与节点数上限"
+          }
+        ]
+      },
+      {
+        "label": "进程直接退出",
+        "tone": "main",
+        "children": [
+          {
+            "label": "栈溢出",
+            "sub": "Go 致命错误、JVM SOE"
+          }
+        ]
+      }
+    ]
+  }
 }
