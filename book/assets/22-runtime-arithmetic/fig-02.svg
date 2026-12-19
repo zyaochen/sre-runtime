@@ -15,34 +15,34 @@
 <line x1="41" y1="214" x2="1159" y2="214" stroke="#FFBA6B" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="334" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">误用类型</text>
-<text x="212.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">典型子命令</text>
-<text x="556.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">被破坏的前提</text>
-<text x="842.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">修正动作</text>
+<text x="208" y="155" font-size="14" fill="#1F2329" font-weight="bold">典型子命令</text>
+<text x="542.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">被破坏的前提</text>
+<text x="820.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">修正动作</text>
 <text x="58" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">中位数代均值</text>
-<text x="212.4" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">little / pk / poll</text>
-<text x="556.4" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">长尾分布均值远大于 P50</text>
-<text x="842.5" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">换用同一窗口的算术均值与二阶矩</text>
+<text x="208" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">little / pk / poll</text>
+<text x="542.2" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">长尾分布均值远大于 P50</text>
+<text x="820.1" y="197.9" font-size="14" fill="#D46B08" font-weight="bold">换用同一窗口的算术均值与二阶矩</text>
 <text x="58" y="249.9" font-size="14" fill="#1F2329">只看语言堆</text>
-<text x="212.4" y="238.9" font-size="14" fill="#1F2329">jvmheap / memlimit /</text>
-<text x="212.4" y="260.9" font-size="14" fill="#1F2329">tmpfsdump</text>
-<text x="556.4" y="238.9" font-size="14" fill="#1F2329">cgroup 按匿名页加 tmpfs</text>
-<text x="556.4" y="260.9" font-size="14" fill="#1F2329">统计</text>
-<text x="842.5" y="249.9" font-size="14" fill="#1F2329">补算线程栈、直接内存、碎片与转储盘</text>
+<text x="208" y="238.9" font-size="14" fill="#1F2329">jvmheap / memlimit /</text>
+<text x="208" y="260.9" font-size="14" fill="#1F2329">tmpfsdump</text>
+<text x="542.2" y="238.9" font-size="14" fill="#1F2329">cgroup 按匿名页加 tmpfs</text>
+<text x="542.2" y="260.9" font-size="14" fill="#1F2329">统计</text>
+<text x="820.1" y="249.9" font-size="14" fill="#1F2329">补算线程栈、直接内存、碎片与转储盘</text>
 <text x="58" y="311.9" font-size="14" fill="#1F2329">按独立到达算</text>
-<text x="212.4" y="311.9" font-size="14" fill="#1F2329">herd / bomb / watchdog</text>
-<text x="556.4" y="300.9" font-size="14" fill="#1F2329">惊群、共模缺陷与相位锁定强</text>
-<text x="556.4" y="322.9" font-size="14" fill="#1F2329">相关</text>
-<text x="842.5" y="300.9" font-size="14" fill="#1F2329">用散列窗口、单请求上限与组级刹车</text>
-<text x="842.5" y="322.9" font-size="14" fill="#1F2329">兜底</text>
+<text x="208" y="311.9" font-size="14" fill="#1F2329">herd / bomb / watchdog</text>
+<text x="542.2" y="300.9" font-size="14" fill="#1F2329">惊群、共模缺陷与相位锁定强</text>
+<text x="542.2" y="322.9" font-size="14" fill="#1F2329">相关</text>
+<text x="820.1" y="300.9" font-size="14" fill="#1F2329">用散列窗口、单请求上限与组级刹车备用</text>
+<text x="820.1" y="322.9" font-size="14" fill="#1F2329">保障</text>
 <text x="58" y="362.9" font-size="14" fill="#1F2329">用静态峰值</text>
 <text x="58" y="384.9" font-size="14" fill="#1F2329">外推</text>
-<text x="212.4" y="373.9" font-size="14" fill="#1F2329">usl / overflow / burst</text>
-<text x="556.4" y="373.9" font-size="14" fill="#1F2329">超载时队列与锁争用非线性恶化</text>
-<text x="842.5" y="373.9" font-size="14" fill="#1F2329">按有界队列和峰值核数 N* 设硬上限</text>
+<text x="208" y="373.9" font-size="14" fill="#1F2329">usl / overflow / burst</text>
+<text x="542.2" y="373.9" font-size="14" fill="#1F2329">超载时队列与锁争用非线性恶化</text>
+<text x="820.1" y="373.9" font-size="14" fill="#1F2329">按有界队列和峰值核数 N* 设硬上限</text>
 <text x="58" y="435.9" font-size="14" fill="#1F2329">忽略多跳串行</text>
-<text x="212.4" y="435.9" font-size="14" fill="#1F2329">shutdown / skewbudget / ndots</text>
-<text x="556.4" y="424.9" font-size="14" fill="#1F2329">收敛、排空、混跑与多跳重试</text>
-<text x="556.4" y="446.9" font-size="14" fill="#1F2329">叠加</text>
-<text x="842.5" y="435.9" font-size="14" fill="#1F2329">按全链路最慢一跳和最坏混跑比例估算</text>
+<text x="208" y="435.9" font-size="14" fill="#1F2329">shutdown / skewbudget / ndots</text>
+<text x="542.2" y="424.9" font-size="14" fill="#1F2329">收敛、排空、混跑与多跳重试</text>
+<text x="542.2" y="446.9" font-size="14" fill="#1F2329">叠加</text>
+<text x="820.1" y="435.9" font-size="14" fill="#1F2329">按全链路最慢一跳和最坏混跑比例估算</text>
 <text x="40" y="502" font-size="12" fill="#646A73" data-role="source">来源：RT-22 第 1 章与各篇算例失效边界整理</text>
 </svg>

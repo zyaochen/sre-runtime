@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
 <rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按隐蔽性与扩散速度定位进程内高危故障象限</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限触发即全站受损且监控常失真，优先在上线前用硬护栏拦截</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限触发即全站受损且监控常失真，优先在上线前用硬性保护拦截</text>
 <rect x="142.7" y="152" width="502.7" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
 <text x="162.7" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">快爆且显性</text>
 <circle cx="166.7" cy="221" r="3" fill="#FF8800"/>

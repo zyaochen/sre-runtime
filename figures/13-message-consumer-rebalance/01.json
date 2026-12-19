@@ -1,93 +1,93 @@
 {
- "type": "graph",
- "title": "消费端的四类故障都发生在 poll 与提交之间",
- "subtitle": "一条记录从分区到提交位点要经过三步，每一步都有一类典型故障",
- "source": "来源：Apache Kafka 4.4 Consumer Configs 与 KafkaConsumer 文档，本文整理",
- "stages": [
-  {
-   "name": "分区",
-   "nodes": [
+  "type": "graph",
+  "title": "消费端的四类故障都发生在 poll 与提交之间",
+  "subtitle": "一条记录从分区到提交位点要经过三步，每一步都有一类典型故障",
+  "source": "来源：Apache Kafka 4.4 Consumer Configs 与 KafkaConsumer 文档，本文整理",
+  "stages": [
     {
-     "id": "log",
-     "title": "分区日志",
-     "sub": "从已提交位点往后读"
-    }
-   ]
-  },
-  {
-   "name": "拉取",
-   "nodes": [
-    {
-     "id": "poll",
-     "title": "poll() 线程",
-     "sub": "每批至多 500 条",
-     "tone": "main"
-    }
-   ]
-  },
-  {
-   "name": "处理",
-   "nodes": [
-    {
-     "id": "deser",
-     "title": "反序列化",
-     "sub": "毒丸：每次 poll 都抛同一异常",
-     "tone": "risk"
+      "name": "分区",
+      "nodes": [
+        {
+          "id": "log",
+          "title": "分区日志",
+          "sub": "从已提交位点往后读"
+        }
+      ]
     },
     {
-     "id": "proc",
-     "title": "业务处理",
-     "sub": "1.5 s/条时一批超 300 s",
-     "tone": "risk"
-    }
-   ]
-  },
-  {
-   "name": "提交",
-   "nodes": [
-    {
-     "id": "commit",
-     "title": "提交位点",
-     "sub": "先提交会丢，后提交会重",
-     "tone": "contrast"
+      "name": "拉取",
+      "nodes": [
+        {
+          "id": "poll",
+          "title": "poll() 线程",
+          "sub": "每批至多 500 条",
+          "tone": "main"
+        }
+      ]
     },
     {
-     "id": "dlq",
-     "title": "重试主题 / DLQ",
-     "sub": "有界重投后隔离",
-     "tone": "good"
+      "name": "处理",
+      "nodes": [
+        {
+          "id": "deser",
+          "title": "反序列化",
+          "sub": "异常载荷：每次 poll 都抛同一异常",
+          "tone": "risk"
+        },
+        {
+          "id": "proc",
+          "title": "业务处理",
+          "sub": "1.5 s/条时一批超 300 s",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "提交",
+      "nodes": [
+        {
+          "id": "commit",
+          "title": "提交位点",
+          "sub": "先提交会丢，后提交会重",
+          "tone": "contrast"
+        },
+        {
+          "id": "dlq",
+          "title": "重试主题 / DLQ",
+          "sub": "有界重投后隔离",
+          "tone": "good"
+        }
+      ]
     }
-   ]
-  }
- ],
- "edges": [
-  {
-   "from": "log",
-   "to": "poll"
-  },
-  {
-   "from": "poll",
-   "to": "deser"
-  },
-  {
-   "from": "deser",
-   "to": "proc"
-  },
-  {
-   "from": "proc",
-   "to": "commit",
-   "label": "成功"
-  },
-  {
-   "from": "proc",
-   "to": "dlq",
-   "label": "失败"
-  },
-  {
-   "from": "commit",
-   "to": "log",
-   "label": "下次从这里读",
-   "dashed": true
-  }
- ]
+  ],
+  "edges": [
+    {
+      "from": "log",
+      "to": "poll"
+    },
+    {
+      "from": "poll",
+      "to": "deser"
+    },
+    {
+      "from": "deser",
+      "to": "proc"
+    },
+    {
+      "from": "proc",
+      "to": "commit",
+      "label": "成功"
+    },
+    {
+      "from": "proc",
+      "to": "dlq",
+      "label": "失败"
+    },
+    {
+      "from": "commit",
+      "to": "log",
+      "label": "下次从这里读",
+      "dashed": true
+    }
+  ]
 }

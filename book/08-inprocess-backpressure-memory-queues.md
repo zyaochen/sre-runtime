@@ -130,7 +130,7 @@ Reactor 给溢出准备了几种显式处理：`onBackpressureBuffer` 可以有�
 
 LMAX Disruptor 论文从队列的问题讲起：无界的内存队列在生产者快于消费者时会一直增长直到耗尽内存；有界队列要么基于数组要么基于链表，实际运行中通常不是接近满就是接近空，很少停在中间[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。Disruptor 的做法是启动时预分配环形缓冲的全部内存，生产者跟踪消费者的序号，以免绕回覆盖还没被消费的槽位[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。论文报告的一组延迟对比中，三级流水线的平均延迟 Disruptor 为 52 ns，`ArrayBlockingQueue` 为 32,757 ns[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。
 
-从内存角度看，预分配有两层含义。好的一面是上限在启动时就确定，不会被流量撑大；另一面是这份内存一直占着。Log4j 2 的环形缓冲默认 256 × 1024 个槽位，文档提醒它在首次使用时预分配，之后不扩不缩[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)，如果每个槽位持有的事件对象较大，几十万个槽位本身就是一笔可观的常驻内存（推断，依据是槽位数与每个事件的保留大小相乘）。异步日志环形缓冲的采集侧问题见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀门禁](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
+从内存角度看，预分配有两层含义。好的一面是上限在启动时就确定，不会被流量撑大；另一面是这份内存一直占着。Log4j 2 的环形缓冲默认 256 × 1024 个槽位，文档提醒它在首次使用时预分配，之后不扩不缩[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)，如果每个槽位持有的事件对象较大，几十万个槽位本身就是一笔可观的常驻内存（推断，依据是槽位数与每个事件的保留大小相乘）。异步日志环形缓冲的采集侧问题见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
 
 背压在这里通过生产者等待空槽传递，效果等同于阻塞生产者；Log4j 2 的 `Discard` 策略则在它前面加了一道按级别丢弃[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。
 
@@ -176,7 +176,7 @@ Netty 4.1 的 `PooledByteBufAllocator` 把直接内存组织成 arena，每个 a
 
 `netty_arena_floor()` 按源码公式算了两种机器（最大直接内存 2 GiB，示意）：
 
-![chunk 缩到 4 MiB，8 核默认底座降到 64 MiB](assets/08-inprocess-backpressure-memory-queues/fig-06.svg)
+![chunk 缩到 4 MiB，8 核默认基础设施降到 64 MiB](assets/08-inprocess-backpressure-memory-queues/fig-06.svg)
 
 - 8 核：arena 数都是 16；16 MiB chunk 时常驻底线 256 MiB，按源码注释的每 arena 3 个 chunk 估算是 768 MiB，占 2 GiB 的 37.5%；4 MiB chunk 时常驻底线 64 MiB，3 个 chunk 是 192 MiB。
 - 32 核：16 MiB chunk 时 arena 数被内存项限制在 21 个，常驻底线 336 MiB；4 MiB chunk 时 arena 数是 64 个，常驻底线 256 MiB。核数越多，「每个 arena 至少一个 chunk」这一项占比越高。
@@ -235,7 +235,7 @@ Kafka 生产者本身就是这样一级缓冲：`send()` 返回时记录只是�
 - 队列不涨、语言堆在涨，流量回落后也不降：看对象池。Go 用 `go tool pprof` 看 inuse 空间的分配点，如果大块内存的分配栈落在池的 `New` 或缓冲扩容上，就是 3.3 节的情形。
 - 堆平稳、RSS 在涨：看堆外。Netty 服务先确认分配器类型和 arena 数，再看 chunk 的使用率分布；排除了池化分配器之后，转 RT-04 查分配器碎片。
 
-几个值得常设的指标：每条队列的深度与容量之比、丢弃计数、生产方阻塞时长、池里对象的尺寸分布。深度与容量之比长期高于 80% 说明消费方已经跟不上，这时有界队列丢数据或阻塞只是时间问题。线上取证的成本与做法见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)。
+几个值得常设的指标：每条队列的深度与容量之比、丢弃计数、生产方阻塞时长、池里对象的尺寸分布。深度与容量之比长期高于 80% 说明消费方已经跟不上，这时有界队列丢数据或阻塞只是时间问题。线上取证的成本与做法见 [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)。
 
 排查慢消费者与传输层背压堆积时，先看内核套接字的 Recv-Q 与 Send-Q：
 
@@ -325,8 +325,8 @@ Netflix 在 2019-08-13 发布安全公告 NFLX-2019-002，披露了多个 HTTP/2
 - 本书下一篇：[RT-09｜客户端与协议｜HTTP/1.1、HTTP/2 与 gRPC 客户端运维：长连接失衡、多路复用队头阻塞与保活断流](./09-http-grpc-client-pooling.md)，HTTP/2 流控与客户端连接池。
 - 本书：[RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)，跨进程的消费端反压。
 - 本书：[RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](./22-runtime-arithmetic.md)，本篇三个算例的公式汇总。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律与利用率拐点。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：队列积压与重试形成的维持效应。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律与利用率拐点。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：队列积压与重试形成的维持效应。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：队列上限之外的另一种做法，动态并发上限。
 - [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：排队论的入门推导。
 - [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：OOM Killer 的内核侧机制。

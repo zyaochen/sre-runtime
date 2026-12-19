@@ -1,33 +1,48 @@
 {
   "type": "flow",
-  "title": "线上活体取证五步：先摘流、再采样、算预算、留现场、后重启",
+  "title": "线上在线真实取证五步：先摘流、再采样、算预算、留现场、后重启",
   "subtitle": "在役实例直接执行全量堆转储可能触发数秒 STW 或把 tmpfs 打满导致 OOMKilled",
   "source": "来源：RT-19、RT-20 Runbook 联合流程",
   "numbered": true,
   "steps": [
     {
       "title": "摘除服务流量",
-      "lines": ["改 Pod 标签脱离端点", "保留进程不立即删除"],
+      "lines": [
+        "改 Pod 标签脱离端点",
+        "保留进程不立即删除"
+      ],
       "tone": "main"
     },
     {
       "title": "低开销采样",
-      "lines": ["连取 3 份线程栈", "跑 JFR / pprof / py-spy"],
+      "lines": [
+        "连取 3 份线程栈",
+        "跑 JFR / pprof / py-spy"
+      ],
       "tone": "base"
     },
     {
       "title": "核对转储预算",
-      "lines": ["arith.py dumpbudget", "确认非 tmpfs 磁盘卷"],
+      "lines": [
+        "arith.py dumpbudget",
+        "确认非 tmpfs 磁盘卷"
+      ],
       "tone": "contrast"
     },
     {
       "title": "采集并归档",
-      "lines": ["写盘转储或核心快照", "按 Pod 名防重名覆盖"],
+      "lines": [
+        "写盘转储或核心快照",
+        "按 Pod 名防重名覆盖"
+      ],
       "tone": "base"
     },
     {
       "title": "受控重启恢复",
-      "lines": ["守住组级刹车与 PDB", "错峰放量防群体共振"],
+      "lines": [
+        "守住组级刹车与 PDB",
+        "错峰放量防群体共振"
+      ],
       "tone": "good"
     }
   ]

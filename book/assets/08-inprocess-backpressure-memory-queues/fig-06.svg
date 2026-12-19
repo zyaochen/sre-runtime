@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">chunk 缩到 4 MiB，8 核默认底座降到 64 MiB</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">chunk 缩到 4 MiB，8 核默认基础设施降到 64 MiB</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个用到的 arena 至少占一个 chunk；最大直接内存 2 GiB（示意）</text>
 <rect x="140" y="165.2" width="12" height="12" rx="3" fill="#FF8800"/>
 <text x="158" y="176.2" font-size="13" fill="#646A73">16 MiB chunk</text>

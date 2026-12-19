@@ -142,20 +142,20 @@ KafkaConsumer 文档列出「消费与处理解耦」的两个缺点：多个处
 
 Confluent 的 Parallel Consumer 处理这个空洞的办法是：只有在之前所有记录都处理成功时才提交，称为「highest committable offset」。超出它但已处理成功的记录保存在内存位点表中，提交时序列化并编码为 base64 字符串写入提交元数据；恢复时解出该表，重拉后直接跳过已完成记录[[3]](https://github.com/confluentinc/parallel-consumer)。它还提供按键排序模式，同键记录顺序处理、不同键并行[[3]](https://github.com/confluentinc/parallel-consumer)。代价是提交元数据变大、恢复逻辑更复杂，换来崩溃后重复处理从 496 条降到只剩未完成的几条（推断，依据是其恢复跳过机制）。
 
-## 第 3 章 · 毒丸：一条永远失败的记录怎样停住整个分区
+## 第 3 章 · 异常载荷：一条永远失败的记录怎样停住整个分区
 
 分区是有序日志，消费者组按位点前进；一条记录永远处理不了，这个分区就停在这里。
 
-### 3.1 毒丸的两类来源
+### 3.1 异常载荷的两类来源
 
-Confluent 博客给毒丸下的定义是：一条已经写进 Kafka 主题的记录，无论消费多少次都会失败[[19]](https://www.confluent.io/blog/spring-kafka-can-your-kafka-consumers-handle-a-poison-pill/)。本书的用词约定是，因格式畸形、数据边界或代码缺陷导致任意消费者反复崩溃且永不成功的消息或任务。按失败发生的位置分两类：
+Confluent 博客给异常载荷下的定义是：一条已经写进 Kafka 主题的记录，无论消费多少次都会失败[[19]](https://www.confluent.io/blog/spring-kafka-can-your-kafka-consumers-handle-a-poison-pill/)。本书的用词约定是，因格式畸形、数据边界或代码缺陷导致任意消费者反复崩溃且永不成功的消息或任务。按失败发生的位置分两类：
 
-- 反序列化毒丸：字节流解不开，比如格式损坏、与读端的 schema 不兼容。异常在 `poll()` 内部抛出，应用代码还没拿到记录。
-- 处理期毒丸：记录能解开，但业务处理必然失败，比如字段取值超出边界，或者下游对它永远返回 400。异常在应用代码里，重试多少次由错误处理器决定。
+- 反序列化异常载荷：字节流解不开，比如格式损坏、与读端的 schema 不兼容。异常在 `poll()` 内部抛出，应用代码还没拿到记录。
+- 处理期异常载荷：记录能解开，但业务处理必然失败，比如字段取值超出边界，或者下游对它永远返回 400。异常在应用代码里，重试多少次由错误处理器决定。
 
 前者停在客户端库里，后者停在应用自己的重试逻辑里。
 
-### 3.2 反序列化毒丸：poll 自己反复抛异常
+### 3.2 反序列化异常载荷：poll 自己反复抛异常
 
 KAFKA-4740 记录了这一问题：新消费者 API 若搭配会抛 `SerializationException` 的反序列化器，从 0.10.1.0 起虽能捕获该异常，但下一次 `poll()` 仍会无限次抛出同一异常。问题单给出的变通办法是改用不抛异常的反序列化器（如字节数组或字符串），或包裹一层捕获异常后返回 null，再由应用层判断 null[[4]](https://issues.apache.org/jira/browse/KAFKA-4740)。这张问题单创建于 2017-02-06，至今仍为 Open[[4]](https://issues.apache.org/jira/browse/KAFKA-4740)。
 
@@ -163,7 +163,7 @@ KAFKA-4740 记录了这一问题：新消费者 API 若搭配会抛 `Serializati
 
 框架层的做法是把异常挪出 `poll()`。Spring for Apache Kafka 提供 `ErrorHandlingDeserializer`，反序列化失败时把载荷置为 null，并把异常放进记录头，交给监听器和错误处理器决定怎么处理[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。
 
-### 3.3 处理期毒丸：重试多少次由错误处理器决定
+### 3.3 处理期异常载荷：重试多少次由错误处理器决定
 
 处理期永远失败的记录能否被隔离，取决于错误处理器的重试上限。Spring 的 `DefaultErrorHandler` 默认在失败 10 次后记 ERROR 日志并跳过。开发者也可配置自定义恢复器（如转入死信主题）和 `BackOff` 控制次数与间隔；但一旦设为 `FixedBackOff.UNLIMITED_ATTEMPTS`，就变成事实上的无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。Kafka Connect 默认遇错即停（`errors.tolerance = none`），必须显式配置才会把坏消息转入死信主题[[22]](https://www.confluent.io/blog/kafka-connect-deep-dive-error-handling-dead-letter-queues/)。
 
@@ -173,21 +173,21 @@ Uber 2018 年的博客描述了没有隔离时的情形：最难处理的那些�
 
 ### 3.4 积压算术：分区吞吐为 0 时 Lag 线性增长
 
-无限重试时，被毒丸停住的分区有效吞吐为 0，积压随时间线性增长：$`L(t) = \lambda \times t`$。毒丸被跳过以后，追平需要的时间是 $`L / (\mu - \lambda)`$，其中 $`\mu`$ 是消费能力。
+无限重试时，被异常载荷停住的分区有效吞吐为 0，积压随时间线性增长：$`L(t) = \lambda \times t`$。异常载荷被跳过以后，追平需要的时间是 $`L / (\mu - \lambda)`$，其中 $`\mu`$ 是消费能力。
 
 `poison_lag()` 的示意参数：分区写入 $`\lambda`$ = 200 msg/s，消费能力 $`\mu`$ = 1000 msg/s。
 
 - 无限重试：积压每小时增加 720,000 条，即 72 万条；逐小时为 0、72、144、216、288、360、432 万条。
-- 6 小时后积压 4,320,000 条，即 432 万条，跳过毒丸后追平要 5,400 s，即 1.5 h。
+- 6 小时后积压 4,320,000 条，即 432 万条，跳过异常载荷后追平要 5,400 s，即 1.5 h。
 - 有界重试 3 次，两次退避 1 s + 2 s，分区只停 3 s，峰值积压 600 条，0.75 s 追平。
 
-![毒丸无限重试时积压每小时涨 72 万条](assets/13-message-consumer-rebalance/fig-07.svg)
+![异常载荷无限重试时积压每小时涨 72 万条](assets/13-message-consumer-rebalance/fig-07.svg)
 
-两条曲线的差别全部来自重试次数有没有上限。有界重试下毒丸仍然失败，只是被挪到别处处理，这是第 4 章的内容。
+两条曲线的差别全部来自重试次数有没有上限。有界重试下异常载荷仍然失败，只是被挪到别处处理，这是第 4 章的内容。
 
 ## 第 4 章 · 隔离与容量：内存退避、重试主题、DLQ 与有界重投
 
-把失败记录移出主流水线有三个去处：在进程内存里排队退避，写进重试主题，或者直接进 DLQ。每个去处都有自己的容量上限，下游整体故障时，失败的不再是一条毒丸，而是每一条记录。
+把失败记录移出主流水线有三个去处：在进程内存里排队退避，写进重试主题，或者直接进 DLQ。每个去处都有自己的容量上限，下游整体故障时，失败的不再是一条异常载荷，而是每一条记录。
 
 ### 4.1 内存里退避：下游一停，队列就和流量一样大
 
@@ -227,13 +227,13 @@ Kafka 经典消费者组没有逐条记录的投递计数，重试次数由应�
 - Amazon SQS 在重驱动策略里配置 `maxReceiveCount`，即一条消息从源队列被接收多少次后移到死信队列[[7]](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)。
 - Google Cloud Pub/Sub 的死信主题要设最大投递次数，取值范围 5 到 100；文档说明这个次数是近似的，超过大约这么多次投递以后，消息会被转发到死信主题[[8]](https://cloud.google.com/pubsub/docs/handling-failures)。
 - RabbitMQ 仲裁队列从 4.0 起投递上限默认 20 次；可以用 `x-delivery-limit=-1` 恢复 3.13.x 不设上限的行为，官方不建议这样做，理由是反复重新入队会威胁队列乃至整个集群的稳定[[9]](https://www.rabbitmq.com/docs/quorum-queues)。
-- Kafka 共享组（KIP-932，Queues for Kafka）在 4.2 达到生产可用[[18]](https://kafka.apache.org/44/getting-started/upgrade/)，提供逐条确认和投递次数计数。KIP 指出，把投递失败的记录复制到死信队列可以隔离毒丸，避免永久卡住处理[[23]](https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka)。`share.delivery.count.limit` 默认 5 次[[10]](https://kafka.apache.org/44/configuration/group-configs/)。4.4 升级说明指出共享组按 KIP-1191 支持 DLQ：超过最大投递次数或被拒绝的记录可写入 DLQ，前提是将 `share.version` 升至 2 并配置 `errors.deadletterqueue.topic.name`[[18]](https://kafka.apache.org/44/getting-started/upgrade/)。
+- Kafka 共享组（KIP-932，Queues for Kafka）在 4.2 达到生产可用[[18]](https://kafka.apache.org/44/getting-started/upgrade/)，提供逐条确认和投递次数计数。KIP 指出，把投递失败的记录复制到死信队列可以隔离异常载荷，避免永久卡住处理[[23]](https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka)。`share.delivery.count.limit` 默认 5 次[[10]](https://kafka.apache.org/44/configuration/group-configs/)。4.4 升级说明指出共享组按 KIP-1191 支持 DLQ：超过最大投递次数或被拒绝的记录可写入 DLQ，前提是将 `share.version` 升至 2 并配置 `errors.deadletterqueue.topic.name`[[18]](https://kafka.apache.org/44/getting-started/upgrade/)。
 
 共享组的代价是放弃分区内有序，升级说明建议在逐条处理、不要求有序流的场景使用[[18]](https://kafka.apache.org/44/getting-started/upgrade/)。需要分区内有序的业务仍然用消费者组，在应用层实现第 4.2 节的重试链。
 
 ### 4.4 监控：位点是否前进，比 Lag 的绝对值更早报警
 
-Lag 是日志末端位点减去已提交位点。`kafka-consumer-groups.sh --describe --group` 按分区列出 CURRENT-OFFSET、LOG-END-OFFSET 和 LAG[[24]](https://kafka.apache.org/44/operations/basic-kafka-operations/)。只看 Lag 的阈值容易漏报：流量低的分区，毒丸停住几个小时 Lag 也不大；流量高的分区，正常抖动就能越过阈值。
+Lag 是日志末端位点减去已提交位点。`kafka-consumer-groups.sh --describe --group` 按分区列出 CURRENT-OFFSET、LOG-END-OFFSET 和 LAG[[24]](https://kafka.apache.org/44/operations/basic-kafka-operations/)。只看 Lag 的阈值容易漏报：流量低的分区，异常载荷停住几个小时 Lag 也不大；流量高的分区，正常抖动就能越过阈值。
 
 LinkedIn 的 Burrow 按滑动窗口评估分区状态[[25]](https://github.com/linkedin/Burrow/wiki/Consumer-Lag-Evaluation-Rules)：
 
@@ -280,7 +280,7 @@ Wikimedia 的复盘[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-
 
 复盘的检测部分写的是「六小时后由人发现，没有自动告警」。做得不好的一节补充，两位志愿部署者都在 IRC 运维频道报告过该问题，但无人意识到严重性，6 小时内没有任何处置[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。结合时间线里约 13:00 的记录可知，有人较早看到了积压，但约六小时后才升级为事故处理（推断，依据是复盘两处表述）。影响方面，发现后部署被暂停，但此前已有几次部署在故障期执行。期间 MediaWiki 错误几乎不可见，多数日志延迟数小时，复盘认为除刻意丢弃的两类日志外无永久丢失[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。复盘还提到一处侥幸：部署工具 Scap 平时按金丝雀服务器与 Logstash 检查结果决定是否中止部署，此次因 Logstash 为空，检查反而返回「All OK」[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。
 
-对照本篇机制：这些被拒日志属于处理期永远失败的记录，Elasticsearch 始终返回 400。Logstash 对它们无限重试，单个下游输出阻塞后把背压传遍整条流水线，Wikimedia 在任务 T223483 里确认了这一点[[27]](https://phabricator.wikimedia.org/T223483)。整改项包括按 Kafka 队列深度告警（T228145）以及为 Logstash 启用死信队列，但复盘紧接着注明 DLQ 在这次事故里帮不上忙，根治需统一日志格式（T234565）[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。DLQ 只能把毒丸挪开，根因在上游格式；当时若有 DLQ，被挪走的会是两类日志的全部流量（推断，依据是被拒的是这两类日志整体）。
+对照本篇机制：这些被拒日志属于处理期永远失败的记录，Elasticsearch 始终返回 400。Logstash 对它们无限重试，单个下游输出阻塞后把背压传遍整条流水线，Wikimedia 在任务 T223483 里确认了这一点[[27]](https://phabricator.wikimedia.org/T223483)。整改项包括按 Kafka 队列深度告警（T228145）以及为 Logstash 启用死信队列，但复盘紧接着注明 DLQ 在这次事故里帮不上忙，根治需统一日志格式（T234565）[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。DLQ 只能把异常载荷挪开，根因在上游格式；当时若有 DLQ，被挪走的会是两类日志的全部流量（推断，依据是被拒的是这两类日志整体）。
 
 ### 5.2 【公开事故】Wikimedia 2019-06-19：change-prop 忽略 400，任务 12 小时没有执行
 
@@ -337,10 +337,10 @@ KAFKA-14024 是 Kafka 客户端 3.2.0 的一个 Blocker 级缺陷，2022-06-26 �
 
 ## 延伸阅读
 
-- 本书上一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md)，解析期的 CPU 耗尽也是一类处理期毒丸。
+- 本书上一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)，解析期的 CPU 耗尽也是一类处理期异常载荷。
 - 本书下一篇：[RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md)，至少一次投递之后的幂等键与租约。
 - 本书：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，消费线程和处理线程池之间的有界队列。
-- 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，反序列化毒丸最常见的来源。
+- 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，反序列化异常载荷最常见的来源。
 - 本书：[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)，停机时排空处理队列再提交位点。
 - [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)：Broker 侧的副本、积压追赶，以及 Cloudflare 与 Uber 的完整案例。
 - [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)：幂等键与 Outbox。
@@ -411,4 +411,4 @@ KAFKA-14024 是 Kafka 客户端 3.2.0 的一个 Blocker 级缺陷，2022-06-26 �
 
 ---
 
-上一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](./12-regex-parsers-cpu-dos.md) · [目录](./README.md) · 下一篇：[RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md)
+上一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md) · [目录](./README.md) · 下一篇：[RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md)

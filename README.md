@@ -28,7 +28,7 @@
 
 - [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)：1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演、企业魔改与仿真
 - [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)：22 起跨层公开生产大停机的逐分钟全栈解剖、级联分类学与 12 书反查表
-- [SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)：覆盖全部 12 层的 50 道生产级开放推演题、信封背面算术与三档评估标尺
+- [SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)：覆盖全部 12 层的 50 道生产级开放推演题、快速量级估算与三档评估标尺
 - [可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)：9 套 CI 实跑 TLA+ 双配置反例与 10 个纯标准库离散事件仿真相变实验
 
 ## 目录结构
@@ -39,14 +39,14 @@
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `RT-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图，共 200 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
-| `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
-| `tools/check_book.py` | 全书门禁：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
+| `book.json` | 篇号前缀、阶段名与校验机制阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
+| `tools/check_book.py` | 全书校验机制：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 与 spec 是否一致 |
 | `tools/arith.py` | 复算书里的内存、并发、客户端、异步与诊断算术，只依赖 Python 标准库 |
 | `calc/NN.py` | 每篇一个复算脚本（RT-01～RT-20），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
 | `tools/test_check_book.py`、`tools/test_arith.py` | 上面两个脚本的单测 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站的配置、构建钩子、样式和锁定依赖 |
-| `.github/workflows/` | `check.yml` 跑 ruff、单测和门禁；`pages.yml` 构建在线版并在推送 `main` 后发布 |
+| `.github/workflows/` | `check.yml` 跑 ruff、单测和校验机制；`pages.yml` 构建在线版并在推送 `main` 后发布 |
 
 ## 怎么检查
 

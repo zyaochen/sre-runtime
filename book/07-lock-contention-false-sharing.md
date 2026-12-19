@@ -119,7 +119,7 @@ P99 用 Lindley 递推 $`W_{k+1} = \max(0,\ W_k + S_k - A_{k+1})`$ 做固定种�
 | 450 ops/s | 0.9 | 9.0 ms | 43.2 ms |
 | 480 ops/s | 0.96 | 24.0 ms | 106.2 ms |
 
-到达率从 400 涨到 480，只多了 20%，平均等锁从 4.0 ms 变成 24.0 ms，P99 从 20.8 ms 变成 106.2 ms。排队论的这条曲线在 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 有完整推导；对锁来说，结论是一把利用率超过 0.8 的锁已经在主导尾延迟。
+到达率从 400 涨到 480，只多了 20%，平均等锁从 4.0 ms 变成 24.0 ms，P99 从 20.8 ms 变成 106.2 ms。排队论的这条曲线在 [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 有完整推导；对锁来说，结论是一把利用率超过 0.8 的锁已经在主导尾延迟。
 
 ![持锁 2 ms 的临界区，每秒 480 次时 P99 等锁 106.2 ms](assets/07-lock-contention-false-sharing/fig-03.svg)
 
@@ -312,7 +312,7 @@ HAProxy 的 Willy Tarreau 与 William Lallemand 2025 年 5 月发表《The State
 
 按第 2.3 节的算例，每秒 300 次调用时，这把锁的平均等待从 1.5 ms 变成 18.6 ms，P99 从 9.1 ms 变成 132.2 ms。上游的超时重试把到达率推到每秒 450 次，ρ = 1.125，队列不再收敛：业务线程池被等锁的线程占满，健康检查也排不上，实例被判为不健康，流量转到其他实例，它们的日志盘也在同一批共享存储上，于是一起变慢。
 
-值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`。事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试，做法见 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
+值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`。事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试，做法见 [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
 
 ## 第 6 章 · Runbook：锁争用、读写锁、死锁与伪共享
 
@@ -334,11 +334,11 @@ HAProxy 的 Willy Tarreau 与 William Lallemand 2025 年 5 月发表《The State
 - 本书上一篇：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，GIL 的护航效应与 goroutine 部分死锁。
 - 本书下一篇：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，锁外的异步队列与背压。
 - 本书：[RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)，Amdahl 串行部分与线程池大小。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，线上抓线程转储与锁剖面的风险控制。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，线上抓线程转储与锁剖面的风险控制。
 - 本书：[RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)，死锁后的自动转储与重启。
 - [SYS-01｜内核｜CPU 微架构与硬件异常：流水线、IPC、Cache 一致性与 MCE/EDAC](https://zyaochen.github.io/sre-system/01-cpu-cache-hw/)：MESI、伪共享的硬件机制与 `perf c2c`。
 - [SYS-05｜内核｜系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪](https://zyaochen.github.io/sre-system/05-syscall-lock-ebpf/)：futex、内核锁与 RCU。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利用率拐点与尾延迟放大。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利用率拐点与尾延迟放大。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：用延迟信号把并发限制在 N* 附近。
 - [DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀](https://zyaochen.github.io/sre-data/02-mvcc-locks-isolation/)：数据库里的锁等待与死锁。
 - [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：PMU 采样与持续剖析。

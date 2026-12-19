@@ -19,7 +19,7 @@
 | 第 1 章 | 混跑窗口有多长，期间多少交互跨版本 | 发布时长、节点组偏差与数据驻留时间之和；$`2p(1-p)`$ | `kubectl rollout status`、`python3 calc/16.py` |
 | 第 2 章 | 哪些改动在老代码读新数据或新代码读老数据时出错 | 字段号与字段名的身份规则、未知字段策略、枚举开放与封闭、类定义耦合 | `protoc`、Jackson / `encoding/json` 配置 |
 | 第 3 章 | 混跑期一次反序列化失败要耗掉多少错误预算 | 单向失败率 $`p(1-p)`$；暂停与回滚拉长失败时间 | `python3 calc/16.py`、按版本拆分的错误率 |
-| 第 4 章 | 破坏性变更怎样拆步发布、每一步能回滚到哪 | 扩展—迁移—收缩；Schema Registry 兼容模式与升级顺序；CI 门禁 | `buf breaking`、Schema Registry 兼容性接口 |
+| 第 4 章 | 破坏性变更怎样拆步发布、每一步能回滚到哪 | 扩展—迁移—收缩；Schema Registry 兼容模式与升级顺序；CI 校验 | `buf breaking`、Schema Registry 兼容性接口 |
 | 第 5 章 | 公开事故里兼容性是怎样被破坏的 | 节点组偏差、缓存跨版本、框架默认值变化、枚举新增值 | 复盘原文与本篇算例 |
 | 第 6 章 | 发布前、发布中、回滚前分别查什么 | 12 条检查项与阈值 | 命令清单 |
 
@@ -85,7 +85,7 @@ $$P_{\text{cross}}(p) = 2p(1-p)$$
 
 ### 1.4 控制面也会跨版本写数据
 
-跨版本的不只是业务实例。Azure Front Door 2025-10-29 复盘指出，一组客户配置变更先后在两个不同的控制面构建版本上执行，生成了不兼容的配置元数据。这些变更本身合法，但部署到边缘节点后触发了数据面里的潜伏缺陷，导致异步处理崩溃。复盘还提到，预发布验证未覆盖不同控制面构建版本间的组合，整改项之一是让测试框架验证历史控制面版本生成的配置能否向后兼容[[12]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。这起事故的扩散与恢复见 [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/) 第 5.3 节。对本篇而言，它说明 $`\Delta_{\text{skew}}`$ 必须把生成数据的控制面算进去，而不能只看读数据的服务。
+跨版本的不只是业务实例。Azure Front Door 2025-10-29 复盘指出，一组客户配置变更先后在两个不同的控制面构建版本上执行，生成了不兼容的配置元数据。这些变更本身合法，但部署到边缘节点后触发了数据面里的潜伏缺陷，导致异步处理崩溃。复盘还提到，预发布验证未覆盖不同控制面构建版本间的组合，整改项之一是让测试框架验证历史控制面版本生成的配置能否向后兼容[[12]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。这起事故的扩散与恢复见 [CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/) 第 5.3 节。对本篇而言，它说明 $`\Delta_{\text{skew}}`$ 必须把生成数据的控制面算进去，而不能只看读数据的服务。
 
 ## 第 2 章 · 哪些改动会在混跑期出错：字段身份、未知字段、枚举与类定义
 
@@ -108,7 +108,7 @@ Protobuf 二进制编码里每个字段以字段号和类型开头，字段名�
 JSON 以字段名识别字段，加字段不会撞号，兼容性取决于读方怎样处理不认识的键：
 
 - ProtoJSON：官方文档写明 ProtoJSON 不支持未知字段，并把字段名与枚举值名直接写入消息，事后很难改名。删除字段是破坏性改动，会触发解析错误；解析器默认拒收未知字段，但可配置忽略选项[[15]](https://protobuf.dev/programming-guides/json/)。因此二进制格式里安全的「新增字段」，在 ProtoJSON 上也必须等所有读方升级或开启忽略未知字段后，写方才能开始写入。
-- Jackson 2.x：`DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES` 默认开启，遇无 setter 且无 `@JsonAnySetter` 兜底的属性即抛 `JsonMappingException`[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)。2.19 分支源码声明为 `FAIL_ON_UNKNOWN_PROPERTIES(true)`[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将其改为默认关闭，同时把 `FAIL_ON_NULL_FOR_PRIMITIVES` 从默认关闭改为默认开启[[17]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/DeserializationFeature.java)。Spring Framework 的 `Jackson2ObjectMapperBuilder` 会关闭 `FAIL_ON_UNKNOWN_PROPERTIES`[[18]](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/converter/json/Jackson2ObjectMapperBuilder.html)。同一份 Java 代码，用 `new ObjectMapper()` 还是框架注入的 mapper，混跑行为截然不同。
+- Jackson 2.x：`DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES` 默认开启，遇无 setter 且无 `@JsonAnySetter` 备用保障的属性即抛 `JsonMappingException`[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)。2.19 分支源码声明为 `FAIL_ON_UNKNOWN_PROPERTIES(true)`[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将其改为默认关闭，同时把 `FAIL_ON_NULL_FOR_PRIMITIVES` 从默认关闭改为默认开启[[17]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/DeserializationFeature.java)。Spring Framework 的 `Jackson2ObjectMapperBuilder` 会关闭 `FAIL_ON_UNKNOWN_PROPERTIES`[[18]](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/converter/json/Jackson2ObjectMapperBuilder.html)。同一份 Java 代码，用 `new ObjectMapper()` 还是框架注入的 mapper，混跑行为截然不同。
 - Go `encoding/json`：默认解码忽略结构体里没有的键；`Decoder.DisallowUnknownFields()` 在 go1.10 加入，打开后，目标是结构体且输入里有对应不上任何导出字段的键时返回错误[[19]](https://pkg.go.dev/encoding/json)。
 
 删除字段在 Jackson 2.x 上同样有风险，方向相反：v2 删掉一个字段后，v1 写出的数据里仍带着它，v2 按默认配置读这些老数据时会把它当作未知属性抛异常（推断，依据是上面 `FAIL_ON_UNKNOWN_PROPERTIES` 的定义），新读老方向也会失败。
@@ -126,7 +126,7 @@ Avro 的做法介于两者之间：读方同时拿到写方 Schema 和读方 Sch
 
 官方最佳实践建议枚举的第一个值是 `FOO_UNSPECIFIED`：新增值时，老客户端会把该字段看作未设置，getter 返回默认值[[14]](https://protobuf.dev/best-practices/dos-donts/)。有了显式的「未指定」，老代码至少能区分「对方没填」和「对方填了一个我认识的值」。
 
-JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，遇未知枚举值即抛异常。2.8 起提供 `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`，可配合 `@JsonEnumDefaultValue` 将未知值映射到预设默认值，但默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将这两项迁至 `EnumFeature`，默认仍关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。因此，v2 生产者写入新枚举值后，用默认 Jackson 配置的 v1 消费者每次拉取都会反复抛异常，演变为 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节所述的反序列化毒丸。Go 无内置枚举类型，通常定义为具名整数或字符串，`encoding/json` 按底层类型照常解码，合法性交由业务校验。Avro 规定写方枚举符号不在读方集合内时，读方有默认值则取默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
+JSON 侧更严格。Jackson 的 `READ_UNKNOWN_ENUM_VALUES_AS_NULL` 默认关闭，遇未知枚举值即抛异常。2.8 起提供 `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`，可配合 `@JsonEnumDefaultValue` 将未知值映射到预设默认值，但默认同样关闭[[5]](https://github.com/FasterXML/jackson-databind/wiki/Deserialization-Features)[[16]](https://github.com/FasterXML/jackson-databind/blob/2.19/src/main/java/com/fasterxml/jackson/databind/DeserializationFeature.java)。Jackson 3.0 将这两项迁至 `EnumFeature`，默认仍关闭[[22]](https://github.com/FasterXML/jackson-databind/blob/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)。因此，v2 生产者写入新枚举值后，用默认 Jackson 配置的 v1 消费者每次拉取都会反复抛异常，演变为 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 第 3.2 节所述的反序列化异常载荷。Go 无内置枚举类型，通常定义为具名整数或字符串，`encoding/json` 按底层类型照常解码，合法性交由业务校验。Avro 规定写方枚举符号不在读方集合内时，读方有默认值则取默认值，否则报错[[20]](https://avro.apache.org/docs/1.12.0/specification/)。
 
 ### 2.4 原生序列化：类定义就是格式
 
@@ -175,7 +175,7 @@ $$E = R \cdot \int f\big(p(t)\big)\,dt$$
 
 ### 3.4 换成未命中之后：把错误变成负载
 
-情形 D 是缓存场景里成本最低的兜底手段：读方解码失败时记录计数器，删除或忽略该条目，按未命中回源。这把错误转为源站负载，峰值 500 次/s 的额外读需要源站有余量。若源站容量紧张，回源会把兼容问题演变为过载，缓存击穿与回源保护见 [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约护栏](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)。
+情形 D 是缓存场景里成本最低的备用保障手段：读方解码失败时记录计数器，删除或忽略该条目，按未命中回源。这把错误转为源站负载，峰值 500 次/s 的额外读需要源站有余量。若源站容量紧张，回源会把兼容问题演变为过载，缓存击穿与回源保护见 [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约保护机制](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)。
 
 更省事的做法是让格式进入缓存键：键里带上格式版本号，v1 和 v2 各读各写，互不干扰，代价是发布期间缓存命中率下降、内存占用暂时翻倍。Wikimedia 的复盘提到，DiscussionTools 此前把自己写入的内容放在一个单独键的 ParserCache 里，在一次发布里改变键就能保证新旧内容不混在一起，这是一种最基本的版本化；后来为了运维需要合并了缓存，同样的回滚风险随之出现[[8]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)。
 
@@ -246,7 +246,7 @@ curl -sS -X POST -H "Content-Type: application/vnd.schemaregistry.v1+json" \
   "http://<registry>:8081/compatibility/subjects/<subject-name>/versions/latest?verbose=true"
 ```
 
-### 4.4 CI 门禁与混跑测试
+### 4.4 CI 校验与混跑测试
 
 Protobuf 侧可以在 CI 里用 Buf 对比当前分支与主干的 Schema。Buf 破坏性变更规则从严到松分为 FILE、PACKAGE、WIRE_JSON、WIRE 四类，默认为 FILE。WIRE_JSON 检测破坏二进制线路编码或 JSON 编码的改动，文档将其列为推荐最低级别[[28]](https://buf.build/docs/breaking/rules/)。相关规则包括 `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`（删字段须保留字段号）、`FIELD_SAME_TYPE` 与 `FIELD_WIRE_COMPATIBLE_TYPE`[[28]](https://buf.build/docs/breaking/rules/)。`--against` 参数接受 Git 输入，可指定分支或标签[[29]](https://buf.build/docs/breaking/quickstart/)：
 
@@ -355,8 +355,8 @@ Wikimedia 事故报告记录了一次 MediaWiki 版本列车（train）故障[[8
 - 本书：[RT-18｜韧性与诊断｜热配置加载、SDK 依赖与进程内故障半径：动态配置撕裂、传递依赖回归与日志阻塞业务线程](./18-runtime-config-reload-sdk-bloat.md)，传递依赖升级带来的行为变化。
 - [DATA-11｜数据库与多活｜水平分片与无锁变更：一致性哈希与双写迁移、gh-ost 在线 DDL 与元数据锁（MDL）阻塞链](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/)：数据库层的在线 DDL 与双写迁移，本篇只讲应用进程之间的数据格式。
 - [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](https://zyaochen.github.io/sre-control/14-progressive-delivery-controllers/)：控制器怎样分批推进、分析与自动回滚。
-- [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/)：Azure Front Door 2025-10-29 的完整经过。
-- [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约护栏](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)：解码失败按未命中处理之后的回源保护。
+- [CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](https://zyaochen.github.io/sre-control/20-global-traffic-shift-control/)：Azure Front Door 2025-10-29 的完整经过。
+- [DATA-15｜缓存与流存储｜缓存与数据库一致性：Cache-Aside 并发脏写、延迟双删盲区、CDC 异步失效与 Lease 租约保护机制](https://zyaochen.github.io/sre-data/15-cache-db-consistency/)：解码失败按未命中处理之后的回源保护。
 - [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)：消息保留与积压追赶，决定 $`T_{\text{data}}`$ 的那一侧。
 
 ## 参考文献

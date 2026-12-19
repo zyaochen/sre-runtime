@@ -1,43 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 489.5" width="1200" height="489.5">
-<rect x="0" y="0" width="1200" height="489.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 537" width="1200" height="537">
+<rect x="0" y="0" width="1200" height="537" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">消费端的四类故障都发生在 poll 与提交之间</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">一条记录从分区到提交位点要经过三步，每一步都有一类典型故障</text>
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">分区</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">拉取</text>
 <text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">处理</text>
 <text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">提交</text>
-<polyline points="252,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
-<polyline points="556,190.5 634,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="634,184.5 644,190.5 634,196.5" fill="#8F959E"/>
-<polyline points="860,289.5 901,289.5 901,240 938,240" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="938,234 948,240 938,246" fill="#8F959E"/>
-<polyline points="860,289.5 901,289.5 901,339 938,339" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="938,333 948,339 938,345" fill="#8F959E"/>
-<polyline points="1018.6,276.5 1018.6,397.5 181.4,397.5 181.4,237" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="175.4,237 181.4,227 187.4,237" fill="#8F959E"/>
-<polyline points="752,227 752,243" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="746,243 752,253 758,243" fill="#8F959E"/>
-<rect x="40" y="158" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
-<text x="144" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分区日志</text>
-<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">从已提交位点往后读</text>
-<rect x="344" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
-<text x="448" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">poll() 线程</text>
-<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">每批至多 500 条</text>
-<rect x="648" y="158" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<polyline points="252,200 330,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,194 340,200 330,206" fill="#8F959E"/>
+<polyline points="556,200 634,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,194 644,200 634,206" fill="#8F959E"/>
+<polyline points="860,318 901,318 901,259 938,259" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,253 948,259 938,265" fill="#8F959E"/>
+<polyline points="860,318 901,318 901,377 938,377" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,371 948,377 938,383" fill="#8F959E"/>
+<polyline points="1018.6,305 1018.6,445 181.4,445 181.4,256" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="175.4,256 181.4,246 187.4,256" fill="#8F959E"/>
+<polyline points="752,246 752,262" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,262 752,272 758,262" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分区日志</text>
+<text x="144" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">从已提交位点往后读</text>
+<rect x="344" y="158" width="208" height="84" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">poll() 线程</text>
+<text x="448" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">每批至多 500 条</text>
+<rect x="648" y="158" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">反序列化</text>
-<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">毒丸：每次 poll 都抛同一异常</text>
-<rect x="648" y="257" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="752" y="284.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务处理</text>
-<text x="752" y="304.7" font-size="12" fill="#646A73" text-anchor="middle">1.5 s/条时一批超 300 s</text>
-<rect x="952" y="207.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="1056" y="235.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">提交位点</text>
-<text x="1056" y="255.2" font-size="12" fill="#646A73" text-anchor="middle">先提交会丢，后提交会重</text>
-<rect x="952" y="306.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
-<text x="1056" y="334.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重试主题 / DLQ</text>
-<text x="1056" y="354.2" font-size="12" fill="#646A73" text-anchor="middle">有界重投后隔离</text>
-<text x="909" y="268.8" font-size="12" fill="#646A73">成功</text>
-<text x="909" y="318.2" font-size="12" fill="#646A73">失败</text>
-<text x="600" y="388.5" font-size="12" fill="#646A73" text-anchor="middle">下次从这里读</text>
-<text x="40" y="465.5" font-size="12" fill="#646A73" data-role="source">来源：Apache Kafka 4.4 Consumer Configs 与 KafkaConsumer 文档，本文整理</text>
+<text x="752" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">异常载荷：每次 poll 都抛同一</text>
+<text x="752" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">异常</text>
+<rect x="648" y="276" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务处理</text>
+<text x="752" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">1.5 s/条时一批超 300 s</text>
+<rect x="952" y="217" width="208" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="254.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">提交位点</text>
+<text x="1056" y="274.2" font-size="12" fill="#646A73" text-anchor="middle">先提交会丢，后提交会重</text>
+<rect x="952" y="335" width="208" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="372.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重试主题 / DLQ</text>
+<text x="1056" y="392.2" font-size="12" fill="#646A73" text-anchor="middle">有界重投后隔离</text>
+<text x="909" y="292.5" font-size="12" fill="#646A73">成功</text>
+<text x="909" y="351.5" font-size="12" fill="#646A73">失败</text>
+<text x="600" y="436" font-size="12" fill="#646A73" text-anchor="middle">下次从这里读</text>
+<text x="40" y="513" font-size="12" fill="#646A73" data-role="source">来源：Apache Kafka 4.4 Consumer Configs 与 KafkaConsumer 文档，本文整理</text>
 </svg>

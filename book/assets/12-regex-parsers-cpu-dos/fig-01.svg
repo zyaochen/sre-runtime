@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四条路径都让 CPU 随输入超线性增长</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">n = 输入长度或嵌套层数；每张卡给出增长阶、触发输入、后果和进程内护栏</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">n = 输入长度或嵌套层数；每张卡给出增长阶、触发输入、后果和进程内保护机制</text>
 <rect x="40" y="129.2" width="262" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="204.8" y="149.2" width="77.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="243.4" y="165.4" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">2^n 或 n²</text>
@@ -16,7 +16,7 @@
 <text x="60" y="286.2" font-size="14" fill="#646A73">后果</text>
 <text x="282" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">CPython 25.8 s</text>
 <line x1="60" y1="300.2" x2="282" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="324.2" font-size="14" fill="#646A73">护栏</text>
+<text x="60" y="324.2" font-size="14" fill="#646A73">保护机制</text>
 <text x="282" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">线性引擎</text>
 <rect x="326" y="129.2" width="262" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="498.7" y="149.2" width="69.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
@@ -32,7 +32,7 @@
 <text x="346" y="286.2" font-size="14" fill="#646A73">后果</text>
 <text x="568" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">展开 2.79 GiB</text>
 <line x1="346" y1="300.2" x2="568" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
-<text x="346" y="324.2" font-size="14" fill="#646A73">护栏</text>
+<text x="346" y="324.2" font-size="14" fill="#646A73">保护机制</text>
 <text x="568" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">放大系数 100</text>
 <rect x="612" y="129.2" width="262" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="768.4" y="149.2" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
@@ -48,7 +48,7 @@
 <text x="632" y="286.2" font-size="14" fill="#646A73">后果</text>
 <text x="854" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">栈溢出崩溃</text>
 <line x1="632" y1="300.2" x2="854" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
-<text x="632" y="324.2" font-size="14" fill="#646A73">护栏</text>
+<text x="632" y="324.2" font-size="14" fill="#646A73">保护机制</text>
 <text x="854" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">深度上限</text>
 <rect x="898" y="129.2" width="262" height="225" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="1097.1" y="149.2" width="42.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
@@ -64,7 +64,7 @@
 <text x="918" y="286.2" font-size="14" fill="#646A73">后果</text>
 <text x="1140" y="286.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1,010,100 节点</text>
 <line x1="918" y1="300.2" x2="1140" y2="300.2" stroke="#EFF0F1" stroke-width="1"/>
-<text x="918" y="324.2" font-size="14" fill="#646A73">护栏</text>
+<text x="918" y="324.2" font-size="14" fill="#646A73">保护机制</text>
 <text x="1140" y="324.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">节点数上限</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OWASP ReDoS、Stack Overflow 2016 复盘、Python XML 文档、Jinja 沙箱文档、各库源码；数字见 calc/12.py</text>
 </svg>

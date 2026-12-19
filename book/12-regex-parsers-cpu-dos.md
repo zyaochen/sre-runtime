@@ -1,4 +1,4 @@
-# RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏
+# RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制
 
 > 回溯正则、XML 实体展开、深嵌套载荷与模板/查询扇出，都会让 CPU 耗时随输入超线性增长；几十个字符或几百字节就能占满一个核数秒甚至数小时。外层请求超时无法中止已经在跑的匹配，必须在进程内按增长阶配置线性引擎、回溯预算、深度上限或节点数上限。
 
@@ -142,7 +142,7 @@ Russ Cox 2007 年的文章对比了两类实现。回溯实现一次只走一条
 - **PCRE2**：`pcre2_match()` 的主匹配循环每转一轮计数加 1，到达 match limit 就返回 `PCRE2_ERROR_MATCHLIMIT`。默认值是 1000 万，文档说这能处理除最极端情况外的所有情况。对不带锚点的模式，计数在输入的每个起始位置从 0 重新开始[[8]](https://www.pcre.org/current/doc/html/pcre2api.html)。因此 `\s+$` 这类平方级模式每个起点都有 1000 万次额度，总量不受这个上限约束（推断，依据是计数按起始位置重置）。正则开头的 `(*LIMIT_MATCH=ddd)` 只有小于调用方设定值时才生效，正则作者只能调低、不能调高[[8]](https://www.pcre.org/current/doc/html/pcre2api.html)。
 - **PHP**：`pcre.backtrack_limit` 默认 1000000，`pcre.recursion_limit` 默认 100000[[9]](https://www.php.net/manual/en/pcre.configuration.php)。超限时 `preg_match` 返回 `false`，要调用 `preg_last_error()` 才能看到 `PREG_BACKTRACK_LIMIT_ERROR`。手册的示例用 `/(?:\D+|<\d+>)*[!?]/` 触发，输出 `Backtrack limit was exhausted!`[[17]](https://www.php.net/manual/en/function.preg-last-error.php)。只判断返回值是否为真的代码会把「超限」当成「不匹配」，校验类正则因此可能被绕过（推断，依据是 `false` 与 0 在弱类型判断中同为假）。
 - **.NET**：默认超时是 `Regex.InfiniteMatchTimeout`，不超时。调用方可以在构造或匹配时传入 `matchTimeout`，也可以用 `AppDomain` 的 `REGEX_DEFAULT_MATCH_TIMEOUT` 设进程级默认值，超时抛 `RegexMatchTimeoutException`。从 .NET 7 起新增 `RegexOptions.NonBacktracking`，保证与输入长度成线性。文档特别说明超时和非回溯模式用来防开发者自己写出的性能问题，不是针对恶意正则的安全边界[[10]](https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-regex)。
-- **Ruby**：3.2 起用记忆化改写了匹配算法，作者的实验里约 90% 的匹配可以在线性时间内完成。`/^a*b?a*$/` 匹配 50,000 个 a 加 x，在 3.1 上要 10 s，3.2 上只要 0.003 s，代价是每次匹配最多约 10 倍于输入长度的内存。剩下的情况（如含反向引用 `\1` 的正则）由 `Regexp.timeout` 兜底。它是全局设置，超时抛 `Regexp::TimeoutError`，单个正则可以用 `timeout` 关键字另设[[18]](https://www.ruby-lang.org/en/news/2022/12/25/ruby-3-2-0-released/)。
+- **Ruby**：3.2 起用记忆化改写了匹配算法，作者的实验里约 90% 的匹配可以在线性时间内完成。`/^a*b?a*$/` 匹配 50,000 个 a 加 x，在 3.1 上要 10 s，3.2 上只要 0.003 s，代价是每次匹配最多约 10 倍于输入长度的内存。剩下的情况（如含反向引用 `\1` 的正则）由 `Regexp.timeout` 备用保障。它是全局设置，超时抛 `Regexp::TimeoutError`，单个正则可以用 `timeout` 关键字另设[[18]](https://www.ruby-lang.org/en/news/2022/12/25/ruby-3-2-0-released/)。
 - **V8 / Node.js**：V8 从 v8.8 起带一个实验性的非回溯引擎，保证线性时间。打开 `--enable-experimental-regexp_engine-on-excessive-backtracks` 后，回溯超过 `--regexp-backtracks-before-fallback` 次（默认 50,000）就切到新引擎。也可以用非标准的 `l` 标志让某个正则始终用新引擎[[19]](https://v8.dev/blog/non-backtracking-regexp)。这些都在实验标志之后，默认不开。
 - **Python**：`re` 模块没有超时或回溯预算参数（推断，依据是模块接口中没有这类参数）。3.11 起支持原子组 `(?>...)` 与占有量词 `*+`、`++`、`?+`、`{m,n}+`[[20]](https://docs.python.org/3/whatsnew/3.11.html)，它们匹配后不再交还字符，可以消除特定位置的回溯。实测把 `^(a+)+$` 改成占有或原子写法后，40 个 a 的耗时降到 1 ms 以下。
 - **Java**：`java.util.regex.Pattern` 支持占有量词 `X?+`、`X*+`、`X++`、`X{n,m}+` 和独立非捕获组 `(?>X)`[[21]](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html)，同样只能逐个消除回溯点。Pattern 本身没有超时参数（推断，依据是 Pattern 的 API 文档中没有超时相关方法）。
@@ -203,7 +203,7 @@ JSON、XML、YAML 的解析器多数是递归下降：每进入一层数组或�
 - **Jackson**：2.15 起 `StreamReadConstraints` 默认最大嵌套深度 `DEFAULT_MAX_DEPTH = 1000`，超限抛 `StreamConstraintsException`，触顶载荷 2,000 B[[25]](https://github.com/FasterXML/jackson-core/blob/2.19/src/main/java/com/fasterxml/jackson/core/StreamReadConstraints.java)。发布说明指出加这个上限的原因：没有它，解析深度嵌套的 JSON 可能遇到 StackoverflowError[[26]](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.15)。
 - **Go `encoding/json`**：扫描器里 `maxNestingDepth = 10000`，注释写明用来防止栈溢出[[27]](https://github.com/golang/go/blob/master/src/encoding/json/scanner.go)。这是 Go 1.15 加入的内部上限[[28]](https://go.dev/doc/go1.15)。实测 10001 层返回 `exceeded max depth`，触顶载荷 20,000 B（19.5 KiB）。
 - **CPython `json`**：实测 3.14.7 在 115,819 层正常，116,698 层抛 `RecursionError: Stack overflow (used 16352 kB)`，触顶载荷 233,396 B（227.9 KiB）。系统自带的 3.9.6 在 1000 层就抛 `RecursionError`。差别来自 3.12 的改动：递归上限只作用于 Python 代码，内置函数改由另一套机制防止递归把虚拟机搞崩[[29]](https://docs.python.org/3/whatsnew/3.12.html)。升级 Python 版本让可接受的深度变成原来的 100 多倍，依赖递归上限拒绝深嵌套的代码在升级后失去了这层保护（推断，依据是两个版本的实测）。
-- **Node.js `JSON.parse`**：实测 26.7.0 解析 5000 万层（100,000,000 B）仍然成功，耗时 4.3 s；1000 万层用 738 ms。它没有深度上限，只能靠请求体大小上限兜底。
+- **Node.js `JSON.parse`**：实测 26.7.0 解析 5000 万层（100,000,000 B）仍然成功，耗时 4.3 s；1000 万层用 738 ms。它没有深度上限，只能靠请求体大小上限备用保障。
 
 深度超限时，有上限的库返回一个可处理的错误；没有上限的库遇到栈溢出，后果取决于运行时。Go 的 goroutine 栈按需增长，`runtime/debug.SetMaxStack` 文档写明默认上限在 64 位系统上是 1 GB、32 位是 250 MB，任何 goroutine 增长栈时超过上限，程序就崩溃[[30]](https://pkg.go.dev/runtime/debug)。这种崩溃无法用 `recover` 捕获，一个请求就能让整个进程退出（推断，依据是文档用的是「程序崩溃」而不是 panic）。JVM 上是 `StackOverflowError`，能被捕获，但只针对当前线程。所以对 Go 服务，栈耗尽不是一次慢请求，是一次进程重启；第 5.4 节的公告就是一批这类问题。
 
@@ -283,7 +283,7 @@ Staicu 与 Pradel 在 USENIX Security 2018 发表的研究里，先在流行的 
 
 适用范围：CPU 满载或进程崩溃，但 GC、I/O 和下游依赖都正常。先看栈顶落在哪类组件，再按增长阶选择防护手段。以下阈值均为示意阈值，按本服务的延迟预算调整。
 
-![先看火焰图栈顶，再按增长阶选护栏](assets/12-regex-parsers-cpu-dos/fig-09.svg)
+![先看火焰图栈顶，再按增长阶选保护机制](assets/12-regex-parsers-cpu-dos/fig-09.svg)
 
 - [ ] **确认是单线程 CPU 型**：执行 `pidstat -t -p <pid> 1` 或 `top -H -p <pid>`。若某个线程持续 100% 超过 1 s（示意阈值），且 GC 时间占比低于 10%（示意阈值），按本章往下查；GC 占比高转 RT-01 到 RT-03。
 - [ ] **看栈顶**：Python 用 `py-spy dump --pid <pid>`，JVM 用 `jstack <pid>`，原生进程用 `perf record -g -p <pid> -- sleep 30`。栈顶在 `_sre`、`java.util.regex.Pattern`、V8 的 irregexp、`pcre2_match` 属于正则；在 `XML_Parse`、`json` 递归函数属于解析器；在模板渲染或 GraphQL 执行器属于查询扇出。持续剖析的部署见 OBS-14。
@@ -304,7 +304,7 @@ Staicu 与 Pradel 在 USENIX Security 2018 发表的研究里，先在流行的 
 - 本书上一篇：[RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)，同一条入口上的内存放大、Jackson 与 protobuf 的读取上限。
 - 本书：[RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)，把慢正则隔离到独立线程池时的舱壁设计。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，事件循环延迟的度量与同步代码阻塞。
-- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证](./19-online-leak-deadlock-profiling.md)，线上取栈与连续火焰图的低开销做法。
+- 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，线上取栈与连续火焰图的低开销做法。
 - [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：Cloudflare 2019 事故的完整复盘与规则灰度。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按 CPU 成本弃载。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)：重试放大的算术与预算。

@@ -305,7 +305,7 @@ sysctl net.ipv4.tcp_retries2 net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_
 
 Stripe 的 Jeff Jo 在 2019 年 5 月的博客里复盘了这次问题[[10]](https://stripe.com/blog/secret-life-of-dns)。Stripe 运行一组 Unbound DNS 服务器，按域名把查询转发到不同上游，其中一部分转给 AWS 的 VPC 解析器；每台主机上也跑一个本地 Unbound，多一层缓存。
 
-现象：每小时有几分钟，集群的 DNS 服务器对一小部分内部请求返回 SERVFAIL。`unbound-control dump_requestlist` 显示大量 PTR 查询在等 VPC 解析器 `10.0.0.2`。按 60 s 一个文件持续抓包后发现，每小时的尖峰期间，发往 VPC 解析器的请求里 90% 是对 `104.16.0.0/12` 网段 IP 的反向解析，大多返回 SERVFAIL。对照 Hadoop 作业的起止时间，来源是一个分析网络活动日志、对其中 IP 做反向解析的作业。
+现象：每小时有几分钟，集群的 DNS 服务器对一小部分内部请求返回 SERVFAIL。`unbound-control dump_requestlist` 显示大量 PTR 查询在等 VPC 解析器 10.0.0.2。按 60 s 一个文件持续抓包后发现，每小时的尖峰期间，发往 VPC 解析器的请求里 90% 是对 104.16.0.0/12 网段 IP 的反向解析，大多返回 SERVFAIL。对照 Hadoop 作业的起止时间，来源是一个分析网络活动日志、对其中 IP 做反向解析的作业。
 
 关键数字：一个 60 s 的抓包周期里，DNS 服务器向 VPC 解析器发了 257,430 个包，只收到 61,385 个回复，平均 1,023 个/s；AWS 对 VPC 解析器的限制是每个网络接口 1,024 包/s。`stripe_vpc_resolver()` 复算：发送 4290.5 包/s，回复 1023.1 包/s，76.2% 的请求没有回应，发送量是上限的 4.2 倍。
 

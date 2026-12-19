@@ -1,4 +1,4 @@
-# RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销活体取证
+# RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证
 
 > 对已经在泄漏、卡死或接近句柄上限的线上进程取证时，取证动作本身会带来停顿和额外内存开销。操作顺序应先摘流，再按代价由低到高依次读计数、抓线程转储、做低开销采样，最后才考虑全量堆转储，并提前算清每一步的停顿、内存峰值和漏检概率。
 
@@ -245,7 +245,7 @@ FD 数量要定期采集保存，不能只在出事时看一眼。第 5.1 节的
 
 ## 第 4 章 · 死锁与卡死：在线程转储里找等待环，找不到环就找持有者
 
-线程转储是代价最低的活体证据之一：jcmd 文档把 `Thread.print` 的影响级别标为 Medium，取决于线程数[[9]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)，实际停顿通常远小于堆转储。死锁和锁争用的等待关系都在里面，区别在于运行时有没有替你把环找出来。
+线程转储是代价最低的在线真实证据之一：jcmd 文档把 `Thread.print` 的影响级别标为 Medium，取决于线程数[[9]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)，实际停顿通常远小于堆转储。死锁和锁争用的等待关系都在里面，区别在于运行时有没有替你把环找出来。
 
 ### 4.1 Java：jstack 会直接报告等待环
 
@@ -309,7 +309,7 @@ created by main.main in goroutine 1
 
 转储只说明谁在等哪把锁，`lockSlow` 的参数是锁的地址：goroutine 3 在等 `...f80`，goroutine 4 在等 `...f78`。没有一行说明这两把锁被谁持有。要补上持有关系，只能回到源码：`main.go:16` 之前 `refresh()` 已经拿了哪把锁，`main.go:17` 之前 `handle()` 拿了哪把。线上的做法是把等待同一地址的 goroutine 分组计数，数量最多的那组锁就是瓶颈，再到代码里找所有对它加锁的路径。
 
-两个 Go 特有的陷阱。其一，`os/signal` 文档写明 SIGQUIT 会让 Go 程序带着栈转储退出[[30]](https://pkg.go.dev/os/signal)，与 JVM 打印后继续运行不同；对 Go 服务发 `kill -QUIT` 能拿到全部栈，进程也就没了，适合放在 RT-20 讲的「转储后重启」流程里，不适合用来活体取证。其二，`mutex` 剖面在锁被释放（`Unlock`）时才记录争用[[17]](https://pkg.go.dev/runtime/pprof)，死锁的锁永远不会被释放，所以 `mutex` 剖面里看不到它们（推断，依据是文档对记录时机的说明）。Go 1.26 以实验形式加入的 `goroutineleak` 剖面靠 GC 可达性判断泄漏：goroutine 阻塞的并发原语从任何可运行的 goroutine 都不可达时才报告，发行说明也写了，经由全局变量可达的原语上的阻塞可能识别不出来[[31]](https://go.dev/doc/go1.26)。上面这种两把全局锁的死锁正属于这一类；它的用法与后续版本的状态见 RT-06。
+两个 Go 特有的陷阱。其一，`os/signal` 文档写明 SIGQUIT 会让 Go 程序带着栈转储退出[[30]](https://pkg.go.dev/os/signal)，与 JVM 打印后继续运行不同；对 Go 服务发 `kill -QUIT` 能拿到全部栈，进程也就没了，适合放在 RT-20 讲的「转储后重启」流程里，不适合用来在线真实取证。其二，`mutex` 剖面在锁被释放（`Unlock`）时才记录争用[[17]](https://pkg.go.dev/runtime/pprof)，死锁的锁永远不会被释放，所以 `mutex` 剖面里看不到它们（推断，依据是文档对记录时机的说明）。Go 1.26 以实验形式加入的 `goroutineleak` 剖面靠 GC 可达性判断泄漏：goroutine 阻塞的并发原语从任何可运行的 goroutine 都不可达时才报告，发行说明也写了，经由全局变量可达的原语上的阻塞可能识别不出来[[31]](https://go.dev/doc/go1.26)。上面这种两把全局锁的死锁正属于这一类；它的用法与后续版本的状态见 RT-06。
 
 Python 进程卡住时，`py-spy dump --pid <pid>` 打印每个线程当前的调用栈[[21]](https://github.com/benfred/py-spy)，不需要进程事先做任何准备；能看到线程停在哪个 `acquire()` 上，但同样看不到锁的持有者。
 
@@ -383,7 +383,7 @@ Datadog 工程博客 2025 年 7 月的文章记录了一次升级调查[[37]](ht
 
 修复分三步：转储目录换成容量大于堆的磁盘卷；第一次 OOM 自动转储之后，用第 1.3 节的停顿估算决定是否保留自动转储，16 GiB 的堆停约 8.7 s 是可以接受的，因为进程已经抛出 OOM；平时排查泄漏改用第 2 章的 JFR 老对象采样，只在摘流后的实例上手工转储。
 
-## 第 6 章 · Runbook：线上泄漏、句柄耗尽与死锁的活体取证
+## 第 6 章 · Runbook：线上泄漏、句柄耗尽与死锁的在线真实取证
 
 - [ ] **先摘流再取证**：`kubectl label pod <pod> app=<app>-debug --overwrite`（标签名按本服务的 Service 与 ReplicaSet 选择器替换）；Pod 脱离 Service 和 ReplicaSet 后控制器会自动补一个新副本[[39]](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)。摘流后该 Pod 的 liveness 探针仍会运行，取证期间单次停顿超过探针容忍时间时，先放宽或移除探针，取证结束后删除这个 Pod。
 - [ ] **确认有效的 FD 上限**：`grep 'Max open files' /proc/<pid>/limits`；软限制低于 65535（示意阈值）且进程是 Python 或经 shell 拉起的子进程时，按第 3.1 节检查启动方式，Go 1.19+ 与 HotSpot 默认已提到硬限制。

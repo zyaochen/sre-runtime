@@ -1,13 +1,33 @@
 {
   "type": "bars",
   "title": "8 个 Python Worker 预加载后，一次全量 GC 让内存涨到 5160 MiB",
-  "subtitle": "python3 tools/arith.py cow 600 150 8：共享底座 600 MiB、私有 150 MiB；未调 gc.freeze() 易击穿写时复制",
+  "subtitle": "python3 tools/arith.py cow 600 150 8：共享基础设施 600 MiB、私有 150 MiB；未调 gc.freeze() 易击穿写时复制",
   "source": "来源：tools/arith.py cow 600 150 8 实算输出与 RT-03 第 2 章",
   "unit": " MiB",
   "rows": [
-    { "label": "理想写时复制（ideal）", "value": 1800, "tone": "good", "note": "600 + 8×150" },
-    { "label": "一次全量 GC 后（gc_full）", "value": 5160, "tone": "risk", "note": "约 70% 共享页变脏" },
-    { "label": "不做 preload（no_preload）", "value": 6000, "tone": "contrast", "note": "8×(600+150)" },
-    { "label": "各进程 RSS 简单相加（sum_rss）", "value": 6600, "tone": "base", "note": "重复计算共享页" }
+    {
+      "label": "理想写时复制（ideal）",
+      "value": 1800,
+      "tone": "good",
+      "note": "600 + 8×150"
+    },
+    {
+      "label": "一次全量 GC 后（gc_full）",
+      "value": 5160,
+      "tone": "risk",
+      "note": "约 70% 共享页变脏"
+    },
+    {
+      "label": "不做 preload（no_preload）",
+      "value": 6000,
+      "tone": "contrast",
+      "note": "8×(600+150)"
+    },
+    {
+      "label": "各进程 RSS 简单相加（sum_rss）",
+      "value": 6600,
+      "tone": "base",
+      "note": "重复计算共享页"
+    }
   ]
 }

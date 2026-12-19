@@ -1,33 +1,33 @@
 {
- "type": "bars",
- "title": "chunk 缩到 4 MiB，8 核默认底座降到 64 MiB",
- "subtitle": "每个用到的 arena 至少占一个 chunk；最大直接内存 2 GiB（示意）",
- "source": "来源：Netty PooledByteBufAllocator 源码、4.1.75.Final 发布说明与 python3 calc/08.py 的 netty_arena_floor()",
- "series": [
-  {
-   "name": "16 MiB chunk",
-   "tone": "contrast"
-  },
-  {
-   "name": "4 MiB chunk",
-   "tone": "main"
-  }
- ],
- "rows": [
-  {
-   "label": "8 核",
-   "values": [
-    256,
-    64
-   ]
-  },
-  {
-   "label": "32 核",
-   "values": [
-    336,
-    256
-   ]
-  }
- ],
- "unit": " MiB"
+  "type": "bars",
+  "title": "chunk 缩到 4 MiB，8 核默认基础设施降到 64 MiB",
+  "subtitle": "每个用到的 arena 至少占一个 chunk；最大直接内存 2 GiB（示意）",
+  "source": "来源：Netty PooledByteBufAllocator 源码、4.1.75.Final 发布说明与 python3 calc/08.py 的 netty_arena_floor()",
+  "series": [
+    {
+      "name": "16 MiB chunk",
+      "tone": "contrast"
+    },
+    {
+      "name": "4 MiB chunk",
+      "tone": "main"
+    }
+  ],
+  "rows": [
+    {
+      "label": "8 核",
+      "values": [
+        256,
+        64
+      ]
+    },
+    {
+      "label": "32 核",
+      "values": [
+        336,
+        256
+      ]
+    }
+  ],
+  "unit": " MiB"
 }
