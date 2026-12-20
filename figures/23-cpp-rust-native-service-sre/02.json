@@ -1,0 +1,30 @@
+{
+  "type": "line",
+  "title": "16 核 Tokio 被阻塞占掉 5 核时，P99 排队暴涨 14.5 倍",
+  "subtitle": "示意：M=16 异步 Worker、到达 10,000 req/s、异步 CPU 耗时 1.0 ms（基线利用率 62.5%）；k=6 时有效容量跌至 10,000 req/s 进入失稳队列积压",
+  "source": "来源：M/M/c Erlang-C 精确排队尾分布；本篇 python3 calc/23.py 的 tokio_starvation_model()",
+  "x": {
+    "labels": ["k=0 (16核)", "k=1 (15核)", "k=2 (14核)", "k=3 (13核)", "k=4 (12核)", "k=5 (11核)"],
+    "title": "被同步阻塞占据的 Worker 核数 k"
+  },
+  "y": {
+    "title": "队列等待时间",
+    "unit": " ms",
+    "min": 0,
+    "max": 4.8
+  },
+  "series": [
+    {
+      "name": "P99 队列等待 Wq_P99",
+      "values": [0.29, 0.47, 0.71, 1.12, 1.9, 4.22],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "平均队列等待 Wq_mean",
+      "values": [0.01, 0.02, 0.04, 0.1, 0.23, 0.68],
+      "tone": "main",
+      "labels": true
+    }
+  ]
+}

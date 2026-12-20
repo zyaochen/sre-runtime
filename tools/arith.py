@@ -40,6 +40,10 @@
   python3 tools/arith.py watchdog 20 0.25             # replicas, brake share -> max exits, kept
   python3 tools/arith.py cruelty 3 25                 # timeouts before "hardware" verdict, each min
   python3 tools/arith.py crashdelay 8                 # nth restart -> kubelet back-off s before #1..n
+  python3 tools/arith.py tokiostarv 16 10000 1.0 5    # M workers, lam/s, s_async ms, k blocked -> P99 wait
+  python3 tools/arith.py cppunwind 64 100 20 10 0.1   # N cores, t_ok/t_lock/t_exc_par us, p_exc -> QPS
+  python3 tools/arith.py coredump 64 800 200          # RSS GiB, disk MiB/s, free disk GiB -> stall s, crashes
+  python3 tools/arith.py sanitizercost 200 8 16 2 3.0 # fleet pods, vCPU, GiB, shadow pods, RAM x -> cost%
 
 Standard library only.
 """
@@ -341,6 +345,74 @@ def crash_delay(n, base=10, cap=300):
     return [0] + [min(cap, base * 2**i) for i in range(max(n - 1, 0))]
 
 
+# --- native compiled runtimes: C++ / Rust (RT-23) ---
+
+
+def _erlang_c(c, a):
+    if a >= c:
+        return 1.0
+    term = 1.0
+    prefix = 1.0
+    for k in range(1, c):
+        term *= a / k
+        prefix += term
+    top = term * (a / c) * (c / (c - a))
+    return top / (prefix + top)
+
+
+def tokio_starvation(workers, lam, s_async_ms, k_blocked):
+    """M-core Tokio pool with k blocked workers: M_eff, rho, P(wait), Wq_mean ms, Wq_P99 ms."""
+    m_eff = workers - k_blocked
+    if m_eff <= 0:
+        raise ValueError("blocked workers must be fewer than total workers")
+    mu_1 = 1000.0 / s_async_ms
+    a = lam / mu_1
+    rho = a / m_eff
+    if m_eff <= a:
+        return m_eff, rho, 1.0, math.inf, math.inf
+    p_wait = _erlang_c(m_eff, a)
+    wq_mean = p_wait * s_async_ms / (m_eff - a)
+    wq_p99 = (
+        math.log(p_wait / 0.01) / ((m_eff - a) / s_async_ms) if p_wait > 0.01 else 0.0
+    )
+    return m_eff, rho, p_wait, wq_mean, wq_p99
+
+
+def cpp_unwind(cores, t_ok_us, t_lock_us, t_exc_par_us, p_exc):
+    """C++ exception unwinding under global dl_iterate_phdr lock: QPS, share of baseline, 50% drop p_50."""
+    q0 = cores * 1e6 / t_ok_us
+    wall_us = (t_ok_us + p_exc * t_exc_par_us) / cores + p_exc * t_lock_us
+    q = 1e6 / wall_us
+    p50 = t_ok_us / (t_exc_par_us + cores * t_lock_us)
+    return q, q / q0, p50
+
+
+def coredump_budget(rss_gib, disk_mib_s, free_disk_gib):
+    """Raw core dump stall (s) and crashes before exhausting free_disk_gib."""
+    write_s = rss_gib * 1024.0 / disk_mib_s
+    crashes = math.floor(free_disk_gib / rss_gib)
+    return write_s, crashes
+
+
+def sanitizer_cost(
+    fleet_pods,
+    pod_vcpu,
+    pod_ram_gib,
+    shadow_pods,
+    ram_mult,
+    usd_vcpu=0.04,
+    usd_gib=0.005,
+):
+    """Shadow sanitizer pod pool overhead: extra CPU%, extra RAM%, blended cost%."""
+    fleet_vcpu = fleet_pods * pod_vcpu
+    fleet_ram = fleet_pods * pod_ram_gib
+    extra_vcpu = shadow_pods * pod_vcpu
+    extra_ram = shadow_pods * pod_ram_gib * ram_mult
+    base_cost = fleet_vcpu * usd_vcpu + fleet_ram * usd_gib
+    extra_cost = extra_vcpu * usd_vcpu + extra_ram * usd_gib
+    return extra_vcpu / fleet_vcpu, extra_ram / fleet_ram, extra_cost / base_cost
+
+
 def _f(args, i, default=None):
     if len(args) > i:
         return float(args[i])
@@ -475,6 +547,27 @@ def run(cmd, a):
     if cmd == "crashdelay":
         ds = crash_delay(int(_f(a, 0)))
         return f"restart delays {ds} s"
+    if cmd == "tokiostarv":
+        m_eff, rho, p_wait, wq, p99 = tokio_starvation(
+            int(_f(a, 0)), _f(a, 1), _f(a, 2), int(_f(a, 3))
+        )
+        if math.isinf(wq):
+            return f"M_eff {m_eff}, rho {rho:.3f}, UNSTABLE (queue diverges)"
+        return (
+            f"M_eff {m_eff}, rho {rho:.3f}, P(wait) {p_wait:.4f}, "
+            f"Wq {wq:.3f} ms, P99 wait {p99:.3f} ms"
+        )
+    if cmd == "cppunwind":
+        q, share, p50 = cpp_unwind(_f(a, 0), _f(a, 1), _f(a, 2), _f(a, 3), _f(a, 4))
+        return f"QPS {q:,.1f} ({share:.1%} of baseline), 50% drop at p={p50:.2%}"
+    if cmd == "coredump":
+        write_s, crashes = coredump_budget(_f(a, 0), _f(a, 1), _f(a, 2))
+        return f"write stall {write_s:.2f} s, fills disk after {crashes} crashes"
+    if cmd == "sanitizercost":
+        cpu_p, ram_p, cost_p = sanitizer_cost(
+            _f(a, 0), _f(a, 1), _f(a, 2), _f(a, 3), _f(a, 4)
+        )
+        return f"extra CPU +{cpu_p:.2%}, RAM +{ram_p:.2%}, blended cost +{cost_p:.2%}"
     raise KeyError(cmd)
 
 

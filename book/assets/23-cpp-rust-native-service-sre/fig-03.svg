@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Tokio 工作窃取与阻塞池失控把 4 GiB 容器推过限额</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">异步 Worker 池与 spawn_blocking 池分层结构；后者默认上限 512 线程且无队列背压，下游变慢时线程数与每线程缓存叠加冲垮容器</text>
+<rect x="40" y="128" width="817.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">异步 Worker 池</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">默认 = CPU 核数</text>
+<rect x="253.2" y="144" width="166.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="336.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">256 槽本地队列</text>
+<text x="336.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">空闲核随机窃取半数</text>
+<rect x="431.9" y="144" width="204.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="534.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">LIFO 槽 + coop 128</text>
+<text x="534.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">热缓存优先，防单任务霸占</text>
+<rect x="648.8" y="144" width="192.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="745.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">epoll / io_uring 驱动</text>
+<text x="745.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">网络就绪事件分发</text>
+<polyline points="448.7,219 448.7,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="442.7,231 448.7,241 454.7,231" fill="#8F959E"/>
+<rect x="40" y="244" width="817.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#D46B08" font-weight="bold">阻塞线程池</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">spawn_blocking</text>
+<rect x="253.2" y="260" width="288.1" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="397.2" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">默认上限 512 线程</text>
+<text x="397.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">tokio::fs / DNS / 同步任务</text>
+<rect x="553.3" y="260" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="697.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">无界待执行队列</text>
+<text x="697.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">满 512 后继续排队不反压</text>
+<polyline points="448.7,335 448.7,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="442.7,347 448.7,357 454.7,347" fill="#8F959E"/>
+<rect x="40" y="360" width="817.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">OS 与分配器</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">每线程约 4.25 MiB RSS</text>
+<rect x="253.2" y="376" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="397.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">线程栈 2 MiB 虚拟</text>
+<text x="397.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">实触 256 KiB 脏页</text>
+<rect x="553.3" y="376" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="697.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">TLS 与分配器缓存</text>
+<text x="697.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">示意 4 MiB/线程常驻</text>
+<rect x="869.4" y="128" width="290.6" height="320" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1014.7" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">4 GiB 容器预算（示意）</text>
+<rect x="885.4" y="184" width="258.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1014.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">基础 RSS 2200 MiB</text>
+<rect x="885.4" y="238" width="258.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1014.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">512 线程 +2176 MiB → OOM</text>
+<rect x="885.4" y="292" width="258.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1014.7" y="319" font-size="14" fill="#1F2329" text-anchor="middle">收紧 64 线程 +272 MiB → 60.4%</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：tokio::runtime::Builder 官方文档（max_blocking_threads=512、coop=128）；本篇 python3 calc/23.py</text>
+</svg>

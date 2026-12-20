@@ -2,7 +2,7 @@
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
 site_name: SRE-Runtime
 site_url: https://zyaochen.github.io/sre-runtime/
-site_description: 应用运行时与服务韧性 SRE 专著：面向 JVM/Go/Python/Node.js 内存与 GC、进程内并发与过载、RPC 客户端与序列化、异步工作流幂等及线上剖析的机制拆解、可复算算术与 Runbook。
+site_description: 应用运行时与服务韧性 SRE 专著：面向 JVM/Go/Python/Node.js/C++/Rust 内存与 GC、进程内并发与过载、RPC 客户端与序列化、异步工作流幂等及线上剖析的机制拆解、可复算算术与 Runbook。
 repo_url: https://github.com/zyaochen/sre-runtime
 repo_name: zyaochen/sre-runtime
 edit_uri: blob/main/book/

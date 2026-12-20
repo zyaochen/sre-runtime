@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "Tokio 工作窃取与阻塞池失控把 4 GiB 容器推过限额",
+  "subtitle": "异步 Worker 池与 spawn_blocking 池分层结构；后者默认上限 512 线程且无队列背压，下游变慢时线程数与每线程缓存叠加冲垮容器",
+  "source": "来源：tokio::runtime::Builder 官方文档（max_blocking_threads=512、coop=128）；本篇 python3 calc/23.py",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "异步 Worker 池",
+      "note": "默认 = CPU 核数",
+      "tone": "main",
+      "items": [
+        { "label": "256 槽本地队列", "sub": "空闲核随机窃取半数" },
+        { "label": "LIFO 槽 + coop 128", "sub": "热缓存优先，防单任务霸占" },
+        { "label": "epoll / io_uring 驱动", "sub": "网络就绪事件分发" }
+      ]
+    },
+    {
+      "name": "阻塞线程池",
+      "note": "spawn_blocking",
+      "tone": "contrast",
+      "items": [
+        { "label": "默认上限 512 线程", "sub": "tokio::fs / DNS / 同步任务", "tone": "risk", "emph": true },
+        { "label": "无界待执行队列", "sub": "满 512 后继续排队不反压" }
+      ]
+    },
+    {
+      "name": "OS 与分配器",
+      "note": "每线程约 4.25 MiB RSS",
+      "items": [
+        { "label": "线程栈 2 MiB 虚拟", "sub": "实触 256 KiB 脏页" },
+        { "label": "TLS 与分配器缓存", "sub": "示意 4 MiB/线程常驻" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "4 GiB 容器预算（示意）",
+    "items": [
+      "基础 RSS 2200 MiB",
+      "512 线程 +2176 MiB → OOM",
+      "收紧 64 线程 +272 MiB → 60.4%"
+    ],
+    "tone": "risk"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "堆越界与 UAF 的污染点和崩溃点常相距数百万条指令",
+  "subtitle": "无边界检查的原生堆上，请求 A 的越界写或悬垂写改坏相邻 chunk 元数据后正常返回，毫秒级之后由无辜的请求 B 触发 SIGSEGV",
+  "source": "来源：glibc malloc 元数据机制、LLVM AddressSanitizer 论文（USENIX ATC 2012）",
+  "actors": [
+    { "name": "请求 A", "sub": "含越界/UAF 缺陷", "tone": "risk" },
+    { "name": "原生堆", "sub": "Chunk 头与空闲链", "tone": "main" },
+    { "name": "请求 B", "sub": "无辜热路径线程" },
+    { "name": "内核", "sub": "MMU 页故障与信号", "tone": "contrast" }
+  ],
+  "messages": [
+    { "from": "请求 A", "to": "原生堆", "text": "free(ptr) 后继续写入或越界写 16 B" },
+    { "from": "原生堆", "to": "原生堆", "text": "相邻 chunk size / next 指针被覆盖（无报错）" },
+    { "from": "原生堆", "to": "请求 A", "text": "请求 A 正常返回 200 OK 并释放栈帧", "reply": true },
+    { "from": "请求 B", "to": "原生堆", "text": "数毫秒后 malloc() 沿空闲链解引用脏指针" },
+    { "from": "原生堆", "to": "内核", "text": "访问未映射地址触发缺页异常" },
+    { "from": "内核", "to": "请求 B", "text": "发送 SIGSEGV，Core 栈完全指向请求 B", "reply": true }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段 1：静默污染现场（真正根因）" },
+    { "at": 3, "label": "阶段 2：延迟崩溃现场（误导性调用栈）" }
+  ]
+}

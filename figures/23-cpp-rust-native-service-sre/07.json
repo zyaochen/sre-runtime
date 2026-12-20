@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "固定 5 节点影子池仅多花 4% 成本，全集群开 ASan 成本翻倍",
+  "subtitle": "示意：200 节点生产集群（每节点 8 vCPU / 16 GiB，10,000 QPS）；ASan 2×CPU/3×RAM、TSan 8×CPU/6×RAM、MSan 2.5×CPU/2×RAM",
+  "source": "来源：USENIX ATC 2012 (ASan)、LLVM TSan/MSan 文档与本篇 python3 calc/23.py 的 sanitizer_shadow_cost_model()",
+  "cards": [
+    {
+      "title": "全集群开 ASan",
+      "subtitle": "200 节点全量替换",
+      "id": "①",
+      "icon": "✗",
+      "tone": "base",
+      "verdict": "成本 +120%",
+      "rows": [
+        ["额外 CPU", { "v": "+100.0% (+1600 核)", "tone": "risk" }],
+        ["额外内存", { "v": "+200.0% (+6400 GiB)", "tone": "risk" }],
+        ["日检请求", "8.64 亿（破坏延迟 SLA）"]
+      ]
+    },
+    {
+      "title": "2% 流量直跑 TSan",
+      "subtitle": "按 CPU 扩至 32 节点",
+      "id": "②",
+      "icon": "✗",
+      "tone": "base",
+      "verdict": "内存 +96%",
+      "rows": [
+        ["额外 CPU", "+16.0% (+256 核)"],
+        ["额外内存", { "v": "+96.0% (+3072 GiB)", "tone": "risk" }],
+        ["综合成本", "+32.0%（工作集未缩）"]
+      ]
+    },
+    {
+      "title": "固定 5 节点影子池",
+      "subtitle": "2 ASan + 2 TSan + 1 MSan",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "成本 +4.0%",
+      "rows": [
+        ["额外 CPU", "+2.5% (+40 核)"],
+        ["额外内存", "+10.0% (+320 GiB)"],
+        ["日检请求", "712.8 万（零线上 SLA 影响）"]
+      ]
+    }
+  ]
+}
