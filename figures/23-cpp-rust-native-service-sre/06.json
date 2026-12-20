@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "64 GiB 进程写完整 Core 卡死 82 秒，Minidump 只要 0.02 秒",
+  "subtitle": "示意：64 GiB 匿名 RSS、本地 NVMe 800 MiB/s、单核 zstd 输入 250 MiB/s、经 coredump_filter 与 MADV_DONTDUMP 裁剪留 16 GiB 私有堆与栈",
+  "source": "来源：Linux core(5)、systemd coredump.conf(5) 与本篇 python3 calc/23.py 的 coredump_storm_model()",
+  "unit": " s",
+  "rows": [
+    { "label": "压缩完整 Core (zstd 3:1)", "value": 262.1, "tone": "risk" },
+    { "label": "原始完整 Core (0x33)", "value": 81.9, "tone": "risk" },
+    { "label": "filter/DONTDUMP + zstd (16 GiB)", "value": 65.5, "tone": "contrast" },
+    { "label": "filter/DONTDUMP 未压缩 (16 GiB)", "value": 20.5, "tone": "contrast" },
+    { "label": "Minidump (16 MiB)", "value": 0.02, "tone": "good" }
+  ],
+  "ref": { "value": 30, "label": "典型探针/摘流容忍线 30 s" }
+}

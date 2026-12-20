@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">C++ 异常率升到 7.75% 时，64 核服务吞吐已腰斩</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：64 核服务、正常路径 100 us（640k req/s）、单次异常持有 dl_iterate_phdr 锁 20 us + 并行展开 10 us；错误码返回全程稳在 637k req/s 以上</text>
+<text x="40" y="140" font-size="12" fill="#646A73">集群单机吞吐（k req/s）</text>
+<line x1="79.6" y1="452" x2="807.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="807.4" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="302" x2="807.4" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="227" x2="807.4" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<line x1="79.6" y1="152" x2="807.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">800</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0%</text>
+<text x="183.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1%</text>
+<text x="287.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">5%</text>
+<text x="391.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">7.75%</text>
+<text x="495.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">10%</text>
+<text x="599.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">25%</text>
+<text x="703.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="807.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">100%</text>
+<text x="443.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">触发异常路径的请求比例 p</text>
+<polyline points="79.6,212 183.6,212 287.5,212.1 391.5,212.1 495.5,212.1 599.4,212.3 703.4,212.6 807.4,213.2" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="183.6" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="287.5" cy="212.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="391.5" cy="212.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="495.5" cy="212.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="599.4" cy="212.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="703.4" cy="212.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="807.4" cy="213.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,212 183.6,239.4 287.5,306.1 391.5,332 495.5,347.2 599.4,395.2 703.4,419.8 807.4,434.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="202" font-size="12" fill="#D83931" font-weight="bold">640k req/s</text>
+<circle cx="183.6" cy="239.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="191.6" y="229.4" font-size="12" fill="#D83931" font-weight="bold">566.9k req/s</text>
+<circle cx="287.5" cy="306.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="295.5" y="296.1" font-size="12" fill="#D83931" font-weight="bold">389.1k req/s</text>
+<circle cx="391.5" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="391.5" y="354" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">320k req/s</text>
+<circle cx="495.5" cy="347.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="503.5" y="337.2" font-size="12" fill="#D83931" font-weight="bold">279.5k req/s</text>
+<circle cx="599.4" cy="395.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="607.4" y="385.2" font-size="12" fill="#D83931" font-weight="bold">151.5k req/s</text>
+<circle cx="703.4" cy="419.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="703.4" y="441.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">85.9k req/s</text>
+<circle cx="807.4" cy="434.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="819.4" y="217.7" font-size="13" fill="#2EA121" font-weight="bold">std::expected / 错误码返回</text>
+<text x="819.4" y="435.8" font-size="13" fill="#D83931" font-weight="bold">C++ try/throw（全局栈展开锁）</text>
+<text x="819.4" y="451.8" font-size="12" fill="#D83931">46k req/s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：WG21 P2544R0、ScyllaDB 异常扩展性实测与本篇 python3 calc/23.py 的 cpp_unwind_contention_model()</text>
+</svg>

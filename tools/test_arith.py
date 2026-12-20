@@ -133,6 +133,31 @@ class ResilienceTest(unittest.TestCase):
         self.assertAlmostEqual(arith.cruelty(3, 25), 75)
         self.assertEqual(arith.crash_delay(8), [0, 10, 20, 40, 80, 160, 300, 300])
 
+    def test_native_cpp_rust(self):
+        # RT-23: 16-core Tokio at 10,000 req/s (1 ms), k=5 blocked -> P99 wait 4.223 ms
+        m_eff, rho, _pw, wq, p99 = arith.tokio_starvation(16, 10000, 1.0, 5)
+        self.assertEqual(m_eff, 11)
+        self.assertAlmostEqual(rho, 10.0 / 11.0, places=4)
+        self.assertAlmostEqual(wq, 0.682, places=3)
+        self.assertAlmostEqual(p99, 4.223, places=3)
+        self.assertTrue(math.isinf(arith.tokio_starvation(16, 10000, 1.0, 6)[3]))
+        with self.assertRaises(ValueError):
+            arith.tokio_starvation(16, 10000, 1.0, 16)
+        # RT-23: 64-core C++ unwind lock, 50% drop at 7.75%, 10% -> 279,476 req/s
+        q, share, p50 = arith.cpp_unwind(64, 100, 20, 10, 0.1)
+        self.assertAlmostEqual(q, 279476.0, places=1)
+        self.assertAlmostEqual(share, 0.4367, places=4)
+        self.assertAlmostEqual(p50, 100.0 / 1290.0, places=5)
+        # RT-23: 64 GiB raw core at 800 MiB/s -> 81.92 s, fills 200 GiB disk at 3 crashes
+        write_s, crashes = arith.coredump_budget(64, 800, 200)
+        self.assertAlmostEqual(write_s, 81.92, places=2)
+        self.assertEqual(crashes, 3)
+        # RT-23: 2 fixed ASan pods (3x RAM) on 200-pod fleet -> +1% CPU, +3% RAM, +1.4% blended
+        cpu_p, ram_p, cost_p = arith.sanitizer_cost(200, 8, 16, 2, 3.0)
+        self.assertAlmostEqual(cpu_p, 0.01, places=4)
+        self.assertAlmostEqual(ram_p, 0.03, places=4)
+        self.assertAlmostEqual(cost_p, 0.014, places=4)
+
 
 if __name__ == "__main__":
     unittest.main()

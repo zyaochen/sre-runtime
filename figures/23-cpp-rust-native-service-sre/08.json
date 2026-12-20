@@ -1,0 +1,41 @@
+{
+  "type": "table",
+  "title": "Rust 消除了多数内存安全崩溃，但未消除四类残余风险",
+  "subtitle": "无 GC 原生编译语言在线上运维面的能力边界对照：所有权防的是未定义行为，而非调度饥饿、逻辑泄漏与进程级中止",
+  "source": "来源：The Rust Reference (Undefined Behavior)、The Rustonomicon (Leaking)、Tokio 文档",
+  "columns": ["失效类型", "C++ 生产服务", "Safe Rust", "Rust (unsafe / FFI)"],
+  "rows": [
+    [
+      "UAF / 堆越界踩踏",
+      { "text": "高发且延迟崩溃", "tone": "risk" },
+      { "text": "编译期消除", "tone": "good" },
+      { "text": "边界内同 C++ 风险", "tone": "risk" }
+    ],
+    [
+      "数据竞争",
+      { "text": "静默损坏状态", "tone": "risk" },
+      { "text": "Send/Sync 拦截", "tone": "good" },
+      { "text": "需人工守不变量", "tone": "contrast" }
+    ],
+    [
+      "异步执行器饥饿",
+      "协程/线程池同有",
+      { "text": "同步阻塞一样发生", "tone": "risk" },
+      { "text": "FFI 阻塞更隐蔽", "tone": "risk" }
+    ],
+    [
+      "逻辑内存泄漏",
+      "裸指针/循环 shared_ptr",
+      { "text": "Arc 环/无界 channel 合法", "tone": "contrast" },
+      "FFI 侧 malloc 泄漏"
+    ],
+    [
+      "异常/Panic 级联",
+      "未捕获异常调 terminate",
+      { "text": "panic=abort 整进程退出", "tone": "risk" },
+      "跨 FFI unwind 属 UB"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "main"
+}

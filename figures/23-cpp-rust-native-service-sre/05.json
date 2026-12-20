@@ -1,0 +1,30 @@
+{
+  "type": "line",
+  "title": "C++ 异常率升到 7.75% 时，64 核服务吞吐已腰斩",
+  "subtitle": "示意：64 核服务、正常路径 100 us（640k req/s）、单次异常持有 dl_iterate_phdr 锁 20 us + 并行展开 10 us；错误码返回全程稳在 637k req/s 以上",
+  "source": "来源：WG21 P2544R0、ScyllaDB 异常扩展性实测与本篇 python3 calc/23.py 的 cpp_unwind_contention_model()",
+  "x": {
+    "labels": ["0%", "1%", "5%", "7.75%", "10%", "25%", "50%", "100%"],
+    "title": "触发异常路径的请求比例 p"
+  },
+  "y": {
+    "title": "集群单机吞吐",
+    "unit": " k req/s",
+    "min": 0,
+    "max": 680
+  },
+  "series": [
+    {
+      "name": "std::expected / 错误码返回",
+      "values": [640.0, 640.0, 639.8, 639.8, 639.7, 639.2, 638.4, 636.8],
+      "tone": "good",
+      "labels": false
+    },
+    {
+      "name": "C++ try/throw（全局栈展开锁）",
+      "values": [640.0, 566.9, 389.1, 320.0, 279.5, 151.5, 85.9, 46.0],
+      "tone": "risk",
+      "labels": true
+    }
+  ]
+}

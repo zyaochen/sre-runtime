@@ -1,8 +1,8 @@
 # SRE-Runtime
 
-我写的一本面向 SRE 的应用运行时与服务可靠性电子书。JVM、Go、Python、Node.js 的内存与 GC 行为，线程池与事件循环的并发缺陷，HTTP/gRPC 与 DNS/TLS 客户端的隐藏陷阱，消息消费者、任务队列与持久化执行的幂等设计，以及线上进程的自愈防护与低开销取证——在书里都按同一种结构来读：先讲运行时的机制，再讲它怎么坏、坏了怎么量、怎么复算、怎么防。每篇都配公开事故复盘、五类标签区分的案例来源、可复算的算术，和一份能照做的 Runbook 清单。
+我写的一本面向 SRE 的应用运行时与服务可靠性电子书。JVM、Go、Python、Node.js 与 C++/Rust 的内存、分配器与 GC 行为，线程池、工作窃取执行器、事件循环与异常栈展开的并发缺陷，HTTP/gRPC 与 DNS/TLS 客户端的隐藏陷阱，消息消费者、任务队列与持久化执行的幂等设计，以及线上进程的自愈防护、Core Dump 工程与低开销取证——在书里都按同一种结构来读：先讲运行时的机制，再讲它怎么坏、坏了怎么量、怎么复算、怎么防。每篇都配公开事故复盘、五类标签区分的案例来源、可复算的算术，和一份能照做的 Runbook 清单。
 
-全书 22 篇，分内存与回收、并发与过载、客户端与协议、异步与工作流、韧性与诊断五个阶段，最后两篇是索引卷：RT-21 汇总全书 249 项 Runbook 检查、59 起公开案例和进程级排障决策树，RT-22 汇总 39 个子命令的可靠性算术速查，合入 `tools/arith.py`，只依赖 Python 标准库。
+全书 23 篇，分内存与回收、并发与过载、客户端与协议、异步与工作流、韧性与诊断五个阶段（含正传补篇 RT-23 专讲 C++/Rust 原生编译服务线上排障），另有两篇索引卷：RT-21 汇总全书核心 Runbook 检查、公开案例和进程级排障决策树，RT-22 与 `tools/arith.py` 汇总 43 个子命令的可靠性算术速查，只依赖 Python 标准库。
 
 正文在 [`book/`](book/README.md)，从总览 RT-00 读起，里面有篇目表和按线上症状跳读的路径；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -38,15 +38,15 @@
 
 | 路径 | 内容 |
 |---|---|
-| `book/README.md` | RT-00 总览：全书地图、22 篇篇目、按症状跳读的路径和与其他书的分工 |
+| `book/README.md` | RT-00 总览：全书地图、23 篇篇目、按症状跳读的路径和与其他书的分工 |
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `RT-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图，共 200 张，已提交在仓库里，克隆即可离线看 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图，共 208 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与校验机制阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书校验机制：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 与 spec 是否一致 |
-| `tools/arith.py` | 复算书里的内存、并发、客户端、异步与诊断算术，只依赖 Python 标准库 |
-| `calc/NN.py` | 每篇一个复算脚本（RT-01～RT-20），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
+| `tools/arith.py` | 复算书里的内存、并发、客户端、异步、诊断与原生运行时算术（43 个子命令），只依赖 Python 标准库 |
+| `calc/NN.py` | 每篇一个复算脚本（RT-01～RT-20 与 RT-23），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
 | `tools/test_check_book.py`、`tools/test_arith.py` | 上面两个脚本的单测 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站的配置、构建钩子、样式和锁定依赖 |
 | `.github/workflows/` | `check.yml` 跑 ruff、单测和校验机制；`pages.yml` 构建在线版并在推送 `main` 后发布 |
@@ -56,12 +56,12 @@
 ```bash
 python3 -m unittest discover -s tools      # check_book 与 arith 的单测
 python3 -m unittest discover -s docs-site  # MkDocs 构建钩子的单测
-python3 tools/check_book.py --all          # 22 篇加总览，共 23 份 Markdown 的门禁
+python3 tools/check_book.py --all          # 23 篇加总览，共 24 份 Markdown 的门禁
 python3 calc/01.py                         # 复算 RT-01 正文里的全部算例
 python3 tools/arith.py jvmheap 4096 250    # 复算示例：4 GiB 容器、250 线程，-Xmx 上限 2109 MiB
 ```
 
-最后一行输出 `non-heap fixed 1514 MiB, largest -Xmx 2109 MiB (51.5% of limit)`。它是 RT-01 里把堆上限设在容器限额以下的完整算式：先把固定开销——250 线程每线程 1 MiB 栈、元空间、代码缓存、直接内存和 GC 自身的簿记——扣掉，再留 10% 的余量。RT-22 列出全部 39 个子命令，相同的公式也可以在你自己的容量评审里逐条复用。
+最后一行输出 `non-heap fixed 1514 MiB, largest -Xmx 2109 MiB (51.5% of limit)`。它是 RT-01 里把堆上限设在容器限额以下的完整算式：先把固定开销——250 线程每线程 1 MiB 栈、元空间、代码缓存、直接内存和 GC 自身的簿记——扣掉，再留 10% 的余量。`tools/arith.py` 共收 43 个子命令（含 RT-22 速查的 39 个基础公式与 RT-23 原生编译服务 4 个公式），相同的公式也可以在你自己的容量评审里逐条复用。
 
 CI 在每次推送和 PR 上运行 `ruff`、单测和 `check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
 

@@ -1,0 +1,57 @@
+{
+  "type": "graph",
+  "title": "无 GC 原生服务把停顿换成了四类更隐蔽的失效",
+  "subtitle": "从左到右：故障诱因 → 运行时与内核瓶颈 → 首现监控信号 → 线上直接后果；虚线路径为无报错慢泄漏或写盘雪崩",
+  "source": "来源：Tokio 调度文档、WG21 P2544R0、Linux core(5) 与本篇 python3 calc/23.py",
+  "stages": [
+    {
+      "name": "故障诱因",
+      "nodes": [
+        { "id": "blk", "title": "同步阻塞与跨 await 锁", "sub": "fs、大 JSON、std Mutex" },
+        { "id": "mem", "title": "UAF 与堆越界踩踏", "sub": "ABI 混链、野指针写" },
+        { "id": "exc", "title": "高错误率抛 C++ 异常", "sub": "超时/限流走 throw" },
+        { "id": "crash", "title": "大 RSS 进程反复崩溃", "sub": "毒丸请求触发 SIGSEGV" }
+      ]
+    },
+    {
+      "name": "运行时与内核",
+      "nodes": [
+        { "id": "tokio", "title": "Tokio 执行器", "sub": "M 核窃取 + 512 阻塞池", "tone": "main" },
+        { "id": "heap", "title": "原生堆元数据", "sub": "glibc / jemalloc 空闲链", "tone": "main" },
+        { "id": "unwind", "title": "libgcc 栈展开锁", "sub": "dl_iterate_phdr 互斥", "tone": "main" },
+        { "id": "core", "title": "内核 do_coredump", "sub": "写盘阻塞与 D 状态", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "首现信号",
+      "nodes": [
+        { "id": "lag", "title": "队列滞留暴涨", "sub": "poll 延迟与线程数攀升" },
+        { "id": "segv", "title": "延迟 SIGSEGV", "sub": "崩溃栈指向无辜线程" },
+        { "id": "cpu", "title": "高系统态低 QPS", "sub": "futex 锁竞争拉满" },
+        { "id": "disk", "title": "本地盘打满", "sub": "节点 DiskPressure 驱逐" }
+      ]
+    },
+    {
+      "name": "线上后果",
+      "nodes": [
+        { "id": "p99", "title": "全接口超时与雪崩", "sub": "吞吐暴跌或级联重试", "tone": "risk" },
+        { "id": "oom", "title": "OOMKilled 或节点瘫痪", "sub": "同机邻近 Pod 被驱逐", "tone": "risk" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "blk", "to": "tokio" },
+    { "from": "mem", "to": "heap" },
+    { "from": "exc", "to": "unwind" },
+    { "from": "crash", "to": "core", "dashed": true },
+    { "from": "tokio", "to": "lag" },
+    { "from": "heap", "to": "segv" },
+    { "from": "unwind", "to": "cpu" },
+    { "from": "core", "to": "disk", "dashed": true },
+    { "from": "lag", "to": "p99" },
+    { "from": "lag", "to": "oom", "dashed": true },
+    { "from": "segv", "to": "p99" },
+    { "from": "cpu", "to": "p99" },
+    { "from": "disk", "to": "oom", "dashed": true }
+  ]
+}
