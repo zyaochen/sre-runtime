@@ -8,7 +8,7 @@
 
 在线阅读：<https://zyaochen.github.io/sre-runtime/>，带侧边目录、全文搜索、深浅色切换和公式渲染。站点由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后由 CI 发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
-交互游乐场：<https://zyaochen.github.io/sre-runtime/playground/>，纯浏览器绘制的手绘风格交互演示，把 JVM 容器内存预算、GOGC 内存对 CPU 对换、glibc malloc arena 碎片、事件环 PK 阻塞、线程池无界队列 OOM、Little 定律定池、连接池超时重试风暴七个运行时问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单副图存图。餐饮与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
+交互游乐场：<https://zyaochen.github.io/sre-runtime/playground/>，纯浏览器绘制的手绘风格交互演示，把 JVM 容器内存预算、GOGC 内存对 CPU 对换、glibc malloc arena 碎片、事件环 PK 阻塞、线程池无界队列 OOM、Little 定律定池、连接池超时重试风暴、Rust Tokio 执行器阻塞饥饿与 C++ 原生服务排障（RT-23）等八个运行时问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单幅图导出。入口与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
 
 ## SRE 系列
 
