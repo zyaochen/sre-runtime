@@ -4,10 +4,10 @@
 
 ## 核心结论
 
-- **内存与回收按容器硬限额倒推，不只看语言堆**：JVM 4 GiB 容器 250 线程的安全 `-Xmx` 为 2109 MiB[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。Go `GOGC=100` 下 1024 MiB 存活堆配合 64 MiB 根与 256 MiB/s 分配率每 4.25 s 回收一次[[2]](https://go.dev/doc/gc-guide)，`GOMEMLIMIT=4096` 扣 128 MiB 非堆后目标堆 3849.0 MiB[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)。8 个 Python Worker 预加载 600 MiB 共享内存若触发一次全量 GC，总占用会从 1800 MiB 涨至 5160 MiB[[5]](https://github.com/python/cpython/issues/75739)。
-- **并发与协议瓶颈多呈非线性突变**：USL 参数 $`\alpha=0.05`$、$`\beta=0.001`$ 在 30.8 核达到峰值 9.04 倍，64 核反而回落至 7.82 倍[[8]](https://www.perfdynamics.com/Manifesto/USLscalability.html)。HTTP/2 65535 B 窗口在 40 ms RTT 下单流封顶 13.11 Mbit/s[[10]](https://www.rfc-editor.org/rfc/rfc9113.html)。Kubernetes `ndots:5` 下外部域名 1 次查询变成 8 次[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；病态正则 `^(a+)+$` 每多 5 个字符，回溯时间放大 32 倍[[13]](https://swtch.com/~rsc/regexp/regexp1.html)。
-- **异步与工作流的边界由长尾和混跑决定**：Kafka 500 条一批、单条退化到 1.5 s 需 750 s，超出 300 s `max.poll.interval.ms`，安全批上限为 100 条[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)。5,000 TPS 保留 7 天的幂等表占 563.3 GiB 数据与 112.7 GiB 索引；每 5 分钟轮询的 Temporal 工作流第 16.2 天（第 4,655 步）即撞上 51,200 事件上限[[16]](https://docs.temporal.io/workflow-execution/event)。
-- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[23]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。
+- **内存与回收按容器硬限额倒推，不只看语言堆**：JVM 4 GiB 容器 250 线程的安全 `-Xmx` 为 2109 MiB[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。Go `GOGC=100` 下 1024 MiB 存活堆配合 64 MiB 根与 256 MiB/s 分配率每 4.25 s 回收一次[[2]](https://go.dev/doc/gc-guide)，`GOMEMLIMIT=4096` 扣 128 MiB 非堆后目标堆 3849.0 MiB[[3]](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)。8 个 Python Worker 预加载 600 MiB 共享内存若触发一次全量 GC，总占用会从 1800 MiB 涨至 5160 MiB[[4]](https://github.com/python/cpython/issues/75739)。
+- **并发与协议瓶颈多呈非线性突变**：USL 参数 $`\alpha=0.05`$、$`\beta=0.001`$ 在 30.8 核达到峰值 9.04 倍，64 核反而回落至 7.82 倍[[5]](https://www.perfdynamics.com/Manifesto/USLscalability.html)。HTTP/2 65535 B 窗口在 40 ms RTT 下单流封顶 13.11 Mbit/s[[6]](https://www.rfc-editor.org/rfc/rfc9113.html)。Kubernetes `ndots:5` 下外部域名 1 次查询变成 8 次[[7]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；病态正则 `^(a+)+$` 每多 5 个字符，回溯时间放大 32 倍[[8]](https://swtch.com/~rsc/regexp/regexp1.html)。
+- **异步与工作流的边界由长尾和混跑决定**：Kafka 500 条一批、单条退化到 1.5 s 需 750 s，超出 300 s `max.poll.interval.ms`，安全批上限为 100 条[[9]](https://kafka.apache.org/44/configuration/consumer-configs/)。5,000 TPS 保留 7 天的幂等表占 563.3 GiB 数据与 112.7 GiB 索引；每 5 分钟轮询的 Temporal 工作流第 16.2 天（第 4,655 步）即撞上 51,200 事件上限[[10]](https://docs.temporal.io/workflow-execution/event)。
+- **启停、取证与自愈都靠时间与空间预算卡死**：端点收敛 10 s、排空 5 s、刷出 3 s 时，`preStop` 至少 12 s、宽限期至少 25 s[[11]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。16 GiB 堆转储写盘 67 s、明文 STW 8.6 s、写进内存盘直接超限 14.4 GiB[[12]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)；kubelet 崩溃退避从 10 s 翻倍到第 7 次起封顶 300 s[[13]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。
 
 全书四条维度在 `tools/arith.py` 中一一落到可执行算式：内存与回收（2.1–2.7 与 2.34–2.35）、并发与调度（2.8–2.13）、连接与协议（2.14–2.18）、执行与幂等（2.19–2.33 与 2.36–2.39）。
 
@@ -113,7 +113,7 @@ heap goal 3849.0 MiB
 
 $$H_{\text{old}} = \min\!\Big(\max\!\big(0.5\,M_{\text{phys}},\; 256\big),\; 2048 \times \mathbf{1}_{<15\text{ GiB}} + 4096 \times \mathbf{1}_{\ge 15\text{ GiB}}\Big)$$
 
-出处：Node.js / V8 `deps/v8/src/heap/heap.cc` 默认堆尺寸配置[[4]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 1 章与第 3 章。
+出处：Node.js / V8 `deps/v8/src/heap/heap.cc` 默认堆尺寸配置[[14]](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 1 章与第 3 章。
 
 适用条件：适用于 64 位 Node.js 未显式传入 `--max-old-space-size` 的情形。外部缓冲（`Buffer`/`ArrayBuffer`）与原生 C++ Addon 不计入 V8 老生代，大容器或高堆外负载需手动测算并显式设置上限。
 
@@ -130,7 +130,7 @@ default old space 4096 MiB
 
 $$M_{\text{no}} = N(S+w), \quad M_{\text{ideal}} = S + Nw, \quad M_{\text{sum}} = (N+1)S + Nw, \quad M_{\text{gc}} = S + N(w + 0.7S)$$
 
-出处：CPython `gc.freeze()` 写时复制议题[[5]](https://github.com/python/cpython/issues/75739)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 2 章。
+出处：CPython `gc.freeze()` 写时复制议题[[4]](https://github.com/python/cpython/issues/75739)；正文见 [RT-03](./03-python-node-memory-gc.md) 第 2 章。
 
 适用条件：估算 Gunicorn 等 `preload_app` 模型在理想共享、未做 `gc.freeze()` 触发一次全量循环 GC（假设 70% 共享页因改写引用计数变脏）与各进程 RSS 简单相加之间的差异。线上真实物理占用应以 `/proc/<pid>/smaps_rollup` 的 PSS 之和为准。
 
@@ -145,7 +145,7 @@ no_preload 6000 MiB, ideal 1800 MiB, sum_rss 6600 MiB, gc_full 5160 MiB
 
 $$A_{\max} = 8 \times N_{\text{cpu}}$$
 
-出处：glibc `malloc/arena.c` 中 `NARENAS_FROM_NCORES` 宏（64 位为核数 × 8，32 位为核数 × 2）[[6]](https://github.com/bminor/glibc/blob/master/malloc/arena.c)；正文见 [RT-04](./04-native-allocators-offheap.md) 第 2 章。
+出处：glibc `malloc/arena.c` 中 `NARENAS_FROM_NCORES` 宏（64 位为核数 × 8，32 位为核数 × 2）[[15]](https://github.com/bminor/glibc/blob/master/malloc/arena.c)；正文见 [RT-04](./04-native-allocators-offheap.md) 第 2 章。
 
 适用条件：未设置 `MALLOC_ARENA_MAX` 时按宿主机或容器可见在线核数计算。高核宿主机上运行的低配额容器往往继承宿主机全部核数，导致 arena 过多并放大内存碎片。
 
@@ -158,7 +158,7 @@ arena cap 256
 
 $$f(x) = 6x^5 - 15x^4 + 10x^3 \qquad (x \in [0, 1])$$
 
-出处：`JEMALLOC(3)` 衰减曲线定义[[7]](https://jemalloc.net/jemalloc.3.html)；正文见 [RT-04](./04-native-allocators-offheap.md) 第 3 章。
+出处：`JEMALLOC(3)` 衰减曲线定义[[16]](https://jemalloc.net/jemalloc.3.html)；正文见 [RT-04](./04-native-allocators-offheap.md) 第 3 章。
 
 适用条件：$`x = t / T_{\text{decay}}`$ 为已过去时间占 `dirty_decay_ms`（或 `muzzy_decay_ms`）的比例，超出 `[0, 1]` 会被截断。函数两头平缓、中间陡峭：衰减周期走过四分之一时仅归还 10.4%，走到一半归还 50.0%。
 
@@ -214,7 +214,7 @@ queue grows 80/s, first timeout after 9.8 s, memory +1.25 MiB/s
 
 $$E[S] = (1-p)s + pt, \qquad E[S^2] = (1-p)s^2 + pt^2, \qquad W_q = \frac{\lambda E[S^2]}{2(1-\rho)}$$
 
-出处：Pollaczek–Khinchine 公式[[9]](https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula)；正文见 [RT-06](./06-event-loop-async-gil.md) 第 1 章。
+出处：Pollaczek–Khinchine 公式[[17]](https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula)；正文见 [RT-06](./06-event-loop-async-gil.md) 第 1 章。
 
 适用条件：泊松到达、单线程事件循环 FIFO 服务、稳态 $`\rho = \lambda E[S] < 1`$（$`\rho \ge 1`$ 时报错退出）。即便同步阻塞占比 $`p`$ 只有 1%，其耗时 $`t`$ 的平方项仍主导 $`E[S^2]`$，令普通请求的均值排队延迟放大数十倍。
 
@@ -229,7 +229,7 @@ rho 0.623, mean wait 8.94 ms (no blocking 0.500 ms, x17.9)
 
 $$C(N) = \frac{N}{1 + \alpha(N-1) + \beta N(N-1)}, \qquad N^* = \sqrt{\frac{1-\alpha}{\beta}}$$
 
-出处：Neil J. Gunther 通用可扩展定律（USL）[[8]](https://www.perfdynamics.com/Manifesto/USLscalability.html)；正文见 [RT-07](./07-lock-contention-false-sharing.md) 第 1 章。
+出处：Neil J. Gunther 通用可扩展定律（USL）[[5]](https://www.perfdynamics.com/Manifesto/USLscalability.html)；正文见 [RT-07](./07-lock-contention-false-sharing.md) 第 1 章。
 
 适用条件：$`\alpha`$ 为串行争用系数、$`\beta`$ 为核间一致性（缓存失效/锁护航）开销系数；$`\beta = 0`$ 时退化为阿姆达尔定律（输出 `no peak`）。当线程或核数越过 $`N^*`$ 后，盲目扩核或加线程反而让总吞吐下降。
 
@@ -276,7 +276,7 @@ BDP 5,000,000 B (4.77 MiB)
 
 $$R_{\text{stream}} = \frac{W_{\text{bytes}} \times 8}{\text{RTT}_{\text{ms}} / 1000} \times 10^{-6}\text{ Mbit/s}$$
 
-出处：RFC 9113 HTTP/2 流量控制（默认初始流窗口 65,535 字节）[[10]](https://www.rfc-editor.org/rfc/rfc9113.html)；正文见 [RT-09](./09-http-grpc-client-pooling.md) 第 3 章。
+出处：RFC 9113 HTTP/2 流量控制（默认初始流窗口 65,535 字节）[[6]](https://www.rfc-editor.org/rfc/rfc9113.html)；正文见 [RT-09](./09-http-grpc-client-pooling.md) 第 3 章。
 
 适用条件：客户端或服务端未开启自动 BDP 窗口扩展，且零丢包。若存在跨区高 RTT 与大文件上传/下载，固定 64 KiB 或 128 KiB 窗口会把吞吐锁死在远低于链路带宽的水平。
 
@@ -291,7 +291,7 @@ per-stream cap 26.21 Mbit/s
 
 $$Q = \begin{cases} 2 & \text{if } d \ge \text{ndots} \\ 2(S_{\text{search}} + 1) & \text{if } d < \text{ndots} \end{cases}$$
 
-出处：Kubernetes Pod DNS 文档（默认 `ndots:5`，3 个搜索域）[[11]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；正文见 [RT-10](./10-client-dns-tls-keepalive.md) 第 2 章。
+出处：Kubernetes Pod DNS 文档（默认 `ndots:5`，3 个搜索域）[[7]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)；正文见 [RT-10](./10-client-dns-tls-keepalive.md) 第 2 章。
 
 适用条件：双栈（A + AAAA，即 2 个地址族）且解析外部域名时未在末尾加 `.`（FQDN）。高频短连接或外部 API 解析叠加 `ndots:5`，会把 CoreDNS 或云厂商 VPC 解析器推到每接口包速率上限。
 
@@ -306,7 +306,7 @@ $ python3 tools/arith.py ndots 5 5 3
 
 $$M_{\text{dec}} = M_{\text{wire}} \cdot r, \qquad N_{\text{oom}} = \left\lceil \frac{L - B}{M_{\text{dec}}} \right\rceil, \qquad N_{\text{cap}} = \left\lfloor \frac{L - B}{4\text{ MiB}} \right\rfloor$$
 
-出处：压缩炸弹安全分析[[12]](https://www.bamsoftware.com/hacks/zipbomb/)；正文见 [RT-11](./11-serialization-payload-amplification.md) 第 4 章。CLI 内置对比的解压后输出上限为 `cap=4 MiB`。
+出处：压缩炸弹安全分析[[18]](https://www.bamsoftware.com/hacks/zipbomb/)；正文见 [RT-11](./11-serialization-payload-amplification.md) 第 4 章。CLI 内置对比的解压后输出上限为 `cap=4 MiB`。
 
 适用条件：仅算单次解压后的原始字节流，尚未乘入后续 JSON DOM 树放大系数（3×–10×）。如果网关只限制压缩前报文大小而不限制解压后输出字节数，区区几个 1 MiB 请求即可打爆 4 GiB 容器。
 
@@ -319,7 +319,7 @@ decoded 1000 MiB per request, 4 requests fill the headroom, 896 with a 4 MiB cap
 
 $$P(n) = 2^n, \qquad T(n) = P(n)\cdot t_{\text{path}} \times 10^{-9}\text{ s}$$
 
-出处：Russ Cox 正则引擎原理[[13]](https://swtch.com/~rsc/regexp/regexp1.html)；正文见 [RT-12](./12-regex-parsers-cpu-dos.md) 第 1 章。
+出处：Russ Cox 正则引擎原理[[8]](https://swtch.com/~rsc/regexp/regexp1.html)；正文见 [RT-12](./12-regex-parsers-cpu-dos.md) 第 1 章。
 
 适用条件：适用于 PCRE、Java `java.util.regex`、JS `RegExp`、Python `re` 等 NFA 回溯引擎面对嵌套量词与末尾失配字符的最坏情形；线性时间引擎（RE2、Go `regexp`、Rust `regex`）保持 $`O(n)`$，不遵循本式。
 
@@ -340,7 +340,7 @@ $ python3 tools/arith.py backtrack 35 10
 
 $$T_{\text{batch}} = R \cdot t_{\text{rec}}, \qquad R_{\text{safe}} = \left\lfloor \frac{0.5 \cdot I_{\text{poll}}}{t_{\text{rec}}} \right\rfloor$$
 
-出处：Apache Kafka Consumer 配置文档[[14]](https://kafka.apache.org/44/configuration/consumer-configs/)，默认 `max.poll.records=500`、`max.poll.interval.ms=300 s`；正文见 [RT-13](./13-message-consumer-rebalance.md) 第 1 章。CLI 内置 50% 余量系数。
+出处：Apache Kafka Consumer 配置文档[[9]](https://kafka.apache.org/44/configuration/consumer-configs/)，默认 `max.poll.records=500`、`max.poll.interval.ms=300 s`；正文见 [RT-13](./13-message-consumer-rebalance.md) 第 1 章。CLI 内置 50% 余量系数。
 
 适用条件：单线程串行处理 `poll()` 返回的一整批消息。当 $`T_{\text{batch}} > I_{\text{poll}}`$ 时，消费者会被踢出组并触发连续再均衡死循环；若切到多线程解耦消费，需另行处理乱序位点提交。
 
@@ -366,7 +366,7 @@ lag 4,320,000, catch-up 1.50 h
 
 $$P(D > v_t) = 1 - \Phi\!\left(\frac{\ln(v_t / m)}{\sigma}\right), \qquad E[\text{execs}] = 1 + \sum_{k=1}^{\infty} P(D > k v_t)$$
 
-出处：AWS SQS 可见性超时机制[[15]](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) 与 [RT-14](./14-job-queues-cron-idempotency.md) 第 1 章对固定租约的积分推导。
+出处：AWS SQS 可见性超时机制[[19]](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) 与 [RT-14](./14-job-queues-cron-idempotency.md) 第 1 章对固定租约的积分推导。
 
 适用条件：任务耗时服从以 $`m`$ 为中位数、$`\sigma`$ 为对数标准差的对数正态分布，且未启用心跳续期。若外部副作用无幂等保护，`executions per job` 超出 1 的部分即直接转化为重复扣款或重复发送。
 
@@ -424,7 +424,7 @@ $ python3 tools/arith.py idemtable 5000 7 200 40
 
 $$E = 11 \cdot \frac{1440\,D}{I_{\min}} + 5, \qquad \text{step}_{\text{cross}} = \left\lceil \frac{51200 - 5}{11} \right\rceil$$
 
-出处：Temporal 事件历史硬限额（51,200 事件 / 50 MiB）[[16]](https://docs.temporal.io/workflow-execution/event)；正文见 [RT-15](./15-durable-execution-workflows.md) 第 3 章。CLI 内置每步 11 条事件、固定头尾 5 条事件。
+出处：Temporal 事件历史硬限额（51,200 事件 / 50 MiB）[[10]](https://docs.temporal.io/workflow-execution/event)；正文见 [RT-15](./15-durable-execution-workflows.md) 第 3 章。CLI 内置每步 11 条事件、固定头尾 5 条事件。
 
 适用条件：未调用 `Continue-As-New` 的固定周期轮询工作流。若单步活动输入包含大体积载荷（如数百个预签名 URL），工作流会先撞上 50 MiB 体积上限，比按条数算出的天数更早被终止。
 
@@ -450,7 +450,7 @@ cross-version 50.0%, v1-reads-v2 failures 25.0%
 
 $$E = 60\,\lambda\,T_{\min}\,f, \qquad \text{share} = \frac{E}{(1-\text{SLO})\cdot \lambda \cdot 30 \cdot 86400}$$
 
-出处：Google SRE Workbook 错误预算口径[[17]](https://sre.google/workbook/error-budget-policy/)；正文见 [RT-16](./16-schema-api-version-compatibility.md) 第 3 章。CLI 默认按 30 天 99.9% SLO 计算。
+出处：Google SRE Workbook 错误预算口径[[20]](https://sre.google/workbook/error-budget-policy/)；正文见 [RT-16](./16-schema-api-version-compatibility.md) 第 3 章。CLI 默认按 30 天 99.9% SLO 计算。
 
 适用条件：故障持续 $`T_{\min}`$ 分钟且期间失败占比恒为 $`f`$。该式说明在半数混跑下暂停发布 60 分钟，单次前向不兼容就会烧掉超过三分之一的整月错误预算。
 
@@ -463,7 +463,7 @@ $ python3 tools/arith.py skewbudget 2000 60 0.25
 
 $$T_{\text{pre}} = \lceil 1.2\,T_{\text{conv}} \rceil, \qquad T_{\text{ser}} = T_{\text{pre}} + T_{\text{drain}} + T_{\text{flush}}, \qquad T_{\text{grace}} = 5\left\lceil \frac{1.2\,T_{\text{ser}}}{5} \right\rceil$$
 
-出处：Kubernetes Pod 终止生命周期[[18]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)；正文见 [RT-17](./17-graceful-shutdown-startup-probes.md) 第 1 章。
+出处：Kubernetes Pod 终止生命周期[[11]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)；正文见 [RT-17](./17-graceful-shutdown-startup-probes.md) 第 1 章。
 
 适用条件：应用本身为 PID 1 且正确响应 `SIGTERM`，`preStop` 期间监听端口保持开放接收尚未收敛完毕的流量。$`T_{\text{conv}}`$ 应取最慢转发方（kube-proxy、Ingress、Envoy 或客户端缓存）的 P99 收敛耗时。
 
@@ -508,7 +508,7 @@ $ python3 tools/arith.py naiveclose 200 10
 
 $$\text{failureThreshold} = \left\lceil \frac{T_{\text{start,worst}} \cdot k}{T_{\text{period}}} \right\rceil$$
 
-出处：Kubernetes 探针配置规范[[19]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)；正文见 [RT-17](./17-graceful-shutdown-startup-probes.md) 第 4 章。CLI 默认 `period=10 s`、`factor=1.5`。
+出处：Kubernetes 探针配置规范[[21]](https://kubernetes.io/docs/concepts/workloads/pods/probes/)；正文见 [RT-17](./17-graceful-shutdown-startup-probes.md) 第 4 章。CLI 默认 `period=10 s`、`factor=1.5`。
 
 适用条件：在冷节点拉镜、JIT 初始化或慢加载本地词表期间保护启动过程不被 `livenessProbe` 提前误杀。$`T_{\text{start,worst}}`$ 应取高负载节点上的最坏启动耗时而非空闲测试机均值。
 
@@ -547,7 +547,7 @@ worst case 10,000 broken builds from one unbounded dep
 
 $$V_{\text{file}} = 1.028\,H, \qquad T_{\text{stw}} = 0.54\,H, \qquad T_{\text{stw,gz}} = 3.29\,H, \qquad T_{\text{write}} = \frac{1024\,V_{\text{file}}}{250}$$
 
-出处：Oracle `jcmd` 堆转储机制[[20]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 1 章实测基准斜率：明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s。
+出处：Oracle `jcmd` 堆转储机制[[12]](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html) 与 [RT-19](./19-online-leak-deadlock-profiling.md) 第 1 章实测基准斜率：明文 0.54 s/GiB、`-gz=1` 压缩 3.29 s/GiB、写速 250 MiB/s。
 
 适用条件：用于全量 `HeapDump` 行动前的量级估测，不同硬件磁盘吞吐与存活对象指针密度会让系数上下浮动；执行前仍应先将 Pod 摘流。
 
@@ -573,7 +573,7 @@ file 16.4 GiB counted in-container; peak overshoots limit by 14.4 GiB (STW 8.6 s
 
 $$\text{FD}_{\text{total}} = \text{FD}_{\text{base}} + k_{\text{per\_topic}} \cdot N_{\text{new}}$$
 
-出处：Wikimedia 2018-07-11 Kafka FD 耗尽复盘[[21]](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)；正文见 [RT-19](./19-online-leak-deadlock-profiling.md) 第 5.1 节。
+出处：Wikimedia 2018-07-11 Kafka FD 耗尽复盘[[22]](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)；正文见 [RT-19](./19-online-leak-deadlock-profiling.md) 第 5.1 节。
 
 适用条件：估算批量新增 topic、分区或下游连接池后进程打开句柄数是否逼近 `/proc/<pid>/limits` 的 `Max open files` 软硬上限。
 
@@ -599,7 +599,7 @@ brake allows 5 exits, keeps 15 replicas
 
 $$T_{\text{verdict}} = N_{\text{timeouts}} \times T_{\text{each}}$$
 
-出处：Windows Azure 2012-02-29 闰日故障复盘[[22]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 5.1 节。
+出处：Windows Azure 2012-02-29 闰日故障复盘[[23]](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 5.1 节。
 
 适用条件：衡量自动服务修复在连续重试同一共模软件缺陷多少分钟后会误触发底层硬件隔离阈值（HI）；修复逻辑须把软件启动异常与宿主机硬件异常分流。
 
@@ -612,7 +612,7 @@ $ python3 tools/arith.py cruelty 3 25
 
 $$d_1 = 0, \qquad d_k = \min\!\big(300,\; 10 \times 2^{k-2}\big)\text{ s} \quad (k \ge 2)$$
 
-出处：Kubernetes Pod 生命周期与重启退避文档[[23]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 4 章。
+出处：Kubernetes Pod 生命周期与重启退避文档[[13]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)；正文见 [RT-20](./20-service-degradation-self-healing.md) 第 4 章。
 
 适用条件：容器进程在重置窗口（默认运行满 10 分钟清零退避）之前反复异常退出。第 7 次重启起进入 300 s 封顶等待，与 Heroku 最长 320 min 崩溃冷却形成鲜明对照。
 
@@ -657,45 +657,45 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 
 [3] Michael Knyszek. Proposal: Soft memory limit (2021) [https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md](https://github.com/golang/proposal/blob/master/design/48409-soft-memory-limit.md)
 
-[4] Node.js / V8. deps/v8/src/heap/heap.cc (Node.js v26.x) (2026) [https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)
+[4] CPython. gh-75739: gc.freeze() - an API to mark objects as uncollectable (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
 
-[5] CPython. gh-75739: gc.freeze() - an API to mark objects as uncollectable (2017) [https://github.com/python/cpython/issues/75739](https://github.com/python/cpython/issues/75739)
+[5] Neil J. Gunther. How to Quantify Scalability: The Universal Scalability Law (USL) (2020) [https://www.perfdynamics.com/Manifesto/USLscalability.html](https://www.perfdynamics.com/Manifesto/USLscalability.html)
 
-[6] GNU C Library. malloc/arena.c source (2026) [https://github.com/bminor/glibc/blob/master/malloc/arena.c](https://github.com/bminor/glibc/blob/master/malloc/arena.c)
+[6] M. Thomson, C. Benfield (Eds.), IETF. RFC 9113: HTTP/2 (2022) [https://www.rfc-editor.org/rfc/rfc9113.html](https://www.rfc-editor.org/rfc/rfc9113.html)
 
-[7] Jason Evans et al. JEMALLOC(3), jemalloc 5.4.0 manual (2026) [https://jemalloc.net/jemalloc.3.html](https://jemalloc.net/jemalloc.3.html)
+[7] The Kubernetes Authors. DNS for Services and Pods (2026) [https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 
-[8] Neil J. Gunther. How to Quantify Scalability: The Universal Scalability Law (USL) (2020) [https://www.perfdynamics.com/Manifesto/USLscalability.html](https://www.perfdynamics.com/Manifesto/USLscalability.html)
+[8] Russ Cox. Regular Expression Matching Can Be Simple And Fast (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
 
-[9] Wikipedia. Pollaczek–Khinchine formula (2026) [https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula](https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula)
+[9] Apache Kafka. Consumer Configs, Apache Kafka 4.4 Documentation (2026) [https://kafka.apache.org/44/configuration/consumer-configs/](https://kafka.apache.org/44/configuration/consumer-configs/)
 
-[10] M. Thomson, C. Benfield (Eds.), IETF. RFC 9113: HTTP/2 (2022) [https://www.rfc-editor.org/rfc/rfc9113.html](https://www.rfc-editor.org/rfc/rfc9113.html)
+[10] Temporal Technologies. Events and Event History, Temporal Docs (2026) [https://docs.temporal.io/workflow-execution/event](https://docs.temporal.io/workflow-execution/event)
 
-[11] The Kubernetes Authors. DNS for Services and Pods (2026) [https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+[11] Kubernetes Documentation. Pod Lifecycle: Termination of Pods (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
 
-[12] David Fifield. A better zip bomb (2019) [https://www.bamsoftware.com/hacks/zipbomb/](https://www.bamsoftware.com/hacks/zipbomb/)
+[12] Oracle. The jcmd Command, Java SE 26 Tool Specifications (2026) [https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)
 
-[13] Russ Cox. Regular Expression Matching Can Be Simple And Fast (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
+[13] Kubernetes. Pod Lifecycle (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 
-[14] Apache Kafka. Consumer Configs, Apache Kafka 4.4 Documentation (2026) [https://kafka.apache.org/44/configuration/consumer-configs/](https://kafka.apache.org/44/configuration/consumer-configs/)
+[14] Node.js / V8. deps/v8/src/heap/heap.cc (Node.js v26.x) (2026) [https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc](https://github.com/nodejs/node/blob/v26.x/deps/v8/src/heap/heap.cc)
 
-[15] Amazon Web Services. Amazon SQS visibility timeout, Amazon SQS Developer Guide (2026) [https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
+[15] GNU C Library. malloc/arena.c source (2026) [https://github.com/bminor/glibc/blob/master/malloc/arena.c](https://github.com/bminor/glibc/blob/master/malloc/arena.c)
 
-[16] Temporal Technologies. Events and Event History, Temporal Docs (2026) [https://docs.temporal.io/workflow-execution/event](https://docs.temporal.io/workflow-execution/event)
+[16] Jason Evans et al. JEMALLOC(3), jemalloc 5.4.0 manual (2026) [https://jemalloc.net/jemalloc.3.html](https://jemalloc.net/jemalloc.3.html)
 
-[17] Google SRE. Example Error Budget Policy, The Site Reliability Workbook (2018) [https://sre.google/workbook/error-budget-policy/](https://sre.google/workbook/error-budget-policy/)
+[17] Wikipedia. Pollaczek–Khinchine formula (2026) [https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula](https://en.wikipedia.org/wiki/Pollaczek%E2%80%93Khinchine_formula)
 
-[18] Kubernetes Documentation. Pod Lifecycle: Termination of Pods (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
+[18] David Fifield. A better zip bomb (2019) [https://www.bamsoftware.com/hacks/zipbomb/](https://www.bamsoftware.com/hacks/zipbomb/)
 
-[19] Kubernetes. Liveness, Readiness, and Startup Probes (2026) [https://kubernetes.io/docs/concepts/workloads/pods/probes/](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+[19] Amazon Web Services. Amazon SQS visibility timeout, Amazon SQS Developer Guide (2026) [https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
-[20] Oracle. The jcmd Command, Java SE 26 Tool Specifications (2026) [https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html](https://docs.oracle.com/en/java/javase/26/docs/specs/man/jcmd.html)
+[20] Google SRE. Example Error Budget Policy, The Site Reliability Workbook (2018) [https://sre.google/workbook/error-budget-policy/](https://sre.google/workbook/error-budget-policy/)
 
-[21] Wikimedia Foundation. Incidents/2018-07-11 kafka-eqiad, Wikitech (2018) [https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)
+[21] Kubernetes. Liveness, Readiness, and Startup Probes (2026) [https://kubernetes.io/docs/concepts/workloads/pods/probes/](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
 
-[22] Bill Laing. Summary of Windows Azure Service Disruption on Feb 29th, 2012, Microsoft Azure Blog (2012) [https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)
+[22] Wikimedia Foundation. Incidents/2018-07-11 kafka-eqiad, Wikitech (2018) [https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad](https://wikitech.wikimedia.org/wiki/Incidents/2018-07-11_kafka-eqiad)
 
-[23] Kubernetes. Pod Lifecycle (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+[23] Bill Laing. Summary of Windows Azure Service Disruption on Feb 29th, 2012, Microsoft Azure Blog (2012) [https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/](https://azure.microsoft.com/en-us/blog/summary-of-windows-azure-service-disruption-on-feb-29th-2012/)
 
 ---
 

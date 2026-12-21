@@ -197,6 +197,35 @@ class CheckBookTest(unittest.TestCase):
         errors, _ = self.run_check(article(pad="短。"))
         self.assertTrue(any("characters, need at least" in e for e in errors))
 
+    def test_reference_must_use_self_link_and_blank_lines(self):
+        refs = (
+            "## 参考文献\n\n"
+            "[1] 作者. 标题 (https://example.org/1)\n"
+            "[2] 作者. 标题 [原文](https://example.org/2)\n"
+            + "".join(
+                f"[{i}] 作者. 标题 [https://example.org/{i}](https://example.org/{i})\n\n"
+                for i in range(3, 16)
+            )
+        )
+        errors, _ = self.run_check(article(refs=refs))
+        self.assertTrue(
+            any("reference [1] must end with [url](url)" in e for e in errors)
+        )
+        self.assertTrue(
+            any("reference [2] must end with [url](url)" in e for e in errors)
+        )
+        self.assertTrue(any("lacks blank line" in e for e in errors))
+
+    def test_citations_must_follow_first_appearance_order(self):
+        lead = (
+            "## 导读 · 先给结论\n\n"
+            "- 结论[[2]](https://example.org/2)\n"
+            "- 结论[[1]](https://example.org/1)\n"
+            + "".join(f"- 结论[[{i}]](https://example.org/{i})\n" for i in range(3, 16))
+        )
+        errors, _ = self.run_check(article(lead=lead))
+        self.assertTrue(any("order of first appearance" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
