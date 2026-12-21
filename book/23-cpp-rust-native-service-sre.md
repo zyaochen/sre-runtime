@@ -5,11 +5,11 @@
 
 ## 核心结论
 
-- **Tokio 怕的不是高并发，而是少数 Worker 被同步代码钉死**：Tokio 多线程运行时默认启动与 CPU 核数相等的 Worker，协作抢占预算 `coop` 默认 128 次资源轮询[[2]](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)[[4]](https://tokio.rs/blog/2020-04-preemption)，但只对异步叶子资源生效，对同步 CPU 或阻塞系统调用完全失效[[1]](https://ryhl.io/blog/async-what-is-blocking/)。16 核示意算例（10,000 req/s、异步 1.0 ms）中，5 个 Worker 被占住即可令 P99 排队从 0.291 ms 升至 4.223 ms（14.51×），占住 6 核即失稳；`spawn_blocking` 默认上限 512 线程且无队列背压，满载时在 4 GiB 容器里多吃 2,176 MiB RSS，越限 280 MiB 触发 OOMKilled。
-- **C++ 堆踩踏让污染点与崩溃点相距数百万条指令，异常热路径会被一把全局锁串行化**：无边界检查的原生堆上，请求 A 越界写或 UAF 改坏空闲链表后仍可返回 200 OK，毫秒级之后由无辜请求 B 触发 `SIGSEGV`；并发错误路径上，传统栈展开通过 `dl_iterate_phdr` 获取全局互斥锁[[10]](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)[[11]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。64 核示意算例里，异常率升至 7.75% 时整机吞吐即从 640,000 req/s 腰斩至 320,000 req/s，全错风暴下跌至 46,043 req/s（13.90× 崩塌），改用 `std::expected` 返回错误全程稳在 636,816 req/s 以上。
-- **64 GiB 进程写完整 Core Dump 会把单实例崩溃放大成整节点瘫痪**：内核执行 `do_coredump` 期间进程冻在不可中断 `D` 状态，内存与端口均不释放[[14]](https://man7.org/linux/man-pages/man5/core.5.html)。64 GiB 匿名 RSS、800 MiB/s 本地盘、200 GiB 余量示意算例里，原始完整 Core 单次冻结 81.920 s、连崩 3 次打满磁盘，毒丸风暴命中 30 台节点时 30 台全部触发 `DiskPressure`；单核 zstd 压缩把冻结拉长到 262.144 s；切至 16 MiB Minidump + `debuginfod` 离线符号还原后，写盘缩至 0.020 s，体积与耗时双双缩小 4,096 倍。
+- **Tokio 怕的不是高并发，而是少数 Worker 被同步代码钉死**：Tokio 多线程运行时默认启动与 CPU 核数相等的 Worker，协作抢占预算 `coop` 默认 128 次资源轮询[[1]](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)[[2]](https://tokio.rs/blog/2020-04-preemption)，但只对异步叶子资源生效，对同步 CPU 或阻塞系统调用完全失效[[3]](https://ryhl.io/blog/async-what-is-blocking/)。16 核示意算例（10,000 req/s、异步 1.0 ms）中，5 个 Worker 被占住即可令 P99 排队从 0.291 ms 升至 4.223 ms（14.51×），占住 6 核即失稳；`spawn_blocking` 默认上限 512 线程且无队列背压，满载时在 4 GiB 容器里多吃 2,176 MiB RSS，越限 280 MiB 触发 OOMKilled。
+- **C++ 堆踩踏让污染点与崩溃点相距数百万条指令，异常热路径会被一把全局锁串行化**：无边界检查的原生堆上，请求 A 越界写或 UAF 改坏空闲链表后仍可返回 200 OK，毫秒级之后由无辜请求 B 触发 `SIGSEGV`；并发错误路径上，传统栈展开通过 `dl_iterate_phdr` 获取全局互斥锁[[4]](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)[[5]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。64 核示意算例里，异常率升至 7.75% 时整机吞吐即从 640,000 req/s 腰斩至 320,000 req/s，全错风暴下跌至 46,043 req/s（13.90× 崩塌），改用 `std::expected` 返回错误全程稳在 636,816 req/s 以上。
+- **64 GiB 进程写完整 Core Dump 会把单实例崩溃放大成整节点瘫痪**：内核执行 `do_coredump` 期间进程冻在不可中断 `D` 状态，内存与端口均不释放[[6]](https://man7.org/linux/man-pages/man5/core.5.html)。64 GiB 匿名 RSS、800 MiB/s 本地盘、200 GiB 余量示意算例里，原始完整 Core 单次冻结 81.920 s、连崩 3 次打满磁盘，毒丸风暴命中 30 台节点时 30 台全部触发 `DiskPressure`；单核 zstd 压缩把冻结拉长到 262.144 s；切至 16 MiB Minidump + `debuginfod` 离线符号还原后，写盘缩至 0.020 s，体积与耗时双双缩小 4,096 倍。
 - **Sanitizer 应按固定容量隔离进影子池，而非按流量直扩**：200 节点生产集群（8 vCPU / 16 GiB）示意模型里，全集群开 ASan 让综合成本暴涨 120.0%；把 2% 影子流量按 CPU 倍率直扩给 32 台 TSan 节点会因工作集内存不缩水多吞 96.0% 全集群内存；固定 5 节点混合影子池（2 ASan + 2 TSan + 1 MSan）仅增 2.5% CPU、10.0% 内存、4.0% 综合成本，日检 712.8 万次真实请求。
-- **Rust 所有权消除了多数内存安全崩溃，但未消除四类残余风险**：Safe Rust 编译期拦住 UAF、越界与数据竞争[[25]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)，但 Tokio 阻塞饥饿、`Arc` 循环引用与无界 channel 逻辑泄漏[[26]](https://doc.rust-lang.org/nomicon/leaking.html)、`unsafe`/FFI 边界踩踏及 `panic=abort` 级联重启仍需严格设防。
+- **Rust 所有权消除了多数内存安全崩溃，但未消除四类残余风险**：Safe Rust 编译期拦住 UAF、越界与数据竞争[[7]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)，但 Tokio 阻塞饥饿、`Arc` 循环引用与无界 channel 逻辑泄漏[[8]](https://doc.rust-lang.org/nomicon/leaking.html)、`unsafe`/FFI 边界踩踏及 `panic=abort` 级联重启仍需严格设防。
 
 本篇落在全书「并发与过载」阶段，专门拆解没有 GC 托管对象图的 C++ 与 Rust 原生编译服务，与 RT-04（原生分配器）、RT-05/06（线程池与事件循环）和 RT-19（在线剖析）衔接。
 
@@ -30,17 +30,17 @@
 
 ### 1.1 调度器结构：256 槽本地队列、LIFO 槽与 coop 128 预算
 
-Tokio `multi_thread` 运行时默认按逻辑 CPU 核数启动 $`M`$ 个 Worker。每个 Worker 维护三个任务源：256 槽无锁本地环形队列、单槽 LIFO（后进先出）快路径槽，以及所有 Worker 共享的全局注入队列[[3]](https://tokio.rs/blog/2019-10-scheduler)。任务 A 唤醒任务 B 时，B 优先落入当前 Worker 的 LIFO 槽以复用 CPU 缓存；本地队列满时迁出一半到全局队列；空闲 Worker 定期轮询全局队列并随机从繁忙 Worker 窃取半数本地任务[[3]](https://tokio.rs/blog/2019-10-scheduler)。
+Tokio `multi_thread` 运行时默认按逻辑 CPU 核数启动 $`M`$ 个 Worker。每个 Worker 维护三个任务源：256 槽无锁本地环形队列、单槽 LIFO（后进先出）快路径槽，以及所有 Worker 共享的全局注入队列[[9]](https://tokio.rs/blog/2019-10-scheduler)。任务 A 唤醒任务 B 时，B 优先落入当前 Worker 的 LIFO 槽以复用 CPU 缓存；本地队列满时迁出一半到全局队列；空闲 Worker 定期轮询全局队列并随机从繁忙 Worker 窃取半数本地任务[[9]](https://tokio.rs/blog/2019-10-scheduler)。
 
-为防止某任务持续轮询永远就绪的异步流而饿死同线程其他任务，Tokio 引入协作预算 `tokio::task::coop`：每次任务进入调度周期获得 128 点初始预算，每次成功消费 Tokio 异步叶子资源（socket、channel、mutex、semaphore、timer）扣减 1 点，归零后强制返回 `Poll::Pending` 让出线程[[4]](https://tokio.rs/blog/2020-04-preemption)。
+为防止某任务持续轮询永远就绪的异步流而饿死同线程其他任务，Tokio 引入协作预算 `tokio::task::coop`：每次任务进入调度周期获得 128 点初始预算，每次成功消费 Tokio 异步叶子资源（socket、channel、mutex、semaphore、timer）扣减 1 点，归零后强制返回 `Poll::Pending` 让出线程[[2]](https://tokio.rs/blog/2020-04-preemption)。
 
-线上最高发的误区在于：`coop` 只在触及 Tokio 异步叶子资源时扣减，对纯 CPU 计算（大 JSON 解析、压缩、复杂正则、PBKDF2/Argon2 哈希）和同步系统调用（`std::fs`、阻塞 DNS）完全无效。Alice Ryhl 的阻塞指南指出，异步上下文里两次 `.await` 间连续执行超过 10–100 微秒即需警惕，毫秒级同步代码绝不能留在异步 Worker 上[[1]](https://ryhl.io/blog/async-what-is-blocking/)。另一类死锁来自把同步锁 `std::sync::Mutex` 或开启 `send_guard` 的 `parking_lot::Mutex` 跨越 `.await` 持有：当持锁任务挂起等待异步事件、而负责唤醒该事件的任务恰在同一池子里争抢同一把同步锁时，阻塞迅速占满全部 Worker，进程吞吐与 CPU 同时归零。
+线上最高发的误区在于：`coop` 只在触及 Tokio 异步叶子资源时扣减，对纯 CPU 计算（大 JSON 解析、压缩、复杂正则、PBKDF2/Argon2 哈希）和同步系统调用（`std::fs`、阻塞 DNS）完全无效。Alice Ryhl 的阻塞指南指出，异步上下文里两次 `.await` 间连续执行超过 10–100 微秒即需警惕，毫秒级同步代码绝不能留在异步 Worker 上[[3]](https://ryhl.io/blog/async-what-is-blocking/)。另一类死锁来自把同步锁 `std::sync::Mutex` 或开启 `send_guard` 的 `parking_lot::Mutex` 跨越 `.await` 持有：当持锁任务挂起等待异步事件、而负责唤醒该事件的任务恰在同一池子里争抢同一把同步锁时，阻塞迅速占满全部 Worker，进程吞吐与 CPU 同时归零。
 
 ### 1.2 定量模型 1：M 核工作窃取池的异步饥饿算术
 
 与 RT-06 的单线程事件循环不同，Tokio 的 $`M`$ 个 Worker 可通过窃取分摊待执行任务，但被同步阻塞钉死的 $`k`$ 个 OS 线程在阻塞窗口内退出服务台集合，等效并发度从 $`M`$ 跌至 $`M_{\mathrm{eff}} = M - k`$。
 
-设泊松到达率 $`\lambda`$，正常异步请求累计 CPU 耗时均值 $`s_{\mathrm{async}}`$，单 Worker 处理率 $`\mu_1 = 1 / s_{\mathrm{async}}`$，供给话务量 $`a = \lambda / \mu_1`$ Erlang[[7]](https://en.wikipedia.org/wiki/Erlang_%28unit%29)。当 $`M_{\mathrm{eff}} > a`$ 时，等效利用率 $`\rho(k) = a / (M - k)`$；由 M/M/c Erlang-C 公式得排队概率 $`C(M_{\mathrm{eff}}, a)`$，平均排队 $`W_q`$ 与精确 99 分位排队 $`W_{q,\mathrm{P99}}`$ 为：
+设泊松到达率 $`\lambda`$，正常异步请求累计 CPU 耗时均值 $`s_{\mathrm{async}}`$，单 Worker 处理率 $`\mu_1 = 1 / s_{\mathrm{async}}`$，供给话务量 $`a = \lambda / \mu_1`$ Erlang[[10]](https://en.wikipedia.org/wiki/Erlang_%28unit%29)。当 $`M_{\mathrm{eff}} > a`$ 时，等效利用率 $`\rho(k) = a / (M - k)`$；由 M/M/c Erlang-C 公式得排队概率 $`C(M_{\mathrm{eff}}, a)`$，平均排队 $`W_q`$ 与精确 99 分位排队 $`W_{q,\mathrm{P99}}`$ 为：
 
 $$
 W_q = \frac{C(M_{\mathrm{eff}}, a)\, s_{\mathrm{async}}}{M_{\mathrm{eff}} - a}, \qquad
@@ -67,7 +67,7 @@ $$
 
 ### 1.3 spawn_blocking 池膨胀与容器 OOM 算术
 
-把阻塞操作简单丢进 `tokio::task::spawn_blocking` 常会引出第二类事故。`Builder::max_blocking_threads` 默认上限为 512 线程（不含异步 Worker），`tokio::fs` 与标准库 DNS 解析均共用该池；满 512 线程后新任务仍无界入队、不施加背压[[2]](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)。Linux 上 Rust/Tokio 默认线程栈虚拟保留 2 MiB，叠加每线程实际触碰的栈脏页、TLS 缓冲及原生分配器线程缓存（见 [RT-04](./04-native-allocators-offheap.md)），512 线程足以冲爆中小规格容器。
+把阻塞操作简单丢进 `tokio::task::spawn_blocking` 常会引出第二类事故。`Builder::max_blocking_threads` 默认上限为 512 线程（不含异步 Worker），`tokio::fs` 与标准库 DNS 解析均共用该池；满 512 线程后新任务仍无界入队、不施加背压[[1]](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)。Linux 上 Rust/Tokio 默认线程栈虚拟保留 2 MiB，叠加每线程实际触碰的栈脏页、TLS 缓冲及原生分配器线程缓存（见 [RT-04](./04-native-allocators-offheap.md)），512 线程足以冲爆中小规格容器。
 
 按 `calc/23.py` 示意预算：4,096 MiB（4 GiB）容器内，服务稳态基础 RSS 2,200 MiB，每条阻塞线程触碰 0.25 MiB 栈页 + 4.0 MiB TLS 与分配器私有缓存（合计 4.25 MiB RSS）：
 
@@ -83,7 +83,7 @@ $$
 
 ### 1.4 观测 Tokio：RuntimeMetrics 与 tokio-console
 
-生产集群应常驻采集 `Handle::current().metrics()` 暴露的稳定 `RuntimeMetrics`[[5]](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)：用 `worker_total_busy_duration(i)` 对比各核均衡度，用 `global_queue_depth()` 捕获全局注入队列滞留，用 `num_alive_tasks()` 识别悬空任务泄漏。若需更细粒度的每核本地队列与阻塞池水位指标（`worker_local_queue_depth(i)`、`num_blocking_threads()`、`num_idle_blocking_threads()` 与 `blocking_queue_depth()`），须在编译期显式开启 `--cfg tokio_unstable`[[5]](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)；遇疑难饥饿时亦可在同配置灰度实例挂载 `tokio-console`[[6]](https://github.com/tokio-rs/console)，直接按任务查看 `busy`/`idle`/`scheduled` 耗时和锁等待者——因 `tracing` 事件采集有额外开销，不建议在全量高 QPS 生产池常开明细采集。
+生产集群应常驻采集 `Handle::current().metrics()` 暴露的稳定 `RuntimeMetrics`[[11]](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)：用 `worker_total_busy_duration(i)` 对比各核均衡度，用 `global_queue_depth()` 捕获全局注入队列滞留，用 `num_alive_tasks()` 识别悬空任务泄漏。若需更细粒度的每核本地队列与阻塞池水位指标（`worker_local_queue_depth(i)`、`num_blocking_threads()`、`num_idle_blocking_threads()` 与 `blocking_queue_depth()`），须在编译期显式开启 `--cfg tokio_unstable`[[11]](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)；遇疑难饥饿时亦可在同配置灰度实例挂载 `tokio-console`[[12]](https://github.com/tokio-rs/console)，直接按任务查看 `busy`/`idle`/`scheduled` 耗时和锁等待者——因 `tracing` 事件采集有额外开销，不建议在全量高 QPS 生产池常开明细采集。
 
 ## 第 2 章 · C++ 原生服务：内存踩踏、ABI 混链与异常栈展开全局锁
 
@@ -104,14 +104,14 @@ $$
 
 构建与链接期另有两类高发未定义行为：
 
-- **GCC Dual ABI 混链**：GCC 5 起 `libstdc++` 为满足 C++11 对 `std::string` 与 `std::list` 的要求并行维护新旧两套 ABI（`_GLIBCXX_USE_CXX11_ABI=1` 与 `0`）[[8]](https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html)。若主程序与旧预编译静态库/动态库混用两套 ABI，且对象作为成员跨 `extern "C"`、虚接口或 `void*` 回调传递，链接器无法拦截，运行期两边按错误偏移读写内部指针直接酿成堆踩踏。混链 `libstdc++` 与 `libc++` 或对齐宏不一致会触发同类故障。
-- **静态初始化顺序惨案**：C++ 不保证跨翻译单元的全局静态对象构造顺序[[9]](https://isocpp.org/wiki/faq/ctors#static-init-order)，启动时可能读到未构造的全局注册表；退出阶段 `SIGTERM` 优雅停机时，后台监控线程访问已被逆序析构的全局对象，造成每次滚动发版都报假 `SIGSEGV` 并落盘无用 Core。治理手段是禁用跨文件依赖的非平凡全局对象，改用函数内局部静态对象（首次使用构造）或显式托管生命周期，退出期高频访问的单例必要时采用受控不析构设计。
+- **GCC Dual ABI 混链**：GCC 5 起 `libstdc++` 为满足 C++11 对 `std::string` 与 `std::list` 的要求并行维护新旧两套 ABI（`_GLIBCXX_USE_CXX11_ABI=1` 与 `0`）[[13]](https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html)。若主程序与旧预编译静态库/动态库混用两套 ABI，且对象作为成员跨 `extern "C"`、虚接口或 `void*` 回调传递，链接器无法拦截，运行期两边按错误偏移读写内部指针直接酿成堆踩踏。混链 `libstdc++` 与 `libc++` 或对齐宏不一致会触发同类故障。
+- **静态初始化顺序惨案**：C++ 不保证跨翻译单元的全局静态对象构造顺序[[14]](https://isocpp.org/wiki/faq/ctors#static-init-order)，启动时可能读到未构造的全局注册表；退出阶段 `SIGTERM` 优雅停机时，后台监控线程访问已被逆序析构的全局对象，造成每次滚动发版都报假 `SIGSEGV` 并落盘无用 Core。治理手段是禁用跨文件依赖的非平凡全局对象，改用函数内局部静态对象（首次使用构造）或显式托管生命周期，退出期高频访问的单例必要时采用受控不析构设计。
 
 ### 2.3 异常栈展开全局锁与定量模型 2
 
-Linux Itanium C++ ABI 的表驱动异常在 `throw` 时动态分配异常对象，再经 `_Unwind_RaiseException` 两阶段回溯调用栈[[12]](https://maskray.me/blog/2020-11-08-stack-unwinding)。为定位 `PC` 所属共享对象并二分查找 `.eh_frame_hdr` FDE 表，传统 `libgcc` 调用 glibc `dl_iterate_phdr(3)` 遍历模块列表[[10]](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)，该接口内部持有一把全进程全局互斥锁防止并发 `dlopen`/`dlclose`，连替换成读写锁都会因回调共享状态引发数据竞争[[11]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。
+Linux Itanium C++ ABI 的表驱动异常在 `throw` 时动态分配异常对象，再经 `_Unwind_RaiseException` 两阶段回溯调用栈[[15]](https://maskray.me/blog/2020-11-08-stack-unwinding)。为定位 `PC` 所属共享对象并二分查找 `.eh_frame_hdr` FDE 表，传统 `libgcc` 调用 glibc `dl_iterate_phdr(3)` 遍历模块列表[[4]](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)，该接口内部持有一把全进程全局互斥锁防止并发 `dlopen`/`dlclose`，连替换成读写锁都会因回调共享状态引发数据竞争[[5]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。
 
-工具链演进边界需说清：glibc 2.35+ 新增的无锁 `_dl_find_object` 搭配 GCC 12+ 大幅缓解了常规共享库查找的全局锁竞争；但在存量旧版 glibc 环境、静态/JIT 代码表注册、或使用带全局锁 `DwarfFDECache` 的 LLVM `libunwind` 链路里，多核异常展开仍受全局互斥锁与动态内存分配掣肘[[11]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。一旦业务把鉴权失败、参数错、超时、限流拒绝这类过载期会冲到 10%–100% 的热路径错误写成 `throw`，就会触发恶性雪崩。
+工具链演进边界需说清：glibc 2.35+ 新增的无锁 `_dl_find_object` 搭配 GCC 12+ 大幅缓解了常规共享库查找的全局锁竞争；但在存量旧版 glibc 环境、静态/JIT 代码表注册、或使用带全局锁 `DwarfFDECache` 的 LLVM `libunwind` 链路里，多核异常展开仍受全局互斥锁与动态内存分配掣肘[[5]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。一旦业务把鉴权失败、参数错、超时、限流拒绝这类过载期会冲到 10%–100% 的热路径错误写成 `throw`，就会触发恶性雪崩。
 
 按 `calc/23.py` 的 `cpp_unwind_contention_model()` 建立串并行吞吐边界：$`N`$ 核服务器，正常请求并行 CPU 耗时 $`t_{\mathrm{ok}}`$，异常触发比例 $`p`$，单次异常持全局展开锁 $`t_{\mathrm{lock}}`$ 并额外消耗并行清理 $`t_{\mathrm{exc,par}}`$。Amdahl 流水模型下整机吞吐 $`Q_{\mathrm{unwind}}(p)`$ 与吞吐腰斩拐点 $`p_{50}`$ 为：
 
@@ -144,7 +144,7 @@ $$
 
 ### 3.1 64 GiB 进程 Core Dump 写盘停摆与盘满算术（模型 3）
 
-进程收到带 Core 动作的致命信号时，内核冻结全部线程（不可中断 `D` 态），执行 `do_coredump` 按 `core_pattern` 写盘或管道送给 `systemd-coredump`[[14]](https://man7.org/linux/man-pages/man5/core.5.html)。写完之前物理内存与监听端口均不释放。
+进程收到带 Core 动作的致命信号时，内核冻结全部线程（不可中断 `D` 态），执行 `do_coredump` 按 `core_pattern` 写盘或管道送给 `systemd-coredump`[[6]](https://man7.org/linux/man-pages/man5/core.5.html)。写完之前物理内存与监听端口均不释放。
 
 按 `calc/23.py` 的 `coredump_storm_model()` 示意预算：单进程 64 GiB 匿名 RSS（默认 `0x33` 全量落盘，其中 48 GiB 为共享匿名段或大块只读匿名特征表缓存、16 GiB 为私有堆与栈），本地 NVMe 剩余空间 200 GiB、持续写带宽 800 MiB/s；`systemd-coredump` 单核流式 zstd 压缩比 3:1、输入吞吐 250 MiB/s；裁剪模式通过清除 `coredump_filter` 共享匿名位（bit 1）及对只读匿名缓冲调用 `MADV_DONTDUMP` 剔除 48 GiB 后留 16 GiB 私有堆与栈；Minidump 仅留全线程栈、寄存器与 Build-ID（16 MiB）。若毒丸请求在 100 台节点中击中 30 台、灰度回滚前每台崩溃 4 次：
 
@@ -164,26 +164,26 @@ $$
 
 大内存服务取证按三层设防：
 
-1. **按位裁剪与 `MADV_DONTDUMP`**：`/proc/<pid>/coredump_filter` 默认 `0x33`（私有匿名、共享匿名、ELF 头、私有大页）[[14]](https://man7.org/linux/man-pages/man5/core.5.html)[[15]](https://man7.org/linux/man-pages/man5/proc.5.html)；严禁对大映射服务打开文件映射位（bit 2/3），并对数十 GiB 纯数据只读缓存区显式调用 `madvise(addr, len, MADV_DONTDUMP)`，让内核写 Core 时自动跳过。
-2. **`systemd-coredump` 硬配额**：在 `/etc/systemd/coredump.conf` 设置 `ProcessSizeMax=2G`、`ExternalSizeMax=2G`、`MaxUse=20G`、`KeepFree=15%`[[16]](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html)，超额崩溃只记内核日志与栈摘要而不落巨型文件。
+1. **按位裁剪与 `MADV_DONTDUMP`**：`/proc/<pid>/coredump_filter` 默认 `0x33`（私有匿名、共享匿名、ELF 头、私有大页）[[6]](https://man7.org/linux/man-pages/man5/core.5.html)[[16]](https://man7.org/linux/man-pages/man5/proc.5.html)；严禁对大映射服务打开文件映射位（bit 2/3），并对数十 GiB 纯数据只读缓存区显式调用 `madvise(addr, len, MADV_DONTDUMP)`，让内核写 Core 时自动跳过。
+2. **`systemd-coredump` 硬配额**：在 `/etc/systemd/coredump.conf` 设置 `ProcessSizeMax=2G`、`ExternalSizeMax=2G`、`MaxUse=20G`、`KeepFree=15%`[[17]](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html)，超额崩溃只记内核日志与栈摘要而不落巨型文件。
 3. **默认走 Minidump**：采用 Breakpad、Crashpad 或 `minidump-writer` 在信号处理阶段仅抓线程栈、寄存器与模块 Build-ID（16 MiB、20 ms，相比 64 GiB 原始 Core 体积与耗时双双缩小 4,096 倍）并异步上传对象存储，只在单台灰度机临时放开完整 Core。
 
 ### 3.3 Split DWARF、Build-ID 与 debuginfod 符号工程
 
-线上发布二进制通常经 `strip` 去掉数 GiB 的调试信息以缩小镜像。要避免半夜拿到 Core 却对不上行号，CI 构建链必须固化三步：编译 C++ 加 `-g -gsplit-dwarf` 分离 `.dwo` 加速链接[[17]](https://gcc.gnu.org/wiki/DebugFission)，链接启用 `--build-id=sha1` 写入 `.note.gnu.build-id`（Linux Rust 在 `[profile.release]` 配 `debug = true`，构建后以 `objcopy --only-keep-debug` + `strip --strip-debug` 剥离独立 `.debug` 文件；macOS 等平台可用 `split-debuginfo = "packed"`）；把剥离的 `.debug` 符号按 Build-ID 归档并部署 `elfutils` 的 `debuginfod` 服务[[18]](https://sourceware.org/elfutils/Debuginfod.html)；值班在隔离排障机配置 `DEBUGINFOD_URLS` 后运行 `gdb`、`lldb` 或 `eu-stack`，自动按 Build-ID 精确拉取符号与行号，杜绝手工下错版本。
+线上发布二进制通常经 `strip` 去掉数 GiB 的调试信息以缩小镜像。要避免半夜拿到 Core 却对不上行号，CI 构建链必须固化三步：编译 C++ 加 `-g -gsplit-dwarf` 分离 `.dwo` 加速链接[[18]](https://gcc.gnu.org/wiki/DebugFission)，链接启用 `--build-id=sha1` 写入 `.note.gnu.build-id`（Linux Rust 在 `[profile.release]` 配 `debug = true`，构建后以 `objcopy --only-keep-debug` + `strip --strip-debug` 剥离独立 `.debug` 文件；macOS 等平台可用 `split-debuginfo = "packed"`）；把剥离的 `.debug` 符号按 Build-ID 归档并部署 `elfutils` 的 `debuginfod` 服务[[19]](https://sourceware.org/elfutils/Debuginfod.html)；值班在隔离排障机配置 `DEBUGINFOD_URLS` 后运行 `gdb`、`lldb` 或 `eu-stack`，自动按 Build-ID 精确拉取符号与行号，杜绝手工下错版本。
 
 ### 3.4 低开销在线剖析：perf、Frame Pointer 与内核 ORC
 
-在线排查 Tokio 同步热点与 C++ 异常锁争用依赖 99 Hz 连续火焰图。Linux `perf record` 的栈回溯选型决定线上能否常开[[19]](https://www.brendangregg.com/perf.html)：用户态编译强制打开 `-fno-omit-frame-pointer`（Rust 设 `RUSTFLAGS="-C force-frame-pointers=yes"`）后，`--call-graph fp` 只需沿 `RBP`/`X29` 指针跳走，纳秒级完成、无需拷贝用户栈，CPU 代价仅约 1%–2%；`--call-graph dwarf,8192` 每次采样拷贝 8 KiB 用户栈，仅适合作 10–30 秒应急采样。内核态则由 Linux 4.14+ x86-64 引入的 ORC（Oops Rewind Capability）展开表保障低开销、可靠的内核栈回溯[[20]](https://docs.kernel.org/arch/x86/orc-unwinder.html)，二者配合可一次性看透用户态业务函数到内核 `futex`/I/O 锁的完整调用链。
+在线排查 Tokio 同步热点与 C++ 异常锁争用依赖 99 Hz 连续火焰图。Linux `perf record` 的栈回溯选型决定线上能否常开[[20]](https://www.brendangregg.com/perf.html)：用户态编译强制打开 `-fno-omit-frame-pointer`（Rust 设 `RUSTFLAGS="-C force-frame-pointers=yes"`）后，`--call-graph fp` 只需沿 `RBP`/`X29` 指针跳走，纳秒级完成、无需拷贝用户栈，CPU 代价仅约 1%–2%；`--call-graph dwarf,8192` 每次采样拷贝 8 KiB 用户栈，仅适合作 10–30 秒应急采样。内核态则由 Linux 4.14+ x86-64 引入的 ORC（Oops Rewind Capability）展开表保障低开销、可靠的内核栈回溯[[21]](https://docs.kernel.org/arch/x86/orc-unwinder.html)，二者配合可一次性看透用户态业务函数到内核 `futex`/I/O 锁的完整调用链。
 
 ### 3.5 ASan / TSan / MSan 与 Miri 影子流量灰度代价（模型 4）
 
 各类动态与静态校验工具的公开开销边界差异极大：
 
-- **ASan**：1/8 影子内存 + 红区 + 隔离释放队列，在越界/UAF 当条指令报错；USENIX ATC 2012 论文测得平均 ~73% CPU 开销（工程常预留 ~2×）、2×–3.37× 内存[[21]](https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany)。
-- **TSan**：追踪向量时钟与锁集合捕获数据竞争；LLVM 文档标明 5×–15× CPU、5×–10× 内存[[22]](https://clang.llvm.org/docs/ThreadSanitizer.html)。
-- **MSan**：检测未初始化内存读取；LLVM 文档标明约 3× CPU（原论文 ~2.5× CPU、2× 内存），且要求包括 `libc++` 在内的全部依赖库全量 MSan 插桩重编[[23]](https://clang.llvm.org/docs/MemorySanitizer.html)。
-- **Miri**：Rust MIR 级解释器，确定性捕获 `unsafe` 别名与未初始化 UB，慢数十至数百倍，专用于 CI 离线扫雷[[24]](https://github.com/rust-lang/miri)。
+- **ASan**：1/8 影子内存 + 红区 + 隔离释放队列，在越界/UAF 当条指令报错；USENIX ATC 2012 论文测得平均 ~73% CPU 开销（工程常预留 ~2×）、2×–3.37× 内存[[22]](https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany)。
+- **TSan**：追踪向量时钟与锁集合捕获数据竞争；LLVM 文档标明 5×–15× CPU、5×–10× 内存[[23]](https://clang.llvm.org/docs/ThreadSanitizer.html)。
+- **MSan**：检测未初始化内存读取；LLVM 文档标明约 3× CPU（原论文 ~2.5× CPU、2× 内存），且要求包括 `libc++` 在内的全部依赖库全量 MSan 插桩重编[[24]](https://clang.llvm.org/docs/MemorySanitizer.html)。
+- **Miri**：Rust MIR 级解释器，确定性捕获 `unsafe` 别名与未初始化 UB，慢数十至数百倍，专用于 CI 离线扫雷[[25]](https://github.com/rust-lang/miri)。
 
 用 `calc/23.py` 的 `sanitizer_shadow_cost_model()` 核算 200 节点生产集群（每节点 8 vCPU、16 GiB RAM，共 1,600 vCPU / 3,200 GiB、10,000 QPS）的灰度代价。取论文典型区间内示意倍率（ASan 2.0× CPU / 3.0× RAM、TSan 8.0× CPU / 6.0× RAM、MSan 2.5× CPU / 2.0× RAM），按无量纲单价比例（0.04 美元/vCPU·h 与 0.005 美元/GiB·h，基线 80.00 美元/h）对比五种形态：
 
@@ -205,10 +205,10 @@ $$
 
 ![Rust 消除了多数内存安全崩溃，但未消除四类残余风险](assets/23-cpp-rust-native-service-sre/fig-08.svg)
 
-Safe Rust 靠借用检查器与 `Send`/`Sync` 在编译期根除了悬垂指针、UAF、越界读写与数据竞争[[25]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)，但以下三类生产风险照常发生：
+Safe Rust 靠借用检查器与 `Send`/`Sync` 在编译期根除了悬垂指针、UAF、越界读写与数据竞争[[7]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)，但以下三类生产风险照常发生：
 
-- **`unsafe` 与 FFI 边界踩踏**：加密库、压缩库、嵌入式引擎（RocksDB/SQLite）与遗留 C++ SDK 经 `extern "C"` 接入后，编译期内存安全护栏即告失效[[25]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)。典型事故包括 Rust 提前 `drop` 缓冲区而 C 回调滞后写入造成延迟 UAF、跨 `extern "C"` 边界传播 Rust panic 触发未定义行为（须在入口用 `std::panic::catch_unwind` 转错误码），以及跨不同分配器（如 glibc malloc 与 jemalloc）交叉释放破坏堆头。
-- **合法的逻辑内存泄漏**：The Rustonomicon 明确写明内存泄漏在 Safe Rust 中合法（`std::mem::forget` 为 safe 函数）[[26]](https://doc.rust-lang.org/nomicon/leaking.html)。线上最常见的是 `Arc` 强引用环（须将反向引用降级为 `Weak`）、网络热路径误用 `tokio::sync::mpsc::unbounded_channel` 在下游变慢时无限堆叠直至 OOM，以及永不退出的 `tokio::spawn` 后台任务持续锚定大缓冲区。
+- **`unsafe` 与 FFI 边界踩踏**：加密库、压缩库、嵌入式引擎（RocksDB/SQLite）与遗留 C++ SDK 经 `extern "C"` 接入后，编译期内存安全护栏即告失效[[7]](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)。典型事故包括 Rust 提前 `drop` 缓冲区而 C 回调滞后写入造成延迟 UAF、跨 `extern "C"` 边界传播 Rust panic 触发未定义行为（须在入口用 `std::panic::catch_unwind` 转错误码），以及跨不同分配器（如 glibc malloc 与 jemalloc）交叉释放破坏堆头。
+- **合法的逻辑内存泄漏**：The Rustonomicon 明确写明内存泄漏在 Safe Rust 中合法（`std::mem::forget` 为 safe 函数）[[8]](https://doc.rust-lang.org/nomicon/leaking.html)。线上最常见的是 `Arc` 强引用环（须将反向引用降级为 `Weak`）、网络热路径误用 `tokio::sync::mpsc::unbounded_channel` 在下游变慢时无限堆叠直至 OOM，以及永不退出的 `tokio::spawn` 后台任务持续锚定大缓冲区。
 - **`panic=abort` 触发毒丸级联重启**：部分服务为缩减体积与省去展开表在 `[profile.release]` 配 `panic = "abort"`。这会把任意热路径上的 `.unwrap()` 或切片越界从「单请求 500」升级为整进程 `SIGABRT` 退出；叠加网关自动重试，一条边界异常请求会在数分钟内把全组无状态副本依次打入 `CrashLoopBackOff`。多租户在线服务默认应保持 `panic = "unwind"` 搭配 `CatchPanicLayer` 将单请求 panic 隔离为 500 告警。
 
 ## 第 5 章 · 公开工程实证与典型排障场景
@@ -217,17 +217,17 @@ Safe Rust 靠借用检查器与 `Send`/`Sync` 在编译期根除了悬垂指针�
 
 ### 5.1 【公开工程实践】Discord：Go 迁 Rust 压平 2 分钟 GC 尖峰与析构阻塞提醒
 
-2020 年 Discord 工程博客复盘了其核心高并发服务 Read States 从 Go 迁至 Rust 的过程[[27]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)。Go 版本即便深度调优，仍因运行时每 2 分钟强制 GC 扫描巨型 LRU 缓存而周期性抖动（见 [RT-02](./02-go-runtime-gc-scheduler.md)）；迁至 Rust 后内存随作用域确定性释放，延迟与 CPU 曲线全面压平，得以进一步放大单机缓存容量[[27]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)。与此同时，Rust 确定性 `Drop` 也带来新约束：在异步 Worker 上同步释放包含百万元素的 `HashMap` 或 `Vec` 会造成数十毫秒卡顿，超大结构体的回收必须异步移交后台线程。
+2020 年 Discord 工程博客复盘了其核心高并发服务 Read States 从 Go 迁至 Rust 的过程[[26]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)。Go 版本即便深度调优，仍因运行时每 2 分钟强制 GC 扫描巨型 LRU 缓存而周期性抖动（见 [RT-02](./02-go-runtime-gc-scheduler.md)）；迁至 Rust 后内存随作用域确定性释放，延迟与 CPU 曲线全面压平，得以进一步放大单机缓存容量[[26]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)。与此同时，Rust 确定性 `Drop` 也带来新约束：在异步 Worker 上同步释放包含百万元素的 `HashMap` 或 `Vec` 会造成数十毫秒卡顿，超大结构体的回收必须异步移交后台线程。
 
 ### 5.2 【公开工程实践】Cloudflare Pingora：Rust + Tokio 替代 Nginx 的运行时纪律
 
-2022 年 Cloudflare 披露其自研 Rust 异步代理 Pingora 每日承载超过 1 万亿次请求，替代传统 C/Nginx 多进程架构[[28]](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)。多线程共享进程打破了 Nginx 跨 Worker 无法复用上游连接池的瓶颈，原文披露相比旧架构节省约 70% CPU 与 67% 内存，并用 Rust 类型系统把大量 C 越界/UAF 缺陷拦在编译期[[28]](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)。工程实践同样证明，高吞吐代理必须精细定制异步运行时与任务隔离，而非依赖默认池配置一揽子承载全部同步与异步负载。
+2022 年 Cloudflare 披露其自研 Rust 异步代理 Pingora 每日承载超过 1 万亿次请求，替代传统 C/Nginx 多进程架构[[27]](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)。多线程共享进程打破了 Nginx 跨 Worker 无法复用上游连接池的瓶颈，原文披露相比旧架构节省约 70% CPU 与 67% 内存，并用 Rust 类型系统把大量 C 越界/UAF 缺陷拦在编译期[[27]](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)。工程实践同样证明，高吞吐代理必须精细定制异步运行时与任务隔离，而非依赖默认池配置一揽子承载全部同步与异步负载。
 
 ### 5.3 【公开工程实证】ScyllaDB 消除过载异常与 WG21 P2544R0 多核基准
 
-2024 年 5 月 ScyllaDB 工程博客复盘了按分区限流开发期遭遇的 C++ 异常过载崩塌[[13]](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)：系统过载时超时与限流路径疯狂抛异常，导致处理一个失败请求的 CPU 代价高于成功请求，引发雪崩正反馈。尽管 ScyllaDB 基于无共享 Seastar 且绕开了 `libstdc++` 全局锁，异常自身代价仍把 3 节点 AWS `i3.4xlarge` 单分区写压测（10 ms 服务端超时）里的旧版 5.0.3 压垮在约 60k writes/sec；协调节点改用 `boost::result` 返回超时、副本侧采用非重抛工具检查 `std::exception_ptr` 后，5.1.0-rc1 撑到了 100k writes/sec[[13]](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)。
+2024 年 5 月 ScyllaDB 工程博客复盘了按分区限流开发期遭遇的 C++ 异常过载崩塌[[28]](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)：系统过载时超时与限流路径疯狂抛异常，导致处理一个失败请求的 CPU 代价高于成功请求，引发雪崩正反馈。尽管 ScyllaDB 基于无共享 Seastar 且绕开了 `libstdc++` 全局锁，异常自身代价仍把 3 节点 AWS `i3.4xlarge` 单分区写压测（10 ms 服务端超时）里的旧版 5.0.3 压垮在约 60k writes/sec；协调节点改用 `boost::result` 返回超时、副本侧采用非重抛工具检查 `std::exception_ptr` 后，5.1.0-rc1 撑到了 100k writes/sec[[28]](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)。
 
-WG21 论文 P2544R0 从更广泛的通用基准给出佐证：在传统带全局锁的栈展开实现上，12 线程并发下 1% 失败率即显著退化、10% 失败率严重失速；即便原型化无锁 B 树展开表，256 线程 10% 错误率下仍因动态异常分配与其他全局状态出现扩展性拐点[[11]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。
+WG21 论文 P2544R0 从更广泛的通用基准给出佐证：在传统带全局锁的栈展开实现上，12 线程并发下 1% 失败率即显著退化、10% 失败率严重失速；即便原型化无锁 B 树展开表，256 线程 10% 错误率下仍因动态异常分配与其他全局状态出现扩展性拐点[[5]](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)。
 
 ### 5.4 【示意】场景一：Tokio 网关同步正则与 spawn_blocking 膨胀触发双阶段雪崩
 
@@ -288,61 +288,61 @@ ldd /path/to/service-bin | awk '{print $3}' | grep -E "^/" | xargs -r -I{} sh -c
 
 ## 参考文献
 
-[1] Alice Ryhl. Async: What is blocking? (2020) [https://ryhl.io/blog/async-what-is-blocking/](https://ryhl.io/blog/async-what-is-blocking/)
+[1] Tokio Project. tokio::runtime::Builder, Tokio API Documentation (2026) [https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)
 
-[2] Tokio Project. tokio::runtime::Builder, Tokio API Documentation (2026) [https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html](https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html)
+[2] Jon Gjengset, Carl Lerche. Reducing tail latencies with automatic cooperative task yielding, Tokio Blog (2020) [https://tokio.rs/blog/2020-04-preemption](https://tokio.rs/blog/2020-04-preemption)
 
-[3] Carl Lerche. Making the Tokio scheduler 10x faster, Tokio Blog (2019) [https://tokio.rs/blog/2019-10-scheduler](https://tokio.rs/blog/2019-10-scheduler)
+[3] Alice Ryhl. Async: What is blocking? (2020) [https://ryhl.io/blog/async-what-is-blocking/](https://ryhl.io/blog/async-what-is-blocking/)
 
-[4] Jon Gjengset, Carl Lerche. Reducing tail latencies with automatic cooperative task yielding, Tokio Blog (2020) [https://tokio.rs/blog/2020-04-preemption](https://tokio.rs/blog/2020-04-preemption)
+[4] Linux man-pages project. dl_iterate_phdr(3), Linux manual page (2026) [https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)
 
-[5] Tokio Project. tokio::runtime::RuntimeMetrics, Tokio API Documentation (2026) [https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)
+[5] Thomas Neumann. P2544R0: C++ exceptions are becoming more and more problematic, ISO/IEC JTC1/SC22/WG21 (2022) [https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)
 
-[6] Tokio Project. tokio-console: A debugger for async Rust, GitHub (2026) [https://github.com/tokio-rs/console](https://github.com/tokio-rs/console)
+[6] Linux man-pages project. core(5), Linux manual page (2026) [https://man7.org/linux/man-pages/man5/core.5.html](https://man7.org/linux/man-pages/man5/core.5.html)
 
-[7] Wikipedia. Erlang (unit) (2026) [https://en.wikipedia.org/wiki/Erlang_%28unit%29](https://en.wikipedia.org/wiki/Erlang_%28unit%29)
+[7] The Rust Reference. Behavior considered undefined (2026) [https://doc.rust-lang.org/reference/behavior-considered-undefined.html](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)
 
-[8] GNU Compiler Collection. Dual ABI (_GLIBCXX_USE_CXX11_ABI), libstdc++ Manual (2026) [https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html](https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html)
+[8] The Rustonomicon. Leaking (2026) [https://doc.rust-lang.org/nomicon/leaking.html](https://doc.rust-lang.org/nomicon/leaking.html)
 
-[9] Standard C++ Foundation. What's the "static initialization order 'fiasco'"?, C++ FAQ (2026) [https://isocpp.org/wiki/faq/ctors#static-init-order](https://isocpp.org/wiki/faq/ctors#static-init-order)
+[9] Carl Lerche. Making the Tokio scheduler 10x faster, Tokio Blog (2019) [https://tokio.rs/blog/2019-10-scheduler](https://tokio.rs/blog/2019-10-scheduler)
 
-[10] Linux man-pages project. dl_iterate_phdr(3), Linux manual page (2026) [https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html)
+[10] Wikipedia. Erlang (unit) (2026) [https://en.wikipedia.org/wiki/Erlang_%28unit%29](https://en.wikipedia.org/wiki/Erlang_%28unit%29)
 
-[11] Thomas Neumann. P2544R0: C++ exceptions are becoming more and more problematic, ISO/IEC JTC1/SC22/WG21 (2022) [https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2544r0.html)
+[11] Tokio Project. tokio::runtime::RuntimeMetrics, Tokio API Documentation (2026) [https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html)
 
-[12] Fangrui Song (MaskRay). Stack unwinding (2020) [https://maskray.me/blog/2020-11-08-stack-unwinding](https://maskray.me/blog/2020-11-08-stack-unwinding)
+[12] Tokio Project. tokio-console: A debugger for async Rust, GitHub (2026) [https://github.com/tokio-rs/console](https://github.com/tokio-rs/console)
 
-[13] Piotr Dulikowski. Better "Goodput" Performance through C++ Exception Handling, ScyllaDB Engineering Blog (2024) [https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)
+[13] GNU Compiler Collection. Dual ABI (_GLIBCXX_USE_CXX11_ABI), libstdc++ Manual (2026) [https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html](https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_dual_abi.html)
 
-[14] Linux man-pages project. core(5), Linux manual page (2026) [https://man7.org/linux/man-pages/man5/core.5.html](https://man7.org/linux/man-pages/man5/core.5.html)
+[14] Standard C++ Foundation. What's the "static initialization order 'fiasco'"?, C++ FAQ (2026) [https://isocpp.org/wiki/faq/ctors#static-init-order](https://isocpp.org/wiki/faq/ctors#static-init-order)
 
-[15] Linux man-pages project. proc(5), Linux manual page (2026) [https://man7.org/linux/man-pages/man5/proc.5.html](https://man7.org/linux/man-pages/man5/proc.5.html)
+[15] Fangrui Song (MaskRay). Stack unwinding (2020) [https://maskray.me/blog/2020-11-08-stack-unwinding](https://maskray.me/blog/2020-11-08-stack-unwinding)
 
-[16] systemd project. coredump.conf(5), systemd Manual (2026) [https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html)
+[16] Linux man-pages project. proc(5), Linux manual page (2026) [https://man7.org/linux/man-pages/man5/proc.5.html](https://man7.org/linux/man-pages/man5/proc.5.html)
 
-[17] GNU Compiler Collection. DebugFission (Split DWARF), GCC Wiki (2026) [https://gcc.gnu.org/wiki/DebugFission](https://gcc.gnu.org/wiki/DebugFission)
+[17] systemd project. coredump.conf(5), systemd Manual (2026) [https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html](https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html)
 
-[18] elfutils project. debuginfod: HTTP server for ELF/DWARF debugging information (2026) [https://sourceware.org/elfutils/Debuginfod.html](https://sourceware.org/elfutils/Debuginfod.html)
+[18] GNU Compiler Collection. DebugFission (Split DWARF), GCC Wiki (2026) [https://gcc.gnu.org/wiki/DebugFission](https://gcc.gnu.org/wiki/DebugFission)
 
-[19] Brendan Gregg. Linux perf Examples (2026) [https://www.brendangregg.com/perf.html](https://www.brendangregg.com/perf.html)
+[19] elfutils project. debuginfod: HTTP server for ELF/DWARF debugging information (2026) [https://sourceware.org/elfutils/Debuginfod.html](https://sourceware.org/elfutils/Debuginfod.html)
 
-[20] The Linux Kernel documentation. ORC unwinder (2026) [https://docs.kernel.org/arch/x86/orc-unwinder.html](https://docs.kernel.org/arch/x86/orc-unwinder.html)
+[20] Brendan Gregg. Linux perf Examples (2026) [https://www.brendangregg.com/perf.html](https://www.brendangregg.com/perf.html)
 
-[21] Konstantin Serebryany, Derek Bruening, Alexander Potapenko, Dmitry Vyukov. AddressSanitizer: A Fast Address Sanity Checker, USENIX ATC (2012) [https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany](https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany)
+[21] The Linux Kernel documentation. ORC unwinder (2026) [https://docs.kernel.org/arch/x86/orc-unwinder.html](https://docs.kernel.org/arch/x86/orc-unwinder.html)
 
-[22] LLVM Project. ThreadSanitizer, Clang Documentation (2026) [https://clang.llvm.org/docs/ThreadSanitizer.html](https://clang.llvm.org/docs/ThreadSanitizer.html)
+[22] Konstantin Serebryany, Derek Bruening, Alexander Potapenko, Dmitry Vyukov. AddressSanitizer: A Fast Address Sanity Checker, USENIX ATC (2012) [https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany](https://www.usenix.org/conference/atc12/technical-sessions/presentation/serebryany)
 
-[23] LLVM Project. MemorySanitizer, Clang Documentation (2026) [https://clang.llvm.org/docs/MemorySanitizer.html](https://clang.llvm.org/docs/MemorySanitizer.html)
+[23] LLVM Project. ThreadSanitizer, Clang Documentation (2026) [https://clang.llvm.org/docs/ThreadSanitizer.html](https://clang.llvm.org/docs/ThreadSanitizer.html)
 
-[24] Rust Project. Miri: An interpreter for Rust's mid-level intermediate representation, GitHub (2026) [https://github.com/rust-lang/miri](https://github.com/rust-lang/miri)
+[24] LLVM Project. MemorySanitizer, Clang Documentation (2026) [https://clang.llvm.org/docs/MemorySanitizer.html](https://clang.llvm.org/docs/MemorySanitizer.html)
 
-[25] The Rust Reference. Behavior considered undefined (2026) [https://doc.rust-lang.org/reference/behavior-considered-undefined.html](https://doc.rust-lang.org/reference/behavior-considered-undefined.html)
+[25] Rust Project. Miri: An interpreter for Rust's mid-level intermediate representation, GitHub (2026) [https://github.com/rust-lang/miri](https://github.com/rust-lang/miri)
 
-[26] The Rustonomicon. Leaking (2026) [https://doc.rust-lang.org/nomicon/leaking.html](https://doc.rust-lang.org/nomicon/leaking.html)
+[26] Jesse Howarth. Why Discord is switching from Go to Rust, Discord Engineering Blog (2020) [https://discord.com/blog/why-discord-is-switching-from-go-to-rust](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)
 
-[27] Jesse Howarth. Why Discord is switching from Go to Rust, Discord Engineering Blog (2020) [https://discord.com/blog/why-discord-is-switching-from-go-to-rust](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)
+[27] Yuchen Wu, Andrew Galloni. How we built Pingora, the proxy that connects Cloudflare to the Internet, Cloudflare Blog (2022) [https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)
 
-[28] Yuchen Wu, Andrew Galloni. How we built Pingora, the proxy that connects Cloudflare to the Internet, Cloudflare Blog (2022) [https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/](https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/)
+[28] Piotr Dulikowski. Better "Goodput" Performance through C++ Exception Handling, ScyllaDB Engineering Blog (2024) [https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/](https://www.scylladb.com/2024/05/14/better-goodput-performance-through-c-exception-handling/)
 
 ---
 

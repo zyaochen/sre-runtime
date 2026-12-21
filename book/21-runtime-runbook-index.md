@@ -5,7 +5,7 @@
 ## 核心结论
 
 - **全书 20 份正文清单共 249 项，加上两篇索引卷各 12 项共 273 项**：内存与回收 51 项、并发与过载 49 项、客户端与协议 50 项、异步与工作流 48 项、韧性与诊断 51 项。按六组重排后，语言运行时占 55 项（JVM 14、Go 20、Python 9、Node.js/V8 12），异步·工作流 48 项，客户端·协议 43 项，韧性·诊断 40 项，并发·过载 33 项，内存·GC 30 项；合并 5 处跨篇重合条目后为 244 项独立检查。
-- **77 个案例严格区分一手公开材料与机制示意**：全书收录 59 个公开案例，其中【公开事故】28 个（47.5%）、【公开事件·审计报告】17 个（28.8%）、【厂商公告】14 个（23.7%），另单列 18 个【示意】场景。典型公开事故包括 LinkedIn 写 GC 日志阻塞 1.59 s[[1]](https://engineering.linkedin.com/blog/2016/02/eliminating-large-jvm-gc-pauses-caused-by-background-io-traffic)、Discord Go 每 2 分钟延迟尖峰[[2]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)与 Cloudflare RocksDB 堆只有 RSS 三分之一[[5]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。此外还涵盖 Netflix Java 21 虚拟线程锁钉住载体[[6]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)、Stack Overflow 单条帖子停机 34 分钟[[14]](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016) 与 GitLab Pages PID 1 收不到 `SIGTERM` 致发版 502[[23]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)。
+- **77 个案例严格区分一手公开材料与机制示意**：全书收录 59 个公开案例，其中【公开事故】28 个（47.5%）、【公开事件·审计报告】17 个（28.8%）、【厂商公告】14 个（23.7%），另单列 18 个【示意】场景。典型公开事故包括 LinkedIn 写 GC 日志阻塞 1.59 s[[1]](https://engineering.linkedin.com/blog/2016/02/eliminating-large-jvm-gc-pauses-caused-by-background-io-traffic)、Discord Go 每 2 分钟延迟尖峰[[2]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)与 Cloudflare RocksDB 堆只有 RSS 三分之一[[3]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)。此外还涵盖 Netflix Java 21 虚拟线程锁钉住载体[[4]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)、Stack Overflow 单条帖子停机 34 分钟[[5]](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016) 与 GitLab Pages PID 1 收不到 `SIGTERM` 致发版 502[[6]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)。
 - **排障先按外层症状分流，再落到语言或协议细节**：容器 137 杀进程先看 `memory.stat` 与堆外差值再决定查 NMT、arena 还是 COW；单核 CPU 打满先拿线程栈看正则与解析器；假死与连接积压先查线程池、事件循环 Lag 与载体钉住；发版期报错先核对 PID 1、长连接偏斜与混跑 Schema 兼容。
 - **线上在线真实取证守住「先摘流、再采样、算预算、留现场、后重启」五步**：直接对在役大堆进程跑全量转储或把堆转储写进内存盘，常在取证途中把容器推向二次 OOMKilled；先用低开销采样（JFR、pprof、py-spy）与 `tools/arith.py dumpbudget` 算清停顿和磁盘预算，再决定是否全量转储。
 
@@ -217,52 +217,52 @@ EOF
 | C02 | [RT-01](./01-jvm-memory-gc-sre.md) | 5.2 【公开事件·审计报告】Evan Jones 2015：hsperfdata 的 mmap 写回把 GC 停顿拉到数百毫秒 |
 | C03 | [RT-01](./01-jvm-memory-gc-sre.md) | 5.3 【厂商公告】cgroup v2 上的 OpenJDK 8u362：容器检测失效 |
 | C04 | [RT-02](./02-go-runtime-gc-scheduler.md) | 5.1 【公开事故】Discord 已读状态服务：每 2 分钟一次的延迟与 CPU 尖峰（2020）[[2]](https://discord.com/blog/why-discord-is-switching-from-go-to-rust) |
-| C05 | [RT-02](./02-go-runtime-gc-scheduler.md) | 5.2 【公开事故】Twitch Visage：450 MiB 的小堆每秒 8–10 轮 GC（2019）[[3]](https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/) |
+| C05 | [RT-02](./02-go-runtime-gc-scheduler.md) | 5.2 【公开事故】Twitch Visage：450 MiB 的小堆每秒 8–10 轮 GC（2019）[[7]](https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/) |
 | C06 | [RT-02](./02-go-runtime-gc-scheduler.md) | 5.3 【公开事件·审计报告】golang/go#58106：软上限下的慢泄漏，OOM 前降级 5–8 小时（2023） |
-| C07 | [RT-03](./03-python-node-memory-gc.md) | 5.1 【公开事故】Netflix 2014：路由数组每小时多 10 个处理函数，延迟每小时涨 10 ms[[4]](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4) |
+| C07 | [RT-03](./03-python-node-memory-gc.md) | 5.1 【公开事故】Netflix 2014：路由数组每小时多 10 个处理函数，延迟每小时涨 10 ms[[8]](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4) |
 | C08 | [RT-03](./03-python-node-memory-gc.md) | 5.2 【公开事件·审计报告】PyTorch DataLoader（2018 起）：Python 列表被每个 worker 复制一份 |
 | C09 | [RT-03](./03-python-node-memory-gc.md) | 5.3 【公开事件·审计报告】Node.js #8871（2016）：zlib 并发压缩的内存不是泄漏，是碎片 |
 | C10 | [RT-03](./03-python-node-memory-gc.md) | 5.4 【厂商公告】CPython 3.14.5（2026）：增量回收器因生产内存压力回退 |
-| C11 | [RT-04](./04-native-allocators-offheap.md) | 5.1 【公开事故】Cloudflare 2021：Quicksilver 迁到 RocksDB 后，堆只有 RSS 的三分之一[[5]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/) |
+| C11 | [RT-04](./04-native-allocators-offheap.md) | 5.1 【公开事故】Cloudflare 2021：Quicksilver 迁到 RocksDB 后，堆只有 RSS 的三分之一[[3]](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/) |
 | C12 | [RT-04](./04-native-allocators-offheap.md) | 5.2 【公开事件·审计报告】Apache Flink 2020：TaskManager 反复提交作业后内存增长至 OOM |
 | C13 | [RT-04](./04-native-allocators-offheap.md) | 5.3 【厂商公告】Heroku 2019：新应用默认 MALLOC_ARENA_MAX=2 |
-| C14 | [RT-05](./05-thread-pools-bulkheads.md) | 5.1 【公开事故】Netflix 2024：4 个载体线程被同一把锁钉住，Tomcat 停止处理请求[[6]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d) |
+| C14 | [RT-05](./05-thread-pools-bulkheads.md) | 5.1 【公开事故】Netflix 2024：4 个载体线程被同一把锁钉住，Tomcat 停止处理请求[[4]](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d) |
 | C15 | [RT-05](./05-thread-pools-bulkheads.md) | 5.2 【公开事件·审计报告】xorq #2243：嵌套交换在 32 线程的共享池里静默挂死 |
 | C16 | [RT-05](./05-thread-pools-bulkheads.md) | 5.3 【厂商公告】Netflix Hystrix：按依赖拆线程池的工程实践 |
-| C17 | [RT-06](./06-event-loop-async-gil.md) | 5.1 【公开事故】Cloudflare 2018：磁盘 open() 卡住 NGINX 事件循环，峰值 p99 TTFB 改善 6 倍[[7]](https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/) |
-| C18 | [RT-06](./06-event-loop-async-gil.md) | 5.2 【公开事故】Uber 2023：生产服务的 goroutine 泄漏，RSS 从 6 GiB 降到 650 MiB[[8]](https://arxiv.org/abs/2312.12002) |
+| C17 | [RT-06](./06-event-loop-async-gil.md) | 5.1 【公开事故】Cloudflare 2018：磁盘 open() 卡住 NGINX 事件循环，峰值 p99 TTFB 改善 6 倍[[9]](https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/) |
+| C18 | [RT-06](./06-event-loop-async-gil.md) | 5.2 【公开事故】Uber 2023：生产服务的 goroutine 泄漏，RSS 从 6 GiB 降到 650 MiB[[10]](https://arxiv.org/abs/2312.12002) |
 | C19 | [RT-06](./06-event-loop-async-gil.md) | 5.3 【公开事件·审计报告】CPython bpo-7946（2010）：新 GIL 让回显服务器慢了 12 倍 |
-| C20 | [RT-07](./07-lock-contention-false-sharing.md) | 5.1 【公开事故】Netflix 2022：JVM 超类缓存的伪共享与真共享，吞吐到了迁移初期的 3.5 倍[[9]](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822) |
+| C20 | [RT-07](./07-lock-contention-false-sharing.md) | 5.1 【公开事故】Netflix 2022：JVM 超类缓存的伪共享与真共享，吞吐到了迁移初期的 3.5 倍[[11]](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822) |
 | C21 | [RT-07](./07-lock-contention-false-sharing.md) | 5.2 【公开事件·审计报告】HAProxy 2025：OpenSSL 3.0 的锁滥用让 TLS 握手吞吐减半 |
-| C22 | [RT-08](./08-inprocess-backpressure-memory-queues.md) | 5.1 【公开事故】Discord 2017：超时请求留在队列里，会话进程的邮箱膨胀到 Erlang VM OOM[[10]](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users) |
+| C22 | [RT-08](./08-inprocess-backpressure-memory-queues.md) | 5.1 【公开事故】Discord 2017：超时请求留在队列里，会话进程的邮箱膨胀到 Erlang VM OOM[[12]](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users) |
 | C23 | [RT-08](./08-inprocess-backpressure-memory-queues.md) | 5.2 【厂商公告】2019 年 HTTP/2 拒绝服务漏洞：对端不读，服务端的内部队列就一直长 |
 | C24 | [RT-08](./08-inprocess-backpressure-memory-queues.md) | 5.3 【厂商公告】Netty 4.1.75：chunk 从 16 MiB 降到 4 MiB |
-| C25 | [RT-09](./09-http-grpc-client-pooling.md) | 5.1 【公开事故】Tinder 2019：HTTP keepalive 把连接钉在每轮发布最先就绪的 Pod 上[[11]](https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44) |
+| C25 | [RT-09](./09-http-grpc-client-pooling.md) | 5.1 【公开事故】Tinder 2019：HTTP keepalive 把连接钉在每轮发布最先就绪的 Pod 上[[13]](https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44) |
 | C26 | [RT-09](./09-http-grpc-client-pooling.md) | 5.2 【公开事件·审计报告】kubernetes#88567（2020）：滚动重启后最后一台 apiserver 一直偏轻 |
 | C27 | [RT-09](./09-http-grpc-client-pooling.md) | 5.3 【公开事件·审计报告】grpc-go#2202（2018）：客户端 ping 间隔与服务端门槛相等，抖动就触发 GOAWAY |
 | C28 | [RT-09](./09-http-grpc-client-pooling.md) | 5.4 【厂商公告】Cloudflare 2020：HTTP/2 接收缓冲固定在 128 KiB，上传只有 HTTP/1.1 的一半左右 |
-| C29 | [RT-10](./10-client-dns-tls-keepalive.md) | 5.1 【公开事故】Stripe 2019：反向解析把 VPC 解析器顶到每接口 1,024 包/s 的上限[[12]](https://stripe.com/blog/secret-life-of-dns) |
+| C29 | [RT-10](./10-client-dns-tls-keepalive.md) | 5.1 【公开事故】Stripe 2019：反向解析把 VPC 解析器顶到每接口 1,024 包/s 的上限[[14]](https://stripe.com/blog/secret-life-of-dns) |
 | C30 | [RT-10](./10-client-dns-tls-keepalive.md) | 5.2 【公开事件·审计报告】kubernetes#87615（2020）：网卡 21 s 恢复，kubelet 的连接坏到人工重启 |
 | C31 | [RT-10](./10-client-dns-tls-keepalive.md) | 5.3 【厂商公告】AWS SDK for Java：把 JVM 的 DNS TTL 设为 5 s |
-| C32 | [RT-11](./11-serialization-payload-amplification.md) | 5.1 【公开事故】Wikimedia 2017 与 2023：消息大小上限只改了一跳[[13]](https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams) |
+| C32 | [RT-11](./11-serialization-payload-amplification.md) | 5.1 【公开事故】Wikimedia 2017 与 2023：消息大小上限只改了一跳[[15]](https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams) |
 | C33 | [RT-11](./11-serialization-payload-amplification.md) | 5.2 【厂商公告】urllib3 2025–2026：流式 API 下的解压炸弹，五个月三次修补 |
 | C34 | [RT-11](./11-serialization-payload-amplification.md) | 5.3 【厂商公告】protobuf-java CVE-2022-3171：解析期的对象来回转换引发长 GC 停顿 |
-| C35 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.1 【公开事故】Stack Overflow 2016：一条帖子让全站停机 34 分钟[[14]](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016) |
-| C36 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.2 【公开事故】Cloudflare 2019：WAF 规则里的 `.*.*=.*`[[15]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/) |
+| C35 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.1 【公开事故】Stack Overflow 2016：一条帖子让全站停机 34 分钟[[5]](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016) |
+| C36 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.2 【公开事故】Cloudflare 2019：WAF 规则里的 `.*.*=.*`[[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/) |
 | C37 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.3 【公开事件·审计报告】Staicu 与 Pradel 2018：2,846 个网站里 339 个能被单请求卡住 |
 | C38 | [RT-12](./12-regex-parsers-cpu-dos.md) | 5.4 【厂商公告】Go 1.18.4 / 1.17.12：一次发布修了 7 个栈耗尽 |
-| C39 | [RT-13](./13-message-consumer-rebalance.md) | 5.1 【公开事故】Wikimedia 2019-07-15：Logstash 反复重试被拒日志，Kafka 积压超过 1800 万条[[16]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash) |
-| C40 | [RT-13](./13-message-consumer-rebalance.md) | 5.2 【公开事故】Wikimedia 2019-06-19：change-prop 忽略 400，任务 12 小时没有执行[[17]](https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue) |
+| C39 | [RT-13](./13-message-consumer-rebalance.md) | 5.1 【公开事故】Wikimedia 2019-07-15：Logstash 反复重试被拒日志，Kafka 积压超过 1800 万条[[17]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash) |
+| C40 | [RT-13](./13-message-consumer-rebalance.md) | 5.2 【公开事故】Wikimedia 2019-06-19：change-prop 忽略 400，任务 12 小时没有执行[[18]](https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue) |
 | C41 | [RT-13](./13-message-consumer-rebalance.md) | 5.3 【公开事件·审计报告】KAFKA-14024：3.2.0 协作式再均衡里的异步提交让消费者被踢出组 |
-| C42 | [RT-14](./14-job-queues-cron-idempotency.md) | 5.1 【公开事故】Wikimedia 2012-12：任务确认失败，同一条翻译通知被送达三次[[18]](https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications) |
-| C43 | [RT-14](./14-job-queues-cron-idempotency.md) | 5.2 【公开事故】Slack 任务队列：Redis 内存打满后既不能入队也不能出队[[19]](https://slack.engineering/scaling-slacks-job-queue/) |
+| C42 | [RT-14](./14-job-queues-cron-idempotency.md) | 5.1 【公开事故】Wikimedia 2012-12：任务确认失败，同一条翻译通知被送达三次[[19]](https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications) |
+| C43 | [RT-14](./14-job-queues-cron-idempotency.md) | 5.2 【公开事故】Slack 任务队列：Redis 内存打满后既不能入队也不能出队[[20]](https://slack.engineering/scaling-slacks-job-queue/) |
 | C44 | [RT-14](./14-job-queues-cron-idempotency.md) | 5.3 【厂商公告】GitHub Actions：每小时开头是定时工作流的高负载时段 |
-| C45 | [RT-15](./15-durable-execution-workflows.md) | 5.1 【公开事故】fishsense-services 2026-10：每页 500 个预签名 URL 撑爆历史，回填在 15,000 张处被终止[[20]](https://github.com/UCSD-E4E/fishsense-services/issues/169) |
+| C45 | [RT-15](./15-durable-execution-workflows.md) | 5.1 【公开事故】fishsense-services 2026-10：每页 500 个预签名 URL 撑爆历史，回填在 15,000 张处被终止[[21]](https://github.com/UCSD-E4E/fishsense-services/issues/169) |
 | C46 | [RT-15](./15-durable-execution-workflows.md) | 5.2 【公开事件·审计报告】Temporal TypeScript 与 Python SDK 2026-09：升级 SDK 后，新记录的历史在同一版本上重放失败 |
-| C47 | [RT-16](./16-schema-api-version-compatibility.md) | 5.1 【公开事故】GitLab.com 2020-07-21：新 Sidekiq 写 Hash，旧 API 节点把它当整数返回[[21]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442) |
-| C48 | [RT-16](./16-schema-api-version-compatibility.md) | 5.2 【公开事故】Wikimedia 2021-11-05：回滚版本读不懂新版本写进解析缓存的目录标记[[22]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter) |
+| C47 | [RT-16](./16-schema-api-version-compatibility.md) | 5.1 【公开事故】GitLab.com 2020-07-21：新 Sidekiq 写 Hash，旧 API 节点把它当整数返回[[22]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442) |
+| C48 | [RT-16](./16-schema-api-version-compatibility.md) | 5.2 【公开事故】Wikimedia 2021-11-05：回滚版本读不懂新版本写进解析缓存的目录标记[[23]](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter) |
 | C49 | [RT-16](./16-schema-api-version-compatibility.md) | 5.3 【厂商公告】框架与运行时升级会改默认序列化行为 |
-| C50 | [RT-17](./17-graceful-shutdown-startup-probes.md) | 5.1 【公开事故】GitLab Pages 2022：Workhorse 收不到 SIGTERM，每次 Pod 终止都返回 502[[23]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/) |
+| C50 | [RT-17](./17-graceful-shutdown-startup-probes.md) | 5.1 【公开事故】GitLab Pages 2022：Workhorse 收不到 SIGTERM，每次 Pod 终止都返回 502[[6]](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/) |
 | C51 | [RT-17](./17-graceful-shutdown-startup-probes.md) | 5.2 【公开事故】NRE Labs 2018：etcd 的 liveness 探针把集群控制面变成周期性重启[[24]](https://keepingitclassless.net/2018/12/december-4-nre-labs-outage-post-mortem/) |
 | C52 | [RT-18](./18-runtime-config-reload-sdk-bloat.md) | 5.1 【公开事故】Firefox 2022-01-13：一个遥测请求卡住了全部网络通信[[25]](https://hacks.mozilla.org/2022/02/retrospective-and-technical-details-on-the-recent-firefox-outage/) |
 | C53 | [RT-18](./18-runtime-config-reload-sdk-bloat.md) | 5.2 【公开事件·审计报告】requests 2.32.0 与 docker-py：一个 minor 版本让新构建全部报错 |
@@ -403,47 +403,47 @@ EOF
 
 [2] Jesse Howarth. Why Discord is switching from Go to Rust (2020) [https://discord.com/blog/why-discord-is-switching-from-go-to-rust](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)
 
-[3] Ross Engers. Go memory ballast: How I learnt to stop worrying and love the heap (2019) [https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/](https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/)
+[3] Dmitry Vorobev. The effect of switching to TCMalloc on RocksDB memory use, The Cloudflare Blog (2021) [https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)
 
-[4] Netflix Technology Blog. Node.js in Flames (Internet Archive snapshot) (2014) [https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4)
+[4] Vadim Filanovsky, Mike Huang, Danny Thomas, Martin Chalupa. Java 21 Virtual Threads - Dude, Where’s My Lock?, Netflix Technology Blog (2024) [https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)
 
-[5] Dmitry Vorobev. The effect of switching to TCMalloc on RocksDB memory use, The Cloudflare Blog (2021) [https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/](https://blog.cloudflare.com/the-effect-of-switching-to-tcmalloc-on-rocksdb-memory-use/)
+[5] Stack Exchange. Outage Postmortem - July 20, 2016 (2016) [https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016)
 
-[6] Vadim Filanovsky, Mike Huang, Danny Thomas, Martin Chalupa. Java 21 Virtual Threads - Dude, Where’s My Lock?, Netflix Technology Blog (2024) [https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d](https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d)
+[6] Steve Azzopardi. How we reduced 502 errors by caring about PID 1 in Kubernetes, GitLab Blog (2022) [https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)
 
-[7] Ka-Hing Cheung. How we scaled nginx and saved the world 54 years every day, The Cloudflare Blog (2018) [https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/](https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/)
+[7] Ross Engers. Go memory ballast: How I learnt to stop worrying and love the heap (2019) [https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/](https://blog.twitch.tv/en/2019/04/10/go-memory-ballast-how-i-learnt-to-stop-worrying-and-love-the-heap/)
 
-[8] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
+[8] Netflix Technology Blog. Node.js in Flames (Internet Archive snapshot) (2014) [https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4)
 
-[9] Vadim Filanovsky, Harshad Sane. Seeing through hardware counters: a journey to threefold performance increase, Netflix Technology Blog (2022) [https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822)
+[9] Ka-Hing Cheung. How we scaled nginx and saved the world 54 years every day, The Cloudflare Blog (2018) [https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/](https://blog.cloudflare.com/how-we-scaled-nginx-and-saved-the-world-54-years-every-day/)
 
-[10] Stanislav Vishnevskiy (Discord). How Discord Scaled Elixir to 5,000,000 Concurrent Users (2017) [https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users)
+[10] Georgian-Vlad Saioc, Dmitriy Shirchenko, Milind Chabbi. Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices: A Dynamic Analysis Approach, arXiv:2312.12002 (CGO 2024) (2023) [https://arxiv.org/abs/2312.12002](https://arxiv.org/abs/2312.12002)
 
-[11] Chris O'Brien et al., Tinder Tech Blog. Tinder's move to Kubernetes (2019) [https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44](https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44)
+[11] Vadim Filanovsky, Harshad Sane. Seeing through hardware counters: a journey to threefold performance increase, Netflix Technology Blog (2022) [https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822)
 
-[12] Jeff Jo. The secret life of DNS packets: investigating complex networks, Stripe Blog (2019) [https://stripe.com/blog/secret-life-of-dns](https://stripe.com/blog/secret-life-of-dns)
+[12] Stanislav Vishnevskiy (Discord). How Discord Scaled Elixir to 5,000,000 Concurrent Users (2017) [https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users)
 
-[13] Wikimedia Foundation. Incidents/2017-08-29 EventStreams, Wikitech (2017) [https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams](https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams)
+[13] Chris O'Brien et al., Tinder Tech Blog. Tinder's move to Kubernetes (2019) [https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44](https://medium.com/tinder/tinders-move-to-kubernetes-cda2a6372f44)
 
-[14] Stack Exchange. Outage Postmortem - July 20, 2016 (2016) [https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016](https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016)
+[14] Jeff Jo. The secret life of DNS packets: investigating complex networks, Stripe Blog (2019) [https://stripe.com/blog/secret-life-of-dns](https://stripe.com/blog/secret-life-of-dns)
 
-[15] John Graham-Cumming, Cloudflare. Details of the Cloudflare outage on July 2, 2019 (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
+[15] Wikimedia Foundation. Incidents/2017-08-29 EventStreams, Wikitech (2017) [https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams](https://wikitech.wikimedia.org/wiki/Incidents/2017-08-29_EventStreams)
 
-[16] Wikimedia Foundation. Incidents/2019-07-15 logstash, Wikitech (2019) [https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)
+[16] John Graham-Cumming, Cloudflare. Details of the Cloudflare outage on July 2, 2019 (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 
-[17] Wikimedia Foundation. Incidents/2019-06-19 JobQueue, Wikitech (2019) [https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue](https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue)
+[17] Wikimedia Foundation. Incidents/2019-07-15 logstash, Wikitech (2019) [https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)
 
-[18] Niklas Laxström. Incidents/20121211-TranslationNotifications, Wikitech (2012) [https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications](https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications)
+[18] Wikimedia Foundation. Incidents/2019-06-19 JobQueue, Wikitech (2019) [https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue](https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue)
 
-[19] Saroj Yadav, Matthew Smillie, Mike Demmer, Tyler Johnson. Scaling Slack's Job Queue, Slack Engineering (2017) [https://slack.engineering/scaling-slacks-job-queue/](https://slack.engineering/scaling-slacks-job-queue/)
+[19] Niklas Laxström. Incidents/20121211-TranslationNotifications, Wikitech (2012) [https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications](https://wikitech.wikimedia.org/wiki/Incidents/20121211-TranslationNotifications)
 
-[20] UCSD-E4E/fishsense-services. Issue #169: ThumbnailBacklogWorkflow is terminated by Temporal: history size exceeds limit (2026) [https://github.com/UCSD-E4E/fishsense-services/issues/169](https://github.com/UCSD-E4E/fishsense-services/issues/169)
+[20] Saroj Yadav, Matthew Smillie, Mike Demmer, Tyler Johnson. Scaling Slack's Job Queue, Slack Engineering (2017) [https://slack.engineering/scaling-slacks-job-queue/](https://slack.engineering/scaling-slacks-job-queue/)
 
-[21] GitLab Infrastructure. 2020-07-21: Pipelines using "parallel" are broken (production issue #2442) (2020) [https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)
+[21] UCSD-E4E/fishsense-services. Issue #169: ThumbnailBacklogWorkflow is terminated by Temporal: history size exceeds limit (2026) [https://github.com/UCSD-E4E/fishsense-services/issues/169](https://github.com/UCSD-E4E/fishsense-services/issues/169)
 
-[22] Wikimedia. Incidents/2021-11-05 TOC language converter (2021) [https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)
+[22] GitLab Infrastructure. 2020-07-21: Pipelines using "parallel" are broken (production issue #2442) (2020) [https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/2442)
 
-[23] Steve Azzopardi. How we reduced 502 errors by caring about PID 1 in Kubernetes, GitLab Blog (2022) [https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/](https://about.gitlab.com/blog/how-we-removed-all-502-errors-by-caring-about-pid-1-in-kubernetes/)
+[23] Wikimedia. Incidents/2021-11-05 TOC language converter (2021) [https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter](https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter)
 
 [24] Matt Oswalt. December 4 - NRE Labs Outage Post-Mortem (2018) [https://keepingitclassless.net/2018/12/december-4-nre-labs-outage-post-mortem/](https://keepingitclassless.net/2018/12/december-4-nre-labs-outage-post-mortem/)
 
