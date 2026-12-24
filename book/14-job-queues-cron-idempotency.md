@@ -10,7 +10,7 @@
 - **幂等处理分四步**：调用方生成幂等键，IETF 草案推荐用 UUID[[7]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；服务端用唯一约束原子抢占[[8]](https://www.postgresql.org/docs/current/sql-insert.html)。处理中的键须带过期时间，同键并发返回 409、参数不同返回 422[[7]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；外部调用超时结果未知时先查下游，再决定重发还是补偿[[9]](https://stripe.com/blog/idempotency)。
 - **幂等表的保留期要盖住最长的重投窗口**：5,000 TPS、保留 7 天、每行 200 B 对应 30.24 亿行、604.8 GB 数据，唯一索引约 121.0 GB（示意）。Sidekiq 默认 25 次重试约 20 天[[10]](https://github.com/sidekiq/sidekiq/wiki/Error-Handling)，按公式算出的期望值是 20.4 d，比 7 天保留期多出 13.4 d，第 8 天起的重试将查不到幂等记录。
 
-本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关注如何防止至少一次投递演变为重复副作用，核心度量是幂等键、租约超时、DLQ 积压和排空窗口。RT-13 讨论消费端的位点提交与异常载荷隔离；本篇下探一层，讨论任务被领走后的租约、定时触发分布以及幂等键全生命周期。跨服务事务（2PC、Saga、Outbox）与 HTTP 写接口的五分支幂等状态机见 DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账，本篇只写应用进程内的任务队列、定时调度与幂等键工程。
+本篇落在全书「执行与幂等」维度上。这个维度在 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md) 首次展开，关注如何防止至少一次投递演变为重复副作用，核心度量是幂等键、租约超时、DLQ 积压和排空窗口。RT-13 讨论消费端的位点提交与异常载荷隔离；本篇下探一层，讨论任务被领走后的租约、定时触发分布以及幂等键全生命周期。本篇只写应用进程内的任务队列、定时调度与幂等键工程。
 
 下图把三处重复来源画在一条链路上：定时器把 10 万租户的任务在同一秒放进队列，Worker 领取后租约到期、同一任务被第二个 Worker 领走，两个副本都去调用外部接口。
 
@@ -83,7 +83,7 @@ $$
 
 ![租约设在 P90，Worker 时间多出 79%](assets/14-job-queues-cron-idempotency/fig-04.svg)
 
-并发放大还会反过来拉长执行时间。Worker 池按无重复时的 1649 留余量配置时，2946 的并发需求会让任务排队。排队本身不消耗 SQS 可见性超时（计时从投递开始），但重复副本会同时冲击同一个下游，下游变慢后 $`D`$ 整体右移，越过租约的比例继续上升（推断，依据是上述预算式）。这是一个正反馈，CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度 讲了这类回路为什么在触发因素消失后还能自我维持。
+并发放大还会反过来拉长执行时间。Worker 池按无重复时的 1649 留余量配置时，2946 的并发需求会让任务排队。排队本身不消耗 SQS 可见性超时（计时从投递开始），但重复副本会同时冲击同一个下游，下游变慢后 $`D`$ 整体右移，越过租约的比例继续上升（推断，依据是上述预算式）。这是一个典型的亚稳态正反馈回路，即便初始触发因素消失，积压与重复投递仍能自我维持。
 
 SQS 默认的 30 s 落在中位数 20 s 和 P90 之间，34.3% 的任务会被重投。把租约直接改到 P99 的 204.8 s，Worker 时间倍数降到 1.13，但 Worker 真崩溃时，任务要等 204.8 s 才会被别人接手。Celery 文档对调大可见性超时给过同样的提醒：Worker 正常关闭时会重新投递消息，调长可见性超时只会推迟断电或强杀 Worker 后丢失任务的重新投递[[2]](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html)。短租约加心跳续期（第 2 章）可以同时满足两头。
 
@@ -123,7 +123,7 @@ $$
 
 ### 2.3 续期挡不住的僵尸副本：Fencing Token
 
-续期只能降低租约过期的概率，Worker 停住期间租约照样会过期。停住的 Worker 醒来后并不知道自己已经失去租约，接着把结果写回去，就和新 Worker 的写入冲突。Kleppmann 给的修法是 fencing token：锁服务每次授予锁时发一个单调递增的编号，每个写请求都带上它，存储服务拒绝编号比已见过的更小的写入[[19]](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)。时钟、租约与 fencing 的完整讨论在 DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界。
+续期只能降低租约过期的概率，Worker 停住期间租约照样会过期。停住的 Worker 醒来后并不知道自己已经失去租约，接着把结果写回去，就和新 Worker 的写入冲突。Kleppmann 给的修法是 fencing token：锁服务每次授予锁时发一个单调递增的编号，每个写请求都带上它，存储服务拒绝编号比已见过的更小的写入[[19]](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)。
 
 落到任务队列上，编号可以就是「第几次领取」。每次领取时把任务行的 `attempt` 加一并返回，Worker 写结果时带上它：
 
@@ -139,7 +139,7 @@ UPDATE jobs
 
 不少团队用 PostgreSQL 表当任务队列，多个 Worker 用 `SELECT ... FOR UPDATE SKIP LOCKED` 领任务。PostgreSQL 文档说明，跳过已加锁的行会得到不一致的数据视图，不适合通用场景，但可以用于多个消费者访问队列型表时避免锁争用[[20]](https://www.postgresql.org/docs/current/sql-select.html)。
 
-这种做法有两种租约形态。一种是行锁随事务存在：Worker 在事务里执行整个任务，任务跑多久就占一条数据库连接多久，并发数受连接池上限约束；连接池容量算术见 DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断。另一种是领取事务只把状态改为 running、写入 `locked_until` 和 `attempt` 后即提交，租约成为显式列：续期即更新 `locked_until`，过期回收由周期任务扫描 `locked_until < now` 的行完成。后一种与 SQS 模型一致，第 1 章的预算式与第 2 章的停顿预算原样适用，`attempt` 同时充当 2.3 节的 fencing 编号。
+这种做法有两种租约形态。一种是行锁随事务存在：Worker 在事务里执行整个任务，任务跑多久就占一条数据库连接多久，并发数受连接池上限约束。另一种是领取事务只把状态改为 running、写入 `locked_until` 和 `attempt` 后即提交，租约成为显式列：续期即更新 `locked_until`，过期回收由周期任务扫描 `locked_until < now` 的行完成。后一种与 SQS 模型一致，第 1 章的预算式与第 2 章的停顿预算原样适用，`attempt` 同时充当 2.3 节的 fencing 编号。
 
 ## 第 3 章 · 整点惊群：同一秒触发 10 万个任务，峰值是散列到 300 s 的 300 倍
 
@@ -214,7 +214,7 @@ ON CONFLICT (key) DO NOTHING
 RETURNING key;            -- no row returned => someone else owns this key
 ```
 
-没抢到的副本读出已有记录，按状态分支：已完成则返回存档结果；指纹（请求参数哈希）不同说明键被误用，IETF 草案建议返回 422；原请求仍在处理时返回 409；缺少必需键时返回 400[[7]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)。Featonby 同样主张对「同键不同参」返回参数校验错误，因此需把首次请求参数与键一并落库[[26]](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)。Stripe v1 API 在端点开始执行后保存首次响应状态码与响应体，重试时原样返回（包括 500）。参数校验失败或与正在执行的同键请求冲突时不保存结果，允许重试[[25]](https://docs.stripe.com/api/idempotent_requests)。HTTP 写接口完整的五分支状态机见 DATA-09 的 4.2 节。
+没抢到的副本读出已有记录，按状态分支：已完成则返回存档结果；指纹（请求参数哈希）不同说明键被误用，IETF 草案建议返回 422；原请求仍在处理时返回 409；缺少必需键时返回 400[[7]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)。Featonby 同样主张对「同键不同参」返回参数校验错误，因此需把首次请求参数与键一并落库[[26]](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)。Stripe v1 API 在端点开始执行后保存首次响应状态码与响应体，重试时原样返回（包括 500）。参数校验失败或与正在执行的同键请求冲突时不保存结果，允许重试[[25]](https://docs.stripe.com/api/idempotent_requests)。
 
 下图是一个键的四个状态与分支：抢占成功进入处理中，重复请求按状态返回结果、409 或 422，外部调用超时的那一支进入结果未知，由对账收口。
 
@@ -241,7 +241,7 @@ Stripe 2017 年的博客把客户端与服务端之间的失败分成几种：�
 2. 下游不支持幂等键，但支持按业务单号查询：调用前先把状态写成 `sending` 并带上本地生成的业务单号，超时后标记为 `unknown`，由对账任务按单号查询下游，查到成功就补写结果，查到不存在再重发，查询本身也失败就留在 `unknown` 等下一轮。
 3. 下游既不去重也不可查询：重发就可能重复。这时要在产品层面决定「宁可漏发还是宁可重发」，提醒类可以重发，扣款类不自动重发，转人工核对。
 
-已经造成重复的副作用要靠补偿收口，例如对重复扣款发起退款。补偿本身也是外部调用，同样要带幂等键；涉及资金的补偿在 DATA-09 的对账章节里有完整流程，本篇不重复。
+已经造成重复的副作用要靠补偿收口，例如对重复扣款发起退款。补偿本身也是外部调用，同样要带幂等键，并须配合下游对账闭环校验最终一致性。
 
 ### 4.4 算例：5,000 TPS、保留 7 天的幂等表要多大
 

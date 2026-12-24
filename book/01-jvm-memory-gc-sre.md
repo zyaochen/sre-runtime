@@ -32,7 +32,7 @@
 
 先统一单位。本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。JVM 参数里的 `k`、`m`、`g` 后缀按 1024 进位，`java` 命令文档用 `-Xmx83886080`、`-Xmx81920k`、`-Xmx80m` 三种写法表示同一个 80 MB 上限[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，所以 JVM 文档里的 MB 就是 MiB。Kubernetes 的内存数量两种后缀都支持，`M` 是十进制，`Mi` 是二进制，文档举的例子是 129M 与 123Mi 大致相等[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)；`limits.memory: 4Gi` 是 4096 MiB，写成 4G 只有 3814.7 MiB，两者相差 281.3 MiB，在下面的算例里足以改变结论。
 
-再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定。RSS 是进程实际驻留在物理内存里的页。cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存，详见 SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI。kubelet 判断驱逐时用的 WorkingSet 则是另一种扣减口径，见 SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
+再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定。RSS 是进程实际驻留在物理内存里的页。cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存。kubelet 判断驱逐时用的 WorkingSet 则是另一种扣减口径。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
 
 JVM 区分 reserved 与 committed 两种量。Oracle 的诊断工具文档说明，只有 committed 的内存才真正被使用，例如用 `-Xms100m -Xmx1000m` 启动时 JVM 会为堆保留 1000 MB 的地址空间[[9]](https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html)。reserved 只是地址空间，committed 的页被写入后才会出现在 RSS 里。所以 NMT 报告里 reserved 很大不说明问题，需要盯的是 committed 的增长。
 
@@ -277,7 +277,7 @@ grep -E 'Pause Full|Evacuation Failure|Allocation Stall|Reaching safepoint' gc.l
 
 ### 4.4 CPU 侧的对齐
 
-GC 线程数由 JVM 看到的 CPU 数决定。开启容器支持时，JVM 从容器配置推算可用的处理器数[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)；`-XX:ActiveProcessorCount` 可以覆盖这个数，用于 GC 和 ForkJoinPool 等线程池的规模计算，即使关闭容器支持也生效[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。推算出的 CPU 数偏少，并发 GC 线程偏少，第 2.4 节的临界堆随之上移；偏多时，并发阶段的 GC 线程会和业务线程一起把 CPU 配额用尽，触发 CFS 节流，被节流的线程到不了安全点，TTSP 被拉长。CFS 节流的机制见 SYS-11。
+GC 线程数由 JVM 看到的 CPU 数决定。开启容器支持时，JVM 从容器配置推算可用的处理器数[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)；`-XX:ActiveProcessorCount` 可以覆盖这个数，用于 GC 和 ForkJoinPool 等线程池的规模计算，即使关闭容器支持也生效[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。推算出的 CPU 数偏少，并发 GC 线程偏少，第 2.4 节的临界堆随之上移；偏多时，并发阶段的 GC 线程会和业务线程一起把 CPU 配额用尽，触发 CFS 节流，被节流的线程到不了安全点，TTSP 被拉长。
 
 `-XX:+AlwaysPreTouch` 让 JVM 在启动时触碰堆的每一页，默认关闭，关闭时页在应用使用时才提交[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)。打开后启动变慢，RSS 从一开始就等于堆的大小，但运行中不再因为首次触碰堆页而缺页，缺页是 3.1 节列出的 TTSP 来源之一。容器里打开它还有一个好处：堆设得过大时，进程在启动阶段就会被 OOMKilled，而不是等到流量高峰。
 
@@ -293,7 +293,7 @@ cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat
 
 ## 第 5 章 · 典型故障与公开事故：GC 日志写阻塞、hsperfdata 写回与旧 JDK 误判 cgroup v2
 
-本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过。Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理。第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析见 CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度 第 3.4 节。Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例见 DATA-03｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge 第 5.2 节。
+本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过。Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理。第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度 第 3.4 节。Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge 第 5.2 节。
 
 ### 5.1 【公开事故】LinkedIn 2016：GC 只用 0.12 s，写 GC 日志让应用停了 1.59 s
 

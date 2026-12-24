@@ -186,7 +186,7 @@ GOMAXPROCS 决定的是同时执行 Go 代码的线程数，它不限制线程�
 
 ### 3.2 算例 3：CFS 100 ms 周期里的节流停顿
 
-容器的 CPU 上限靠 CFS 带宽控制实现，Kubernetes 文档写明 CPU limit 由 CPU 节流执行 [[22]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。cgroup v2 的 `cpu.max` 格式是 `$MAX $PERIOD`，默认 `max 100000`，即不限额、周期 100,000 µs [[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)；内核文档说，一个周期内配额用完的线程要等到下个周期配额补满后才能再运行 [[6]](https://docs.kernel.org/scheduler/sched-bwc.html)。Go 团队的博客举过例子：「8 CPU」的上限是每 100 ms 墙钟时间内最多 800 ms CPU 时间，可以是 16 个线程各跑 50 ms [[28]](https://go.dev/blog/container-aware-gomaxprocs)。CFS 的内核实现（slice 分发、跨 CPU 的配额池）见 SYS-11，这里只算 Go 运行时会怎样触发它。
+容器的 CPU 上限靠 CFS 带宽控制实现，Kubernetes 文档写明 CPU limit 由 CPU 节流执行 [[22]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。cgroup v2 的 `cpu.max` 格式是 `$MAX $PERIOD`，默认 `max 100000`，即不限额、周期 100,000 µs [[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)；内核文档说，一个周期内配额用完的线程要等到下个周期配额补满后才能再运行 [[6]](https://docs.kernel.org/scheduler/sched-bwc.html)。Go 团队的博客举过例子：「8 CPU」的上限是每 100 ms 墙钟时间内最多 800 ms CPU 时间，可以是 16 个线程各跑 50 ms [[28]](https://go.dev/blog/container-aware-gomaxprocs)。这里只算 Go 运行时会怎样触发它。
 
 设配额 2 核（每 100 ms 周期 200 ms CPU 时间），宿主机核数充足，$`N`$ 个线程同时就绪并行运行。配额在 $`200/N`$ ms 后用完，剩下的时间整组停顿：
 

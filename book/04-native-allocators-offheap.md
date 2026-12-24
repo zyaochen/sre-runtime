@@ -11,7 +11,7 @@
 - **jemalloc 和 TCMalloc 用时间换内存**：jemalloc 的 dirty 页默认衰减时间是 10 秒[[5]](https://jemalloc.net/jemalloc.3.html)，示意算例里每 10 s 一次的 512 MiB 突发正好落在最差的位置：平均多占 256 MiB，下一次突发时这些页又全部重新缺页；TCMalloc 的调优文档说明按速率释放只会让内存从峰值慢慢降下来，不会让峰值变小[[6]](https://google.github.io/tcmalloc/tuning.html)。
 - **RSS 偏高不一定会 OOM**：Go 1.12 在 Linux 上改用 `MADV_FREE` 归还内存，发行说明提示这会让报告的 RSS 偏高[[7]](https://go.dev/doc/go1.12)，Go 1.16 又改回默认用 `MADV_DONTNEED` 及时释放[[8]](https://go.dev/doc/go1.16)；反过来，tmpfs 类型的 `emptyDir` 不在任何进程的私有匿名内存里，kubelet 却把它算作容器内存[[9]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。
 
-本篇落在全书「内存与回收」维度：RT-01 把 JVM 的堆与非堆对到 cgroup limit，RT-02 处理 Go 的 `GOGC` 与 `GOMEMLIMIT`，RT-03 讲 Python 与 Node.js 的引用计数和原生扩展；三篇都会遇到同一块盲区，即语言运行时看不见的原生内存。本篇只讲用户态分配器怎样持有这块内存、怎样把它还给内核；内核的页回收与 OOM Killer 选杀见 SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer。
+本篇落在全书「内存与回收」维度：RT-01 把 JVM 的堆与非堆对到 cgroup limit，RT-02 处理 Go 的 `GOGC` 与 `GOMEMLIMIT`，RT-03 讲 Python 与 Node.js 的引用计数和原生扩展；三篇都会遇到同一块盲区，即语言运行时看不见的原生内存。本篇只讲用户态分配器怎样持有这块内存、怎样把它还给内核。
 
 ![堆外多出来的内存分属四个去处](assets/04-native-allocators-offheap/fig-01.svg)
 
@@ -34,7 +34,7 @@
 
 口径分四个名字。Heap 指语言运行时用 GC 管理的堆，JVM 由 `-Xmx` 限定，Go 由 `GOGC` 和 `GOMEMLIMIT` 调节，JFR、pprof 能看到它。原生内存指绕过 GC、直接经 `malloc` 或 `mmap` 拿到的内存，RocksDB、JNI 库、cgo 代码、Python 的 C 扩展都在这里；RT-01 已经说明 JVM 的 NMT 不跟踪第三方原生代码。RSS 是进程驻留在物理内存里的页，`/proc/<pid>/smaps` 逐个映射列出 `Rss`、`Anonymous`、`LazyFree` 等字段，`smaps_rollup` 是全部映射的合计[[10]](https://docs.kernel.org/filesystems/proc.html)。`memory.current` 是 cgroup 及其子孙当前使用的内存总量[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，它的分项在 `memory.stat` 里：`anon` 是 `brk()`、`sbrk()`、`mmap(MAP_ANONYMOUS)` 这类匿名映射的用量，`file` 是文件系统缓存，包括 tmpfs 与共享内存[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
 
-还有一对口径要分开：稳态与高水位。本篇的「稳态驻留」指突发过去之后长期保持的水平，「高水位」指突发那一刻的峰值。cgroup 文档写明，用量达到 `memory.max` 且无法压低时，cgroup 内会触发 OOM killer[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，所以决定进程生死的是高水位；按 1 分钟取均值的监控曲线会把几秒长的突发抹平。cgroup v2 另有 `memory.peak`，记录 cgroup 创建或上次重置以来的最大用量[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，排障时比均值曲线可靠。kubelet 驱逐判断用的 WorkingSet 是另一种扣减口径，见 SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因。
+还有一对口径要分开：稳态与高水位。本篇的「稳态驻留」指突发过去之后长期保持的水平，「高水位」指突发那一刻的峰值。cgroup 文档写明，用量达到 `memory.max` 且无法压低时，cgroup 内会触发 OOM killer[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，所以决定进程生死的是高水位；按 1 分钟取均值的监控曲线会把几秒长的突发抹平。cgroup v2 另有 `memory.peak`，记录 cgroup 创建或上次重置以来的最大用量[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，排障时比均值曲线可靠。kubelet 驱逐判断用的 WorkingSet 是另一种扣减口径。
 
 ### 1.2 同一块内存在四层里的四种叫法
 
@@ -201,7 +201,7 @@ Go 运行时在这件事上来回改过一次。Go 1.12 在 Linux 上改用 `MAD
 
 Kubernetes 的资源管理文档写明，kubelet 把 tmpfs 类型的 `emptyDir` 卷计为容器的内存用量，不计为本地临时存储[[9]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)；`emptyDir` 不设 `sizeLimit` 时，内存型卷最多可以用到 Pod 的内存上限[[9]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。第 1 章示意服务里 512 MiB 的 tmpfs 就是这一项：它在任何进程的 RSS 里都不出现，却占了 4096 MiB limit 的 12.5%。
 
-普通页缓存的情况不同。按 cgroup 文档对 `memory.max` 的说明（用量无法压低时才触发 OOM）推断，干净的文件页在 cgroup 压力下可以回收，一般不是 OOM 的直接原因。已修改尚未回写的部分记在 `memory.stat` 的 `file_dirty`[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，要先回写才能回收。页缓存与回收的内核机制见 SYS-03，cgroup 水线见 SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI。
+普通页缓存的情况不同。按 cgroup 文档对 `memory.max` 的说明（用量无法压低时才触发 OOM）推断，干净的文件页在 cgroup 压力下可以回收，一般不是 OOM 的直接原因。已修改尚未回写的部分记在 `memory.stat` 的 `file_dirty`[[11]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，要先回写才能回收。
 
 ### 4.3 一张对照表：从 smaps_rollup 到 memory.current
 

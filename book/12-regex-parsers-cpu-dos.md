@@ -10,7 +10,7 @@
 - **线性引擎有上界，回溯引擎靠预算**：RE2、Go `regexp`、Rust `regex` 保证匹配时间与输入长度成线性[[5]](https://github.com/google/re2/blob/main/README.md)[[6]](https://pkg.go.dev/regexp)，最坏为 O(m·n)[[7]](https://docs.rs/regex/latest/regex/)，代价是不支持反向引用和环视。回溯引擎的默认预算各不相同：PCRE2 是 1000 万次[[8]](https://www.pcre.org/current/doc/html/pcre2api.html)，PHP 是 100 万次[[9]](https://www.php.net/manual/en/pcre.configuration.php)，.NET 默认不超时[[10]](https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-regex)。
 - **解析器的安全上限写在默认值里**：783 字节的 Billion Laughs 文档展开后是 2.79 GiB，旧版 Expat 2.2.8 在实测机器上算了 111.6 s CPU。新版在 140.2 ms 内报错，靠的是 2.4.0 起默认 100 倍的放大系数上限[[11]](https://libexpat.github.io/doc/api/latest/)。JSON 的默认深度上限从 serde_json 的 128 层[[12]](https://github.com/serde-rs/json/blob/master/src/de.rs)到 Node.js 实测 5000 万层仍不报错，相差 5 个数量级。
 
-本篇属于全书「连接与协议」维度。RT-11 讲载荷在序列化和解压时怎样放大内存，本篇沿同一条入口看 CPU：每个输入字节换来多少 CPU 时间，单个请求占住 worker 多久，以及这段占用怎样经过工作池和重试变成全体请求的排队。WAF 与边缘规则的防护在 SEC-17，本篇只讲应用进程内的正则、解析器、模板与查询，以及线性引擎的选型。
+本篇属于全书「连接与协议」维度。RT-11 讲载荷在序列化和解压时怎样放大内存，本篇沿同一条入口看 CPU：每个输入字节换来多少 CPU 时间，单个请求占住 worker 多久，以及这段占用怎样经过工作池和重试变成全体请求的排队。本篇聚焦应用进程内的正则、解析器、模板与查询，以及线性引擎的选型。
 
 ![四条路径都让 CPU 随输入超线性增长](assets/12-regex-parsers-cpu-dos/fig-01.svg)
 
@@ -115,7 +115,7 @@ Python 的 asyncio 与此同构：一个协程里同步执行的 `re` 匹配会�
 
 ### 2.4 重试把慢请求乘上去
 
-客户端在超时后重试，每次重试都是一次完整的匹配。2.2 节的慢请求按 3 倍重试，速率从 0.5 req/s 变成 1.5 req/s，16 个 worker 在第 10 s 被全部占满。更糟的是，被放弃的那次匹配仍在服务端跑，重试请求和原请求同时占着 worker。重试预算的算法见 CTL-07；在工作池入口按 CPU 成本做弃载见 CTL-06。
+客户端在超时后重试，每次重试都是一次完整的匹配。2.2 节的慢请求按 3 倍重试，速率从 0.5 req/s 变成 1.5 req/s，16 个 worker 在第 10 s 被全部占满。更糟的是，被放弃的那次匹配仍在服务端跑，重试请求和原请求同时占着 worker。
 
 另一种放大来自健康检查。若负载均衡的健康检查也走同一个工作池或同一个慢页面，检查超时会把实例摘除，流量压到剩下的实例上，剩下的实例更快被占满。第 5.1 节 Stack Overflow 的停机就是这条路径。
 
@@ -239,7 +239,7 @@ pidstat -t -p <pid> 1 5
 
 ## 第 5 章 · 典型故障与公开事故：首页正则拖垮整站、WAF 规则全球推送、单线程网站被一个请求卡住与 Go 解析器栈耗尽
 
-四个案例分别对应前四章的机制：平方级正则加健康检查放大，超线性正则加全球推送，事件循环上的单请求阻塞，深嵌套导致的栈耗尽。Cloudflare 2019 年的事故在 SEC-17 第 2.1 节已有完整复盘，这里只讲与进程内正则相关的部分。
+四个案例分别对应前四章的机制：平方级正则加健康检查放大，超线性正则加全球推送，事件循环上的单请求阻塞，深嵌套导致的栈耗尽。Cloudflare 2019 年的事故这里聚焦与进程内正则回溯相关的部分。
 
 ### 5.1 【公开事故】Stack Overflow 2016：一条帖子让全站停机 34 分钟
 
@@ -257,7 +257,7 @@ pidstat -t -p <pid> 1 5
 
 2019 年 7 月 2 日 13:42 UTC，Cloudflare 防火墙团队通过自动流程部署了一条 XSS 检测规则的小改动。规则通过全球分发系统在几秒内推到所有边缘节点，CPU 耗尽，一位负责人报告流量损失了 80%。14:07 执行全局关闭 WAF，14:09 流量和 CPU 恢复正常[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。规则中的 `.*.*=.*` 让匹配时间随输入超线性增长，1.3 节已经引用了它的步数[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
 
-与本篇相关的是两条根因。第一，一个本可以防止正则过度消耗 CPU 的保护机制，在几周前的 WAF 重构里被误删[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)，也就是 3.2 节说的引擎内预算曾经存在、后来没了。第二，后续动作里列了改用 re2 或 Rust regex 引擎，两者都有运行时保证[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)，即 3.1 节的线性引擎。规则灰度、全局开关与边缘熔断的部分见 SEC-17 第 2.1 节。
+与本篇相关的是两条根因。第一，一个本可以防止正则过度消耗 CPU 的保护机制，在几周前的 WAF 重构里被误删[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)，也就是 3.2 节说的引擎内预算曾经存在、后来没了。第二，后续动作里列了改用 re2 或 Rust regex 引擎，两者都有运行时保证[[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)，即 3.1 节的线性引擎。
 
 ### 5.3 【公开事件·审计报告】Staicu 与 Pradel 2018：2,846 个网站里 339 个能被单请求卡住
 
@@ -286,7 +286,7 @@ Staicu 与 Pradel 在 USENIX Security 2018 发表的研究里，先在流行的 
 ![先看火焰图栈顶，再按增长阶选保护机制](assets/12-regex-parsers-cpu-dos/fig-09.svg)
 
 - [ ] **确认是单线程 CPU 型**：执行 `pidstat -t -p <pid> 1` 或 `top -H -p <pid>`。若某个线程持续 100% 超过 1 s（示意阈值），且 GC 时间占比低于 10%（示意阈值），按本章往下查；GC 占比高转 RT-01 到 RT-03。
-- [ ] **看栈顶**：Python 用 `py-spy dump --pid <pid>`，JVM 用 `jstack <pid>`，原生进程用 `perf record -g -p <pid> -- sleep 30`。栈顶在 `_sre`、`java.util.regex.Pattern`、V8 的 irregexp、`pcre2_match` 属于正则；在 `XML_Parse`、`json` 递归函数属于解析器；在模板渲染或 GraphQL 执行器属于查询扇出。持续剖析的部署见 OBS-14。
+- [ ] **看栈顶**：Python 用 `py-spy dump --pid <pid>`，JVM 用 `jstack <pid>`，原生进程用 `perf record -g -p <pid> -- sleep 30`。栈顶在 `_sre`、`java.util.regex.Pattern`、V8 的 irregexp、`pcre2_match` 属于正则；在 `XML_Parse`、`json` 递归函数属于解析器；在模板渲染或 GraphQL 执行器属于查询扇出。
 - [ ] **找出输入并判定增长阶**：从访问日志取出卡住时段的请求，记录长度最大的字段。用 `python3 calc/12.py` 同样的计时方法把重复段加长 5 个字符：耗时乘约 32 为指数级，长度翻倍耗时乘约 4 为平方级。指数级直接换引擎或改写，平方级进入下一项。
 - [ ] **平方级正则限长**：用 `quadratic_trim()` 的单价倒推，CPython 上 10 ms 预算对应 1,904 个字符；入参长度上限不超过倒推值（示意阈值），并在正则之前用字符串函数截断或拒绝。
 - [ ] **工作池占用**：把本服务的 worker 数、正常流量、慢请求速率与时长代入 `worker_pool_pinning()`。慢请求速率超过算出的临界值（示意服务为 0.467 req/s）时，在入口按请求成本弃载，并检查客户端重试是否把速率乘了 3 倍。
