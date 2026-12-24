@@ -32,7 +32,7 @@
 
 本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。Node.js 的 `--max-old-space-size` 与 `--max-semi-space-size` 文档明确写的单位是 MiB[[9]](https://nodejs.org/api/cli.html)；引用公开资料时保留原文写法，例如 Netflix 博客写「1.2 Gb」、PyTorch 议题写「15GB」，不再换算。
 
-四个口径要分开。Heap 指语言运行时托管的堆：V8 的 `heapUsed`/`heapTotal`，CPython 里大致对应 `tracemalloc` 看到的 Python 分配。RSS 是进程驻留在物理内存里的页，Node 文档的定义是包括所有 C++ 与 JavaScript 对象和代码的主存占用[[6]](https://nodejs.org/api/process.html)。多进程共享页时，RSS 会把共享部分在每个进程里各算一次；PSS 把共享页按共享进程数平摊，USS 只算进程独占的页，三者满足 RSS = USS + Shared[[10]](https://ppwwyyxx.com/blog/2022/Demystify-RAM-Usage-in-Multiprocess-DataLoader/)。cgroup 的 `memory.current` 是内核对整个容器的计量，内核按它和 `memory.max` 决定是否 OOM。口径细节见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)，kubelet 的 WorkingSet 口径见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
+四个口径要分开。Heap 指语言运行时托管的堆：V8 的 `heapUsed`/`heapTotal`，CPython 里大致对应 `tracemalloc` 看到的 Python 分配。RSS 是进程驻留在物理内存里的页，Node 文档的定义是包括所有 C++ 与 JavaScript 对象和代码的主存占用[[6]](https://nodejs.org/api/process.html)。多进程共享页时，RSS 会把共享部分在每个进程里各算一次；PSS 把共享页按共享进程数平摊，USS 只算进程独占的页，三者满足 RSS = USS + Shared[[10]](https://ppwwyyxx.com/blog/2022/Demystify-RAM-Usage-in-Multiprocess-DataLoader/)。cgroup 的 `memory.current` 是内核对整个容器的计量，内核按它和 `memory.max` 决定是否 OOM。口径细节见 SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI，kubelet 的 WorkingSet 口径见 SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因。
 
 延迟口径要写明是分位数还是最大值。本篇 GC 算例给的是单次 Mark-Compact 的主线程时间与时间占比；公开复盘只写「latency」的，照原文转述，不补口径。
 
@@ -289,7 +289,7 @@ Netflix 技术博客 2014 年 11 月 19 日的文章记录了新一代网站 Nod
 
 定时打印路由数组后，团队发现数组每小时增加 10 个元素，都是相同的静态文件处理函数；遍历每个多出来的处理函数约耗 1 ms CPU，与延迟每小时涨 10 ms 吻合。根因是代码里一个每小时执行 10 次的函数，它从外部来源刷新路由，删除旧处理函数、添加新处理函数时，每次都顺带多加了一个同路径的静态处理函数，而且加在其他接口之前。修复后延迟回到 1 ms 并保持稳定[[35]](https://web.archive.org/web/20201111235107/https://netflixtechblog.com/node-js-in-flames-ddd073803aa4)。
 
-这起事故对本篇的意义在于观测口径：泄漏的对象只有每小时 10 个函数引用，堆大小看不出来，代价全部表现为每个请求的 CPU 时间。3.3 节的「全局注册表只增不减」在这里换成了路由表，取证用的是 CPU 火焰图，持续剖析的方法见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
+这起事故对本篇的意义在于观测口径：泄漏的对象只有每小时 10 个函数引用，堆大小看不出来，代价全部表现为每个请求的 CPU 时间。3.3 节的「全局注册表只增不减」在这里换成了路由表，取证用的是 CPU 火焰图，持续剖析的方法见 OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明。
 
 ### 5.2 【公开事件·审计报告】PyTorch DataLoader（2018 起）：Python 列表被每个 worker 复制一份
 
@@ -341,11 +341,6 @@ CPython 3.14.0 发布时带了新的增量循环回收器，发行说明称在�
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，GC 停顿之外让事件循环卡顿的原因。
 - 本书：[RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)，第 4.3 节在途峰值里放大倍数的来源。
 - 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，堆快照与 `tracemalloc` 在生产上的代价。
-- [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：写时复制、缺页与 OOM Killer 的内核侧机制。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：`memory.current`、`memory.max` 与 libuv 读取的限额从哪来。
-- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：WorkingSet 口径与容器 OOM 归因。
-- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：V8 JIT 代码的符号化，对应 5.1 节的火焰图取证。
-- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：第 3.2 节的回收螺旋与重试叠加时的维持效应。
 
 ## 参考文献
 

@@ -125,9 +125,9 @@ inotifywait -m -e moved_to,close_write,create /etc/app
 
 撕裂影响的是少数请求，坏配置影响的是全部实例。配置分发系统把一份文件在秒级推到全网，每个进程各自热加载，如果进程遇到不合法的内容直接崩溃，故障半径就是整个服务。
 
-Cloudflare 2025-11-18 的中断正是这种形态：数据库权限变更导致生成特征文件的查询输出重复条目，Bot 管理特征文件体积翻倍。代理为性能预分配内存，特征数上限为 200（平时仅用约 60 个）；超限文件推到节点后，FL2 代理的 Rust 代码对错误值调用 `unwrap()` 触发 panic，返回 5xx[[23]](https://blog.cloudflare.com/18-november-2025-outage/)。推送、灰度与最后已知良好版本的完整分析见 [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。在进程内应守住两条底线：加载端把超限视作校验失败，继续用旧配置并上报；读取端不对外部输入调用 `unwrap()` 或 `panic`。
+Cloudflare 2025-11-18 的中断正是这种形态：数据库权限变更导致生成特征文件的查询输出重复条目，Bot 管理特征文件体积翻倍。代理为性能预分配内存，特征数上限为 200（平时仅用约 60 个）；超限文件推到节点后，FL2 代理的 Rust 代码对错误值调用 `unwrap` 触发 panic，返回 5xx[[23]](https://blog.cloudflare.com/18-november-2025-outage/)。推送、灰度与最后已知良好版本的完整分析见 CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关 第 5.2 节。在进程内应守住两条底线：加载端把超限视作校验失败，继续用旧配置并上报；读取端不对外部输入调用 `unwrap` 或 `panic`。
 
-本篇只管进程内的加载动作。配置中心怎样分阶段推送、异常载荷怎样拦截，交给 CTL-13；用开关切换新旧行为时开关系统自身的故障，见 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)。
+本篇只管进程内的加载动作。配置中心怎样分阶段推送、异常载荷怎样拦截，交给 CTL-13；用开关切换新旧行为时开关系统自身的故障，见 CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障。
 
 ## 第 3 章 · SDK 与传递依赖：默认值随版本悄悄改变
 
@@ -149,7 +149,7 @@ docker-py 7.0.0 在 `setup.py` 里只声明了 `requests >= 2.26.0`，没有上�
 
 Java 侧也有同类例子。jackson-core 2.15.0 对单个字符串值的长度设了默认上限 500 万字符，发布后用户反馈存在超过该长度的 JSON 字符串值，维护者在 2.15.1 把默认值放宽到 2000 万字符[[26]](https://github.com/FasterXML/jackson-core/issues/1014)。注意单位是字符而非字节。这个上限本身是防御解析炸弹的安全上限（详见 [RT-11｜客户端与协议｜序列化、压缩与载荷放大：JSON/Protobuf 编解码开销、解压炸弹与内存瞬时翻倍](./11-serialization-payload-amplification.md)）。此处需要警惕的是另一面：一个由传递依赖带入的库，在小版本里新增了会拒绝正常请求的默认上限。
 
-锁文件、依赖来源校验与签名属于供应链问题，见 [SEC-16｜云原生与供应链｜软件供应链安全：依赖投毒路径、SLSA 构建等级、SBOM 漏洞定界、Sigstore 无密钥签名与部署验签](https://zyaochen.github.io/sre-security/16-supply-chain-slsa-sigstore/)。本篇只关心运行时后果：同一个版本解析结果会同时进入所有重新构建的服务。
+锁文件、依赖来源校验与签名属于供应链问题，见 SEC-16｜云原生与供应链｜软件供应链安全：依赖投毒路径、SLSA 构建等级、SBOM 漏洞定界、Sigstore 无密钥签名与部署验签。本篇只关心运行时后果：同一个版本解析结果会同时进入所有重新构建的服务。
 
 ### 3.3 公共 SDK 的故障半径：串联可用性
 
@@ -198,7 +198,7 @@ Python 标准库的 `QueueHandler` 用 `put_nowait()` 入队，需要阻塞或�
 
 日志写到 stdout 时，进程外还有两层缓冲。第一层是管道：Linux 2.6.11 起管道容量为 16 页，在 4096 字节页系统上即 65,536 字节；管道写满后 `write(2)` 会阻塞，直到读端取走足够数据[[28]](https://man7.org/linux/man-pages/man7/pipe.7.html)。第二层是 Docker 日志投递模式：默认直接阻塞投递；`non-blocking` 模式经中间缓冲投递（`max-buffer-size` 默认 1m 即 1 MB），缓冲满则直接丢弃新消息。文档提醒，STDERR 或 STDOUT 阻塞时，应用很可能出现意外故障[[12]](https://docs.docker.com/engine/logging/configure/)。
 
-按 4.1 节的 20,000 行/s、每行 200 字节（示意），日志速率是 4 MB/s。65,536 字节的管道在读端停住后 16.4 ms 写满，1 MB 的非阻塞缓冲 250 ms 写满。这两个时间都远短于一次日志驱动重启或日志采集器卡顿，所以「异步 appender + stdout」只是把阻塞点从 appender 移到了管道上：后台写出线程卡在 `write()`，队列随即填满，业务线程回到 4.1 节的阻塞分支。容器 stdout 管道与 containerd-shim 的完整机制见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
+按 4.1 节的 20,000 行/s、每行 200 字节（示意），日志速率是 4 MB/s。65,536 字节的管道在读端停住后 16.4 ms 写满，1 MB 的非阻塞缓冲 250 ms 写满。这两个时间都远短于一次日志驱动重启或日志采集器卡顿，所以「异步 appender + stdout」只是把阻塞点从 appender 移到了管道上：后台写出线程卡在 `write`，队列随即填满，业务线程回到 4.1 节的阻塞分支。容器 stdout 管道与 containerd-shim 的完整机制见 OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制。
 
 怀疑日志管道或磁盘回写反压主链路时，先用 `lsof`、`iostat` 与 `/proc/meminfo` 取证：
 
@@ -285,10 +285,6 @@ issue 里的记录与此一致。#268（2016-10-27 提出，标题为 concurrent
 - 本书：[RT-07｜并发与过载｜锁争用、死锁与并发退化：互斥锁护航、读写锁饥饿、原子伪共享与无锁陷阱](./07-lock-contention-false-sharing.md)，持锁时间与等锁分布的一般算术。
 - 本书：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，有界队列的四种满时策略。
 - 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，框架升级改默认序列化行为。
-- [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)：stdout 管道与采集端的阻塞。
-- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/)：配置在进程之外的分发与拦截。
-- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)：把新行为放在开关后面时开关自身的故障。
-- [SEC-16｜云原生与供应链｜软件供应链安全：依赖投毒路径、SLSA 构建等级、SBOM 漏洞定界、Sigstore 无密钥签名与部署验签](https://zyaochen.github.io/sre-security/16-supply-chain-slsa-sigstore/)：锁文件、依赖来源与签名。
 
 ## 参考文献
 

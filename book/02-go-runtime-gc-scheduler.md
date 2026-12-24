@@ -186,7 +186,7 @@ GOMAXPROCS 决定的是同时执行 Go 代码的线程数，它不限制线程�
 
 ### 3.2 算例 3：CFS 100 ms 周期里的节流停顿
 
-容器的 CPU 上限靠 CFS 带宽控制实现，Kubernetes 文档写明 CPU limit 由 CPU 节流执行 [[22]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。cgroup v2 的 `cpu.max` 格式是 `$MAX $PERIOD`，默认 `max 100000`，即不限额、周期 100,000 µs [[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)；内核文档说，一个周期内配额用完的线程要等到下个周期配额补满后才能再运行 [[6]](https://docs.kernel.org/scheduler/sched-bwc.html)。Go 团队的博客举过例子：「8 CPU」的上限是每 100 ms 墙钟时间内最多 800 ms CPU 时间，可以是 16 个线程各跑 50 ms [[28]](https://go.dev/blog/container-aware-gomaxprocs)。CFS 的内核实现（slice 分发、跨 CPU 的配额池）见 [SYS-11](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)，这里只算 Go 运行时会怎样触发它。
+容器的 CPU 上限靠 CFS 带宽控制实现，Kubernetes 文档写明 CPU limit 由 CPU 节流执行 [[22]](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)。cgroup v2 的 `cpu.max` 格式是 `$MAX $PERIOD`，默认 `max 100000`，即不限额、周期 100,000 µs [[27]](https://docs.kernel.org/admin-guide/cgroup-v2.html)；内核文档说，一个周期内配额用完的线程要等到下个周期配额补满后才能再运行 [[6]](https://docs.kernel.org/scheduler/sched-bwc.html)。Go 团队的博客举过例子：「8 CPU」的上限是每 100 ms 墙钟时间内最多 800 ms CPU 时间，可以是 16 个线程各跑 50 ms [[28]](https://go.dev/blog/container-aware-gomaxprocs)。CFS 的内核实现（slice 分发、跨 CPU 的配额池）见 SYS-11，这里只算 Go 运行时会怎样触发它。
 
 设配额 2 核（每 100 ms 周期 200 ms CPU 时间），宿主机核数充足，$`N`$ 个线程同时就绪并行运行。配额在 $`200/N`$ ms 后用完，剩下的时间整组停顿：
 
@@ -408,12 +408,6 @@ Twitch 在 2019 年 4 月的博客里复盘了 API 前端 Visage 的一次 GC �
 - [RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](https://zyaochen.github.io/sre-runtime/06-event-loop-async-gil/)：goroutine 泄漏与调度等待。
 - [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](https://zyaochen.github.io/sre-runtime/19-online-leak-deadlock-profiling/)：第 6 章止损后的泄漏取证流程。
 - [RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](https://zyaochen.github.io/sre-runtime/22-runtime-arithmetic/)：本篇算例的公式汇总。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CFS 配额与 `memory.max` 的内核实现。
-- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：容器内存口径与 OOM 归因。
-- [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：RSS 与 OOM Killer 的内核视角。
-- [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)：采集组件的内存防线。
-- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：持续剖析。
-- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：GC 死亡螺旋可以按亚稳态的维持效应来分析。
 
 ## 参考文献
 

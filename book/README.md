@@ -77,25 +77,6 @@
 | C++ 服务崩溃栈总指无辜业务代码、高错误率下吞吐十倍暴跌，或 64 GiB 进程写 Core 拖满宿主机磁盘 | RT-23 | RT-04、RT-07、RT-19 |
 | 值班需要快速按症状定界、检索清单或评审整套运行时参数 | RT-21、RT-22 | 对应篇目第 6 章 Runbook |
 
-## 与系列其他书的分工
-
-本书只聚焦在线应用进程内部：语言运行时、进程内并发、客户端 SDK 与编解码、异步消费与工作流、以及单进程启停、在线真实取证与防共振自保。下表是正文明确交给系列其他书展开的边界。
-
-| 主题 | 在这里 | 在别处 |
-|---|---|---|
-| SLO、变更管理、容量规划、演练与故障指挥方法论 | 引用 SLO 错误预算与演练框架，只讲进程内运行时与算术 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| Linux 进程调度器、虚拟内存页表、cgroup v2/PSI 与 kubelet 驱逐内核实现 | RT-01–04、RT-17 只写 JVM/Go/Python/Node.js 如何感知或误判容器边界 | [SRE-System](https://zyaochen.github.io/sre-system/) SYS-02、SYS-03、SYS-11、SYS-15 |
-| TCP/QUIC/DNS/TLS 协议机制、Linux 网络栈与 Envoy/Nginx 服务端网关 | RT-09–12 站在应用客户端 SDK 与进程内编解码视角写连接池、粘滞与解析防线 | [SRE-Network](https://zyaochen.github.io/sre-network/) NET-03、NET-04、NET-05、NET-16 |
-| 跨服务自适应并发、弃载、重试预算、熔断与 HPA 反馈控制理论 | RT-05–08 只写单进程内部线程池、事件循环、锁与内存队列背压 | [SRE-Control](https://zyaochen.github.io/sre-control/) CTL-05、CTL-06、CTL-07、CTL-08 |
-| 数据库连接池与慢查询、分布式事务（2PC/Saga/Outbox）、在线 DDL 与 Kafka/Pulsar 服务端引擎 | RT-13–16 只写应用消费端反压、异步任务幂等、工作流重放与混跑 Schema 兼容 | [SRE-Data](https://zyaochen.github.io/sre-data/) DATA-04、DATA-09、DATA-11、DATA-16 |
-| 集群级 eBPF 持续剖析平台、日志与追踪管线建设 | RT-19–20 只讲值班 SRE 对单个故障进程的在线真实安全取证与火焰图判读 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-03、OBS-14 |
-| WAF 边缘正则保护机制与供应链签名安全 | RT-12、RT-18 只讲进程内正则引擎选型、热配置与传递依赖故障半径 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-16、SEC-17 |
-| 供电链、制冷与热余量、物理故障域与硬件机群失效率 | 本书聚焦在线服务进程内部，底层物理机房与硬件故障外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
-| GPU 算力池化、万卡训练容错、LLM 在线推理与 Agent 运行时 | 本书聚焦通用语言服务进程（JVM/Go/Python/Node.js），AI 推理与训练平台外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
-| IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、容量压测与区域冷启动 | RT-16、RT-17 只写单服务优雅启停与混跑兼容，集群与交付平台外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球 Anycast/多 CDN 编排、边缘多级缓存、V8 Isolate/Wasm 边缘函数与移动端弱网/离线韧性 | RT-09、RT-10 聚焦后端服务进程内的客户端连接池与重试，浏览器/移动端与全球边缘分发外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - 事实、默认值与版本号只取公开一手资料：语言运行时官方文档与源码（OpenJDK、Go、CPython、Node.js/V8）、IETF RFC、开源项目 Issue/PR 与各组织公开发布的事故复盘。正文每条事实带内联引用，可直接点开核对。

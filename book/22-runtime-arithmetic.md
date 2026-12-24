@@ -645,9 +645,6 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 - [RT-21｜索引｜应用运行时 Runbook 总表与公开事故案例库](./21-runtime-runbook-index.md)：249 项六组 Runbook 总表、59 个公开案例编号清单与进程级排障决策树。
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：`jvmheap` 的完整拆解与 LinkedIn/hsperfdata 案例。
 - [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)：`shutdown`、`envoy`、`naiveclose` 与 `startprobe` 的推导与实测。
-- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：SLO 错误预算、串并联可用性与通用尾延迟算术。
-- [SYS-22｜索引｜系统工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CFS 配额、页表、PSI 与存储 IO 算术。
-- [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)：跨服务重试预算、自适应限流、HPA 与金丝雀样本量算术。
 
 ## 参考文献
 

@@ -393,9 +393,6 @@ EOF
 - [RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](./22-runtime-arithmetic.md)：本篇多处引用的 `tools/arith.py` 39 个子命令与完整公式说明。
 - [RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)：全书样板篇与容器内存预算式起点。
 - [RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)：第 4 章五步在线真实取证的完整操作细节。
-- [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：SRE 方法论层的 Runbook 索引与故障案例库。
-- [SYS-21｜索引｜系统排障 Runbook 总表与系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/)：内核 cgroup、虚拟内存、调度器与 kubelet 驱逐侧的排障总表。
-- [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：跨服务限流、重试、HPA 与全局切流控制器的案例库。
 
 ## 参考文献
 

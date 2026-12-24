@@ -74,7 +74,7 @@ readiness 的 30 s 来自默认值：`periodSeconds` 默认 10 s，`failureThres
 - **死锁**：两个以上线程互相等待对方持有的锁，没有外力不会解开，机制见 RT-07。
 - **连接池完全耗尽**：池里的连接全部泄漏或停在半开状态，每个请求都卡在取连接超时。若它反过来表现为立刻报错，按在途请求数选副本的负载均衡会因其在途数最少而送去更多流量（推断：最少请求策略的选择规则），此类摘除见 CTL-08。
 
-不在这张清单上的是瞬时过载：队列长、延迟高，但负载降下来就能恢复。这时重启会丢掉已经预热的缓存和 JIT 代码，把负载转移到剩下的副本上，处理办法是弃载与限流（CTL-06），不是退出。第 2 章的看门狗要能区分这两类情况。
+不在这张清单上的是瞬时过载：队列长、延迟高，但负载降下来就能恢复。这时重启会丢掉已经预热的缓存和 JIT 代码，把负载转移到剩下的副本上，处理办法是弃载与限流，不是退出。第 2 章的看门狗要能区分这两类情况。
 
 ## 第 2 章 · 看门狗：进程内看卡死，进程外看沉默，组级刹车管住共模故障
 
@@ -230,7 +230,7 @@ $$
 
 ![PDB 只拦驱逐，拦不住崩溃、删除和滚动发布](assets/20-service-degradation-self-healing/fig-07.svg)
 
-因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁见姊妹书 [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)。
+因此，让 PDB 承担重启令牌，轮换就要由一个调用驱逐 API 的外部控制器发起，而不是进程自己退出。descheduler 的 `PodLifeTime` 策略按 Pod 年龄等条件驱逐，从最老的 Pod 开始处理，驱逐通过 eviction 子资源完成，从而遵守 PDB，年龄上限用 `maxPodLifeTimeSeconds` 设置[[27]](https://github.com/kubernetes-sigs/descheduler)。它本身不加随机量：同时创建的 Pod 会同时超龄，这时 PDB 把它们排成每次 2 个的队列，效果接近上面的令牌。进程自己按随机寿命退出、OOM、看门狗自退都不经过驱逐 API，PDB 拦不住，只能靠寿命错开和第 2 章的组级刹车。还有一个配合：OOM 等非自愿中断计入预算，会让 PDB 暂时拒绝新的驱逐，主动轮换在故障期间自动暂停，这是想要的行为。中断文档建议把 `unhealthyPodEvictionPolicy` 设为 `AlwaysAllow`，以便节点排空时能驱逐行为异常的应用[[26]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)，否则一个已经不就绪的 Pod 可能卡住整个排空流程，PDB 与节点排空的死锁见姊妹书 PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁。
 
 ### 4.4 CrashLoopBackOff：自动重启的安全边界
 
@@ -262,7 +262,7 @@ kubectl get pdb \
 
 ## 第 5 章 · 典型故障与公开事故：闰日缺陷沿自愈路径扩散、随机寿命的厂商实践与同步 OOM
 
-本章第一个案例是自愈机制把一个处处相同的软件缺陷当成独立硬件故障处理，第二个是厂商公开的随机寿命与退避参数，第三个是示意。全系列已记录一起同步动作打满云厂商限额的事故：Datadog 2023 年 3 月 8 日因基础镜像遗留安全更新通道，systemd 更新在多区域同时自动生效，systemd-networkd 重启删掉了 Cilium 路由。数万节点同时替换形成惊群并触发区域速率限制[[28]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)，完整分析见 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/) 第 10 节。liveness 探针查下游导致全量重启的示意与 NRE Labs 的探针重启循环见 RT-17 第 5 章。
+本章第一个案例是自愈机制把一个处处相同的软件缺陷当成独立硬件故障处理，第二个是厂商公开的随机寿命与退避参数，第三个是示意。全系列已记录一起同步动作打满云厂商限额的事故：Datadog 2023 年 3 月 8 日因基础镜像遗留安全更新通道，systemd 更新在多区域同时自动生效，systemd-networkd 重启删掉了 Cilium 路由。数万节点同时替换形成惊群并触发区域速率限制[[28]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)，完整分析见 SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期 第 10 节。liveness 探针查下游导致全量重启的示意与 NRE Labs 的探针重启循环见 RT-17 第 5 章。
 
 ### 5.1 【公开事故】Windows Azure 2012：闰日缺陷沿服务修复路径扩散
 
@@ -335,14 +335,6 @@ Heroku 的 dyno 重启文档把两条防共振的规则写成了平台默认行�
 - 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，转储本身的停顿代价与拿到转储之后怎样分析。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，看门狗所用的 Event Loop Lag 口径。
 - 本书：[RT-01｜内存与回收｜JVM 内存模型与 GC 停顿 SRE：G1、ZGC、堆外内存与容器限额对齐](./01-jvm-memory-gc-sre.md)，退出码 137 与 `OutOfMemoryError` 的分流。
-- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](https://zyaochen.github.io/sre-control/16-feature-flags-kill-switch/)：全站级的开关与熔断开关架构。
-- [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：瞬时过载用弃载处理，不用重启。
-- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)：客户端侧的异常摘除与摘除上限。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)：自动化动作的速率上限，组级刹车的控制面版本。
-- [SYS-09｜硬件与虚拟化｜启动链路与内核韧性：UEFI、systemd、kpatch 热补丁、kdump 与 Watchdog](https://zyaochen.github.io/sre-system/09-boot-kpatch-kdump/)：系统级看门狗与内核崩溃转储。
-- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：临时存储与内存驱逐的 kubelet 侧机制。
-- [PLT-10｜多集群平台｜Kubernetes 舰队升级与 API 弃用治理：原地升级 vs 蓝绿重建、节点滚动排空与 PDB 死锁](https://zyaochen.github.io/sre-platform/10-k8s-fleet-upgrades-lifecycle/)：Kubernetes 舰队升级、节点滚动排空与 PDB 死锁的平台侧治理。
-- [PLT-17｜混沌与冷启动｜混沌工程实验设计与安全保护：稳态假说、故障注入层次、自动中止与演练真效度](https://zyaochen.github.io/sre-platform/17-chaos-engineering-game-days/)：混沌工程实验设计与自动中止的安全保护。
 
 ## 参考文献
 

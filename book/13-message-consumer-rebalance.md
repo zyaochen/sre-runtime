@@ -10,7 +10,7 @@
 - **一条永远失败的记录让分区的有效吞吐变成 0**：反序列化抛异常后，下一次 poll 会无限次抛出同一个异常，KAFKA-4740 从 2017 年开到现在[[4]](https://issues.apache.org/jira/browse/KAFKA-4740)。Spring 的 `DefaultErrorHandler` 默认失败 10 次后记日志跳过，换成 `FixedBackOff.UNLIMITED_ATTEMPTS` 就变成无限重试[[5]](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)。示意算例中分区写入 200 msg/s，无限重试时积压每小时涨 72 万条，6 小时达 432 万条；重试 3 次转 DLQ 时峰值积压只有 600 条。
 - **隔离的关键是给重投次数设上限**：Uber 把失败记录转入逐级加大延迟的重试主题，最后一级之后进 DLQ，主消费者转发完即提交位点[[6]](https://www.uber.com/blog/reliable-reprocessing/)。SQS、Pub/Sub、RabbitMQ 仲裁队列和 Kafka 共享组均内置了投递次数上限[[7]](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)[[8]](https://cloud.google.com/pubsub/docs/handling-failures)[[9]](https://www.rabbitmq.com/docs/quorum-queues)[[10]](https://kafka.apache.org/44/configuration/group-configs/)。Wikimedia 2019 年 7 月的 Logstash 事故中，反复重试被 Elasticsearch 拒收的日志让 Kafka 积压超过 1800 万条，且没有任何自动告警[[11]](https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash)。
 
-本篇是全书「执行与幂等」维度的起点。这一维度关注异步任务、定时调度、长工作流与进程启停如何防止至少一次投递演变为重复副作用，核心度量包括幂等键、租约超时、DLQ 积压、优雅排空窗口和 Replay 确定性。本篇聚焦离消息中间件最近的一段：消费端怎样提交位点、怎样处理失败记录。后续 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲租约与幂等键。[RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](./15-durable-execution-workflows.md) 讲 Replay 确定性，[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md) 讲排空窗口。Broker 侧的副本、日志段和积压追赶见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)，本篇只讨论消费者进程内部。
+本篇是全书「执行与幂等」维度的起点。这一维度关注异步任务、定时调度、长工作流与进程启停如何防止至少一次投递演变为重复副作用，核心度量包括幂等键、租约超时、DLQ 积压、优雅排空窗口和 Replay 确定性。本篇聚焦离消息中间件最近的一段：消费端怎样提交位点、怎样处理失败记录。后续 [RT-14｜异步与工作流｜异步任务队列、分布式定时与幂等工程：租约续期、重入防抖与惊群定时风暴](./14-job-queues-cron-idempotency.md) 讲租约与幂等键。[RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](./15-durable-execution-workflows.md) 讲 Replay 确定性，[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md) 讲排空窗口。Broker 侧的副本、日志段和积压追赶见 DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶，本篇只讨论消费者进程内部。
 
 ![消费端的四类故障都发生在 poll 与提交之间](assets/13-message-consumer-rebalance/fig-01.svg)
 
@@ -123,7 +123,7 @@ Kafka 4.4 中 `enable.auto.commit` 默认为 true，`auto.commit.interval.ms` �
 
 关掉自动提交、处理完再调用 `commitSync()`，KafkaConsumer 文档把这种用法称为至少一次投递：每条记录大概率只投递一次，故障时可能重复。典型场景是写库后、提交前崩溃，接手的消费者会把最后一批再插入一次[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)。文档还有两个操作要点：提交的位点应是下一条要读的位置，即处理完位点 $`k`$ 就提交 $`k+1`$，直接用 `ConsumerRecords.nextOffsets()` 最省事；同时建议把 leader epoch 放进提交元数据[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)。需要更细粒度时，也可以按分区逐个提交。
 
-至少一次意味着下游一定会遇到重复。一致性的做法是给每条消息一个幂等键，下游按键去重，或者让写操作本身幂等。这部分在 [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/) 和 RT-14 里展开。先提交后处理换来的「不重复」是靠丢数据实现的。
+至少一次意味着下游一定会遇到重复。一致性的做法是给每条消息一个幂等键，下游按键去重，或者让写操作本身幂等。这部分在 DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账 和 RT-14 里展开。先提交后处理换来的「不重复」是靠丢数据实现的。
 
 再均衡也是提交的时机。分区被收走之前，`ConsumerRebalanceListener.onPartitionsRevoked()` 会被调用，文档建议在这里提交这些分区的位点，在 `onPartitionsAssigned()` 里初始化新分区的位置[[2]](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)。如果处理在线程池里，回调里只能提交已经处理完的部分，还在处理中的记录要么等它做完，要么放弃并接受重做。
 
@@ -218,7 +218,7 @@ Uber 的方案把重试状态放进 Kafka 本身[[6]](https://www.uber.com/blog/
 
 ![下游停 30 分钟，三级重试主题写入 17.85 GiB](assets/13-message-consumer-rebalance/fig-08.svg)
 
-这组数字有两层用处。一是重试主题的保留时间和磁盘配额要按下游最长停机时间来定，不能按平时的失败率定。二是 DLQ 为 0 说明这套延迟分级在 30 min 的停机里起到了作用。三级延迟之和是 1 + 10 + 60 = 71 min，停机超过 71 min 时，最早失败的记录才会落进 DLQ（推断，依据是 `retry_topic_disk()` 的分级规则），届时需要有人或工具将其重新投递回第一级[[6]](https://www.uber.com/blog/reliable-reprocessing/)。重试本身也会给刚恢复的下游带来额外流量，重试预算的算法见 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)。
+这组数字有两层用处。一是重试主题的保留时间和磁盘配额要按下游最长停机时间来定，不能按平时的失败率定。二是 DLQ 为 0 说明这套延迟分级在 30 min 的停机里起到了作用。三级延迟之和是 1 + 10 + 60 = 71 min，停机超过 71 min 时，最早失败的记录才会落进 DLQ（推断，依据是 `retry_topic_disk` 的分级规则），届时需要有人或工具将其重新投递回第一级[[6]](https://www.uber.com/blog/reliable-reprocessing/)。重试本身也会给刚恢复的下游带来额外流量，重试预算的算法见 CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传。
 
 ### 4.3 有界重投：各家中间件的投递次数上限
 
@@ -268,7 +268,7 @@ kafka-get-offsets.sh --bootstrap-server <broker>:9092 --topic <topic>.dlq --time
 
 ## 第 5 章 · 典型故障与公开事故：重试被拒日志、静默吞掉 400 与协作式再均衡卡在提交
 
-两起 Wikimedia 事故正好落在永远失败记录处理的两个极端：一个对被拒记录无限重试，另一个直接丢弃且不留痕迹。第三个案例是 Kafka 客户端自身缺陷，第四个是示意场景。全系列已记录的两起消费端事故这里只简述：Cloudflare 2023 年 1 月的博客记录了再均衡死锁及按已提交位点探活的改进[[26]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)，完整案例见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/) 第 5.2 节。Uber 的多级重试主题与 DLQ[[6]](https://www.uber.com/blog/reliable-reprocessing/) 在同一篇第 5.3 节已有详述，本篇第 4.2 节仅用它做容量算例。
+两起 Wikimedia 事故正好落在永远失败记录处理的两个极端：一个对被拒记录无限重试，另一个直接丢弃且不留痕迹。第三个案例是 Kafka 客户端自身缺陷，第四个是示意场景。全系列已记录的两起消费端事故这里只简述：Cloudflare 2023 年 1 月的博客记录了再均衡死锁及按已提交位点探活的改进[[26]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)，完整案例见 DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶 第 5.2 节。Uber 的多级重试主题与 DLQ[[6]](https://www.uber.com/blog/reliable-reprocessing/) 在同一篇第 5.3 节已有详述，本篇第 4.2 节仅用它做容量算例。
 
 ### 5.1 【公开事故】Wikimedia 2019-07-15：Logstash 反复重试被拒日志，Kafka 积压超过 1800 万条
 
@@ -342,10 +342,6 @@ KAFKA-14024 是 Kafka 客户端 3.2.0 的一个 Blocker 级缺陷，2022-06-26 �
 - 本书：[RT-08｜并发与过载｜进程内队列、缓冲与背压：Bounded Queue、对象池副作用与慢消费者内存拖垮](./08-inprocess-backpressure-memory-queues.md)，消费线程和处理线程池之间的有界队列。
 - 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，反序列化异常载荷最常见的来源。
 - 本书：[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)，停机时排空处理队列再提交位点。
-- [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)：Broker 侧的副本、积压追赶，以及 Cloudflare 与 Uber 的完整案例。
-- [DATA-09｜共识与协调｜跨服务数据一致性：2PC 阻塞窗口、Transactional Outbox、Saga 补偿、幂等键与实时对账](https://zyaochen.github.io/sre-data/09-2pc-saga-outbox/)：幂等键与 Outbox。
-- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)：重试对恢复中下游的放大。
-- [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)：日志与遥测流水线的背压，与 5.1 节同类。
 
 ## 参考文献
 

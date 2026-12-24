@@ -32,7 +32,7 @@
 
 先统一单位。本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。JVM 参数里的 `k`、`m`、`g` 后缀按 1024 进位，`java` 命令文档用 `-Xmx83886080`、`-Xmx81920k`、`-Xmx80m` 三种写法表示同一个 80 MB 上限[[1]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)，所以 JVM 文档里的 MB 就是 MiB。Kubernetes 的内存数量两种后缀都支持，`M` 是十进制，`Mi` 是二进制，文档举的例子是 129M 与 123Mi 大致相等[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)；`limits.memory: 4Gi` 是 4096 MiB，写成 4G 只有 3814.7 MiB，两者相差 281.3 MiB，在下面的算例里足以改变结论。
 
-再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定。RSS 是进程实际驻留在物理内存里的页。cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存，详见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。kubelet 判断驱逐时用的 WorkingSet 则是另一种扣减口径，见 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
+再统一口径。Heap 指 Java 堆，由 `-Xmx` 或 `MaxRAMPercentage` 限定。RSS 是进程实际驻留在物理内存里的页。cgroup 的 `memory.current` 还包含该 cgroup 产生的页缓存，详见 SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI。kubelet 判断驱逐时用的 WorkingSet 则是另一种扣减口径，见 SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因。本篇只关心一件事：JVM 的哪些内存会变成 cgroup 里的匿名页。
 
 JVM 区分 reserved 与 committed 两种量。Oracle 的诊断工具文档说明，只有 committed 的内存才真正被使用，例如用 `-Xms100m -Xmx1000m` 启动时 JVM 会为堆保留 1000 MB 的地址空间[[9]](https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html)。reserved 只是地址空间，committed 的页被写入后才会出现在 RSS 里。所以 NMT 报告里 reserved 很大不说明问题，需要盯的是 committed 的增长。
 
@@ -293,7 +293,7 @@ cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat
 
 ## 第 5 章 · 典型故障与公开事故：GC 日志写阻塞、hsperfdata 写回与旧 JDK 误判 cgroup v2
 
-本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过。Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理。第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析见 [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/) 第 3.4 节。Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例见 [DATA-03｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge](https://zyaochen.github.io/sre-data/03-compaction-gc-stall/) 第 5.2 节。
+本章两个公开案例都是「停顿比 GC 本身长」，第三个是容器检测，第四个是示意。全系列已经写过两起与 JVM GC 相关的事故，这里只带过。Twitter 峰值压测中，队列变长带来内存压力和更多 GC，GC 又拖慢处理。第二轮降载期间负载比第 40 分钟时低 20% 以上，GC 却更忙，成功率一直低于 SLO，直到重启服务[[27]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)，完整分析见 CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度 第 3.4 节。Discord 在 Cassandra 时期花了大量时间调 JVM 的 GC 与堆参数，因为 GC 停顿会造成明显的延迟尖刺[[28]](https://discord.com/blog/how-discord-stores-trillions-of-messages)，完整案例见 DATA-03｜存储引擎｜后台回收与尾延迟雪崩：RocksDB Compaction 写停顿、PostgreSQL XID 回卷与 InnoDB Purge 第 5.2 节。
 
 ### 5.1 【公开事故】LinkedIn 2016：GC 只用 0.12 s，写 GC 日志让应用停了 1.59 s
 
@@ -357,12 +357,6 @@ Red Hat 在 2023 年 4 月的说明中写道，cgroup v2 支持随 OpenJDK 8u372
 - 本书：[RT-04｜内存与回收｜原生内存分配器与容器 OOM 谜题：glibc malloc、jemalloc、tcmalloc 与 RSS 虚高](./04-native-allocators-offheap.md)，NMT 看不到的原生内存。
 - 本书：[RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](./17-graceful-shutdown-startup-probes.md)，JIT 预热与 CodeCache 增长期的探针设置。
 - 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，堆转储本身的停顿与内存代价。
-- [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：缺页、透明大页与 OOM Killer 的内核侧机制。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：`memory.current`、`memory.max` 与 CFS 节流。
-- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)：WorkingSet 口径与容器 OOM 归因。
-- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：JIT 代码的符号化与持续剖析。
-- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：GC 作为容量退化放大机制。
-- [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)：GC 停顿越过租约时的正确性问题。
 
 ## 参考文献
 

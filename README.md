@@ -10,30 +10,6 @@
 
 交互游乐场：<https://zyaochen.github.io/sre-runtime/playground/>，纯浏览器绘制的手绘风格交互演示，把 JVM 容器内存预算、GOGC 内存对 CPU 对换、glibc malloc arena 碎片、事件环 PK 阻塞、线程池无界队列 OOM、Little 定律定池、连接池超时重试风暴、Rust Tokio 执行器阻塞饥饿与 C++ 原生服务排障（RT-23）等八个运行时问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单幅图导出。入口与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
 
-## SRE 系列
-
-这本书讲运行时进程本身，和下面几本错开写、互相链接：
-
-- [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)：可靠性目标、度量、事故、变更与切流指挥
-- [SRE-Network](https://zyaochen.github.io/sre-network/)：从协议栈到万卡集群的网络工程
-- [SRE-System](https://zyaochen.github.io/sre-system/)：Linux 内核、容器运行时与 Kubernetes 节点
-- [SRE-Data](https://zyaochen.github.io/sre-data/)：存储引擎、共识、数据库多活与缓存
-- [SRE-Security](https://zyaochen.github.io/sre-security/)：证书、零信任、供应链与边界防护
-- [SRE-Observability](https://zyaochen.github.io/sre-observability/)：遥测采集、时序与日志、变更感知
-- [SRE-Control](https://zyaochen.github.io/sre-control/)：限流、重试、HPA、配置推送与功率封顶等控制器
-- [SRE-Facility](https://zyaochen.github.io/sre-facility/)：机房供电、制冷与硬件机群的物理面
-- [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/)：GPU 池化调度、万卡训练、在线推理与 Agent 平台
-- [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC、CI/CD、多集群治理、混沌工程与区域级冷启动
-- [SRE-Edge](https://zyaochen.github.io/sre-edge/)：全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps
-
-延伸编外体系（4 卷独立手绘插画专著，不写值班 Runbook，与十二卷正传互补互链）：
-
-- [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)：1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演、企业魔改与仿真
-- [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)：22 起跨层公开生产大停机的逐分钟全栈解剖、级联分类学与 12 书反查表
-- [SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)：覆盖全部 12 层的 50 道生产级开放推演题、快速量级估算与三档评估标尺
-- [可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)：9 套 CI 实跑 TLA+ 双配置反例与 10 个纯标准库离散事件仿真相变实验
-- [生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/)：18 起六大故障域现场破案实录、干扰假线索证伪与确定性取证引擎 `tools/forensics.py`
-
 ## 目录结构
 
 | 路径 | 内容 |
