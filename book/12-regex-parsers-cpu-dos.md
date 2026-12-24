@@ -289,7 +289,7 @@ Staicu 与 Pradel 在 USENIX Security 2018 发表的研究里，先在流行的 
 - [ ] **看栈顶**：Python 用 `py-spy dump --pid <pid>`，JVM 用 `jstack <pid>`，原生进程用 `perf record -g -p <pid> -- sleep 30`。栈顶在 `_sre`、`java.util.regex.Pattern`、V8 的 irregexp、`pcre2_match` 属于正则；在 `XML_Parse`、`json` 递归函数属于解析器；在模板渲染或 GraphQL 执行器属于查询扇出。持续剖析的部署见 OBS-14。
 - [ ] **找出输入并判定增长阶**：从访问日志取出卡住时段的请求，记录长度最大的字段。用 `python3 calc/12.py` 同样的计时方法把重复段加长 5 个字符：耗时乘约 32 为指数级，长度翻倍耗时乘约 4 为平方级。指数级直接换引擎或改写，平方级进入下一项。
 - [ ] **平方级正则限长**：用 `quadratic_trim()` 的单价倒推，CPython 上 10 ms 预算对应 1,904 个字符；入参长度上限不超过倒推值（示意阈值），并在正则之前用字符串函数截断或拒绝。
-- [ ] **工作池占用**：把本服务的 worker 数、正常流量、慢请求速率与时长代入 `worker_pool_pinning()`。慢请求速率超过算出的临界值（示意服务为 0.467 req/s）时，在入口按请求成本弃载（CTL-06），并检查客户端重试是否把速率乘了 3 倍。
+- [ ] **工作池占用**：把本服务的 worker 数、正常流量、慢请求速率与时长代入 `worker_pool_pinning()`。慢请求速率超过算出的临界值（示意服务为 0.467 req/s）时，在入口按请求成本弃载，并检查客户端重试是否把速率乘了 3 倍。
 - [ ] **事件循环延迟**：Node.js 用 `perf_hooks.monitorEventLoopDelay()`。P99 超过 100 ms（示意阈值）且与某类请求同时出现时，把该正则移到线性引擎或子进程，事件循环上不跑对外部输入的回溯正则（RT-06）。
 - [ ] **引擎内预算**：PHP 查 `ini_get('pcre.backtrack_limit')` 并确认代码检查了 `preg_last_error()`。.NET 查构造 `Regex` 时是否传了 `matchTimeout`，仍为 `InfiniteMatchTimeout` 的对外正则补上 100 ms（示意阈值）。Ruby 3.2 以上设置 `Regexp.timeout`。超限分支要有测试，不能落成「不匹配即放行」。
 - [ ] **换线性引擎**：统计对外部输入执行的正则里有多少用了反向引用或环视；没用的迁到 RE2、Go `regexp` 或 Rust `regex`，迁移前后用同一批语料比对匹配结果，差异为 0 再切换。
@@ -305,12 +305,6 @@ Staicu 与 Pradel 在 USENIX Security 2018 发表的研究里，先在流行的 
 - 本书：[RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)，把慢正则隔离到独立线程池时的舱壁设计。
 - 本书：[RT-06｜并发与过载｜事件循环、协程与 GIL 并发陷阱：Event Loop Lag、异步阻塞传染与 goroutine 泄漏](./06-event-loop-async-gil.md)，事件循环延迟的度量与同步代码阻塞。
 - 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，线上取栈与连续火焰图的低开销做法。
-- [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：Cloudflare 2019 事故的完整复盘与规则灰度。
-- [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按 CPU 成本弃载。
-- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)：重试放大的算术与预算。
-- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：在生产上持续拿到栈顶证据。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：给模板渲染子进程设 CPU 配额。
-- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：网关层的请求头与请求体大小限制。
 
 ## 参考文献
 

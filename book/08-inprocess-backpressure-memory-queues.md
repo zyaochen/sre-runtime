@@ -44,7 +44,7 @@
 - **消息生产者的发送缓冲**：Kafka 生产者用 `buffer.memory` 限定等待发送的记录占用的总字节数，默认 33554432 字节（32 MiB）；文档同时说明这不是硬上限，压缩和在途请求还要额外内存[[3]](https://kafka.apache.org/41/configuration/producer-configs/)。
 - **语言内置的通道和邮箱**：Go 的 channel 容量在 `make` 时给定，容量为 0 时收发双方都就绪才算完成[[11]](https://go.dev/ref/spec)。Tokio 的 `unbounded_channel` 文档写明，接收方落后时消息会被任意缓冲，唯一上限是系统内存，用完时进程会被终止[[12]](https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.unbounded_channel.html)。Erlang/Elixir 进程的邮箱同样没有上限，第 5 章的 Discord 案例就出在这里。
 - **业务自建的批处理缓冲**：攒满 N 条或等满 T 毫秒再写库、再上报，写的人往往只考虑凑批，没考虑下游慢时缓冲往哪里放。
-- **可观测 SDK 的导出队列**：OpenTelemetry 批处理器的有界队列与满时丢弃在 [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/) 讲过。采集网关一侧的背压在 [OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由](https://zyaochen.github.io/sre-observability/03-collector-pipeline-backpressure/)。
+- **可观测 SDK 的导出队列**：OpenTelemetry 批处理器的有界队列与满时丢弃在 OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入 讲过。采集网关一侧的背压在 OBS-03｜信号与采集｜采集网关流水线与背压控制：OTel Collector 批处理、memory_limiter 防 OOM、本地磁盘队列与一致性路由。
 
 这些队列有一个共同点：它们藏在库里，服务本身的监控通常只看得到请求延迟和堆大小，看不到深度。Google SRE 书讲级联故障时把「队列过长」列为资源耗尽的一种表现：稳态容量不够时队列会被填满，延迟上升，队列本身也占用更多内存[[13]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
@@ -130,7 +130,7 @@ Reactor 给溢出准备了几种显式处理：`onBackpressureBuffer` 可以有�
 
 LMAX Disruptor 论文从队列的问题讲起：无界的内存队列在生产者快于消费者时会一直增长直到耗尽内存；有界队列要么基于数组要么基于链表，实际运行中通常不是接近满就是接近空，很少停在中间[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。Disruptor 的做法是启动时预分配环形缓冲的全部内存，生产者跟踪消费者的序号，以免绕回覆盖还没被消费的槽位[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。论文报告的一组延迟对比中，三级流水线的平均延迟 Disruptor 为 52 ns，`ArrayBlockingQueue` 为 32,757 ns[[1]](https://lmax-exchange.github.io/disruptor/disruptor.html)。
 
-从内存角度看，预分配有两层含义。好的一面是上限在启动时就确定，不会被流量撑大；另一面是这份内存一直占着。Log4j 2 的环形缓冲默认 256 × 1024 个槽位，文档提醒它在首次使用时预分配，之后不扩不缩[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)，如果每个槽位持有的事件对象较大，几十万个槽位本身就是一笔可观的常驻内存（推断，依据是槽位数与每个事件的保留大小相乘）。异步日志环形缓冲的采集侧问题见 [OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制](https://zyaochen.github.io/sre-observability/10-log-collection-schema/)。
+从内存角度看，预分配有两层含义。好的一面是上限在启动时就确定，不会被流量撑大；另一面是这份内存一直占着。Log4j 2 的环形缓冲默认 256 × 1024 个槽位，文档提醒它在首次使用时预分配，之后不扩不缩[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)，如果每个槽位持有的事件对象较大，几十万个槽位本身就是一笔可观的常驻内存（推断，依据是槽位数与每个事件的保留大小相乘）。异步日志环形缓冲的采集侧问题见 OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀校验机制。
 
 背压在这里通过生产者等待空槽传递，效果等同于阻塞生产者；Log4j 2 的 `Discard` 策略则在它前面加了一道按级别丢弃[[10]](https://logging.apache.org/log4j/2.x/manual/async.html)。
 
@@ -258,7 +258,7 @@ curl -sS -m 15 'http://127.0.0.1:6060/debug/pprof/goroutine?debug=1' | grep -E '
 
 ## 第 5 章 · 典型故障与公开事故：会话邮箱膨胀、HTTP/2 控制帧队列与池化分配器默认值
 
-本章第一个案例是运营方的复盘，第二个是协议实现被攻击时的内部队列，第三个是分配器默认值的调整，第四个是示意。全系列已经完整写过一起相关事故，这里只带过。Discord 2026 年 3 月 25 日的语音故障中，连接池监管进程的无界邮箱堵住了向 `etcd` 续约的请求，15 台语音同步器全部掉出哈希环，事后改为分片监管并补上邮箱监控[[27]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。完整经过见 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/) 第 5.3 节。
+本章第一个案例是运营方的复盘，第二个是协议实现被攻击时的内部队列，第三个是分配器默认值的调整，第四个是示意。全系列已经完整写过一起相关事故，这里只带过。Discord 2026 年 3 月 25 日的语音故障中，连接池监管进程的无界邮箱堵住了向 `etcd` 续约的请求，15 台语音同步器全部掉出哈希环，事后改为分片监管并补上邮箱监控[[27]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。完整经过见 CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层 第 5.3 节。
 
 ### 5.1 【公开事故】Discord 2017：超时请求留在队列里，会话进程的邮箱膨胀到 Erlang VM OOM
 
@@ -284,7 +284,7 @@ Netflix 在 2019-08-13 发布安全公告 NFLX-2019-002，披露了多个 HTTP/2
 
 修复都是给内部队列加上限。Go 的议题 golang/go#33606 写明，`net/http` 与 `x/net/http2` 可以被远程诱导分配无上限的内存直到程序崩溃，修复后发送队列里积累过多控制帧时服务器会关闭连接[[30]](https://github.com/golang/go/issues/33606)，修复随 2019-08-13 发布的 Go 1.12.8 发出[[31]](https://go.dev/doc/devel/release)。`x/net/http2` 的服务端代码里这个上限是 `maxQueuedControlFrames = 10000`，注释说明它是为了防止内存耗尽攻击[[32]](https://github.com/golang/net/blob/master/http2/server.go)。Netty 4.1.39.Final（2019-08-13）的发布说明写道，基于 Netty 的 HTTP/2 服务器在被需要自动回复的控制帧淹没时会缓冲无上限的内存，修复方式是统计待写出的控制帧数量，达到上限就关闭连接，上限可配置[[33]](https://netty.io/news/2019/08/13/4-1-39-Final.html)；默认值 `DEFAULT_MAX_QUEUED_CONTROL_FRAMES` 同样是 10000[[34]](https://github.com/netty/netty/blob/4.1/codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java)。
 
-这个案例的价值在于说明慢消费者不一定是自己的下游，也可能是对端：一个故意不读的客户端就是一个消费速率为零的消费者。两处修复选的都是「超过上限就断开连接」，相当于丢弃这个生产方的全部后续数据。协议层面的细节见 [NET-05｜基础｜Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列](https://zyaochen.github.io/sre-network/05-linux-netstack/) 与 RT-09 的 HTTP/2 客户端部分。
+这个案例的价值在于说明慢消费者不一定是自己的下游，也可能是对端：一个故意不读的客户端就是一个消费速率为零的消费者。两处修复选的都是「超过上限就断开连接」，相当于丢弃这个生产方的全部后续数据。协议层面的细节见 NET-05｜基础｜Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列 与 RT-09 的 HTTP/2 客户端部分。
 
 ### 5.3 【厂商公告】Netty 4.1.75：chunk 从 16 MiB 降到 4 MiB
 
@@ -325,13 +325,6 @@ Netflix 在 2019-08-13 发布安全公告 NFLX-2019-002，披露了多个 HTTP/2
 - 本书下一篇：[RT-09｜客户端与协议｜HTTP/1.1、HTTP/2 与 gRPC 客户端运维：长连接失衡、多路复用队头阻塞与保活断流](./09-http-grpc-client-pooling.md)，HTTP/2 流控与客户端连接池。
 - 本书：[RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)，跨进程的消费端反压。
 - 本书：[RT-22｜索引｜应用运行时可靠性算术速查：GC、队列、排空窗口与幂等公式](./22-runtime-arithmetic.md)，本篇三个算例的公式汇总。
-- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律与利用率拐点。
-- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：队列积压与重试形成的维持效应。
-- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：队列上限之外的另一种做法，动态并发上限。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：排队论的入门推导。
-- [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：OOM Killer 的内核侧机制。
-- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：网关一级的缓冲与转发。
-- [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)：把内存缓冲换成可重放的日志之后，服务端要承担什么。
 
 ## 参考文献
 

@@ -11,7 +11,7 @@
 - **伪共享的代价按数量级计**：LMAX 的测量里，一个 64 位计数器单线程自增每次约 0.6 ns，两个线程用锁争同一个计数器时每次约 448 ns，相差 746.7 倍[[7]](https://lmax-exchange.github.io/disruptor/disruptor.html)。Netflix 2022 年公开的复盘里，JVM 中两个相邻字段落在同一 64 B 缓存行，48 vCPU 实例的吞吐只比 16 vCPU 实例多约 25%；先后去掉伪共享和真共享后，吞吐到了迁移初期的 3.5 倍[[8]](https://netflixtechblog.com/seeing-through-hardware-counters-a-journey-to-threefold-performance-increase-2721924a2822)。
 - **库里的锁也会成为瓶颈**：HAProxy 2025 年的测试里，OpenSSL 3.0.14 在完整握手时把 27% 的时间花在获取和释放读锁上，另有 26% 花在原子操作上；把锁换成更轻的实现，吞吐从约 21000 连接/秒升到约 36000 连接/秒[[9]](https://www.haproxy.com/blog/state-of-ssl-stacks)。
 
-本篇属于全书的「并发与调度」维度，这个维度在 [RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md) 首次展开。RT-05 讲一组线程怎样共享任务队列，RT-06 讲只有一个执行者的事件循环与 GIL；本篇讲线程拿到任务之后，在共享数据上互相等待的那一段：锁、读写锁、原子变量和缓存行。第 1 章的 USL 和第 2 章的天花板 $`X \le 1/S`$ 贯穿全篇，第 3、4 章分别把它们用到读写锁和原子操作上，第 6 章的检查项也按这两条式子排列。缓存一致性协议、内核自旋锁与 futex 的实现属于 [SYS-01｜内核｜CPU 微架构与硬件异常：流水线、IPC、Cache 一致性与 MCE/EDAC](https://zyaochen.github.io/sre-system/01-cpu-cache-hw/) 和 [SYS-05｜内核｜系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪](https://zyaochen.github.io/sre-system/05-syscall-lock-ebpf/)，本篇只写应用层的锁设计、退化与用户态死锁。
+本篇属于全书的「并发与调度」维度，这个维度在 [RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md) 首次展开。RT-05 讲一组线程怎样共享任务队列，RT-06 讲只有一个执行者的事件循环与 GIL；本篇讲线程拿到任务之后，在共享数据上互相等待的那一段：锁、读写锁、原子变量和缓存行。第 1 章的 USL 和第 2 章的天花板 $`X \le 1/S`$ 贯穿全篇，第 3、4 章分别把它们用到读写锁和原子操作上，第 6 章的检查项也按这两条式子排列。缓存一致性协议、内核自旋锁与 futex 的实现属于 SYS-01｜内核｜CPU 微架构与硬件异常：流水线、IPC、Cache 一致性与 MCE/EDAC 和 SYS-05｜内核｜系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪，本篇只写应用层的锁设计、退化与用户态死锁。
 
 ![线程加到一定数量后，吞吐不升反降](assets/07-lock-contention-false-sharing/fig-01.svg)
 
@@ -119,7 +119,7 @@ P99 用 Lindley 递推 $`W_{k+1} = \max(0,\ W_k + S_k - A_{k+1})`$ 做固定种�
 | 450 ops/s | 0.9 | 9.0 ms | 43.2 ms |
 | 480 ops/s | 0.96 | 24.0 ms | 106.2 ms |
 
-到达率从 400 涨到 480，只多了 20%，平均等锁从 4.0 ms 变成 24.0 ms，P99 从 20.8 ms 变成 106.2 ms。排队论的这条曲线在 [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 有完整推导；对锁来说，结论是一把利用率超过 0.8 的锁已经在主导尾延迟。
+到达率从 400 涨到 480，只多了 20%，平均等锁从 4.0 ms 变成 24.0 ms，P99 从 20.8 ms 变成 106.2 ms。排队论的这条曲线在 CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号 有完整推导；对锁来说，结论是一把利用率超过 0.8 的锁已经在主导尾延迟。
 
 ![持锁 2 ms 的临界区，每秒 480 次时 P99 等锁 106.2 ms](assets/07-lock-contention-false-sharing/fig-03.svg)
 
@@ -198,7 +198,7 @@ $$
 - 需要同时拿多把锁又无法定序时，用带超时的 `tryLock(timeout)`，超时后全部释放、退避重试，并对超时计数告警；
 - 读写锁按 3.3 节的规则使用，不递归、不升级。
 
-检测手段因运行时而异。Go 运行时只在所有 goroutine 都睡着时报 `fatal error: all goroutines are asleep - deadlock!`，判断依据是正在运行的 M 数量为零[[17]](https://github.com/golang/go/blob/master/src/runtime/proc.go)。服务进程里还有网络轮询、定时器等 goroutine 在跑，两个业务 goroutine 互相等待的部分死锁不会被报出来，只能看 goroutine 转储里长时间停在同一把锁上的栈。Java 的 `ThreadMXBean.findDeadlockedThreads()` 能找出在对象监视器或 `java.util.concurrent` 同步器上成环等待的平台线程，不包括虚拟线程，文档提醒它用于排障、开销可能较高[[18]](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/ThreadMXBean.html)。`jcmd <pid> Thread.print -l` 打印所有线程栈并附带 `java.util.concurrent` 锁信息，影响等级标为 Medium，随线程数增加[[19]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)。数据库里的锁等待与死锁检测见 [DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀](https://zyaochen.github.io/sre-data/02-mvcc-locks-isolation/)，线上取证的风险控制见 RT-19。
+检测手段因运行时而异。Go 运行时只在所有 goroutine 都睡着时报 `fatal error: all goroutines are asleep - deadlock!`，判断依据是正在运行的 M 数量为零[[17]](https://github.com/golang/go/blob/master/src/runtime/proc.go)。服务进程里还有网络轮询、定时器等 goroutine 在跑，两个业务 goroutine 互相等待的部分死锁不会被报出来，只能看 goroutine 转储里长时间停在同一把锁上的栈。Java 的 `ThreadMXBean.findDeadlockedThreads` 能找出在对象监视器或 `java.util.concurrent` 同步器上成环等待的平台线程，不包括虚拟线程，文档提醒它用于排障、开销可能较高[[18]](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/ThreadMXBean.html)。`jcmd <pid> Thread.print -l` 打印所有线程栈并附带 `java.util.concurrent` 锁信息，影响等级标为 Medium，随线程数增加[[19]](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html)。数据库里的锁等待与死锁检测见 DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀，线上取证的风险控制见 RT-19。
 
 ## 第 4 章 · 原子操作不等于没有争用：伪共享、分片与快照
 
@@ -251,7 +251,7 @@ Martin Thompson 对伪共享的定义是：多个核上的线程修改恰好位�
 
 - Go：mutex profile 报告锁争用，block profile 报告阻塞在同步原语上的位置，两者默认都不开启，分别用 `runtime.SetMutexProfileFraction` 和 `runtime.SetBlockProfileRate` 打开[[29]](https://go.dev/doc/diagnostics)。
 - JVM：async-profiler 的 `-e lock` 模式记录进入锁或监视器所花的纳秒数，`--nativelock` 拦截 `pthread_mutex_lock`、`pthread_rwlock_rdlock`、`pthread_rwlock_wrlock`，统计原生锁的等待时间[[30]](https://github.com/async-profiler/async-profiler/blob/master/docs/ProfilingModes.md)。
-- 缓存行：`perf c2c` 做共享数据的 C2C/HITM 分析，用来追踪缓存行争用[[31]](https://man7.org/linux/man-pages/man1/perf-c2c.1.html)；它的输出解读见 SYS-01。JIT 代码和容器里的剖析开销见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
+- 缓存行：`perf c2c` 做共享数据的 C2C/HITM 分析，用来追踪缓存行争用[[31]](https://man7.org/linux/man-pages/man1/perf-c2c.1.html)；它的输出解读见 SYS-01。JIT 代码和容器里的剖析开销见 OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明。
 
 排查锁等待时，先取运行时的互斥/阻塞剖面或内核锁争用统计：
 
@@ -312,7 +312,7 @@ HAProxy 的 Willy Tarreau 与 William Lallemand 2025 年 5 月发表《The State
 
 按第 2.3 节的算例，每秒 300 次调用时，这把锁的平均等待从 1.5 ms 变成 18.6 ms，P99 从 9.1 ms 变成 132.2 ms。上游的超时重试把到达率推到每秒 450 次，ρ = 1.125，队列不再收敛：业务线程池被等锁的线程占满，健康检查也排不上，实例被判为不健康，流量转到其他实例，它们的日志盘也在同一批共享存储上，于是一起变慢。
 
-值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`。事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试，做法见 [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
+值班看到的现象：CPU 利用率不到三成，线程池活跃线程数顶满，`jcmd <pid> Thread.print -l` 里几十个线程是 `BLOCKED (on object monitor)`，等的是同一个对象，持有它的那个线程栈停在文件写入上。处置顺序：先把审计日志降级或改成带上限的异步 appender，再把日志调用移出 `synchronized`。事后用 async-profiler 的 `-e lock` 确认这把锁的等待时间回落，并把重试改为有预算的重试，做法见 CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度。
 
 ## 第 6 章 · Runbook：锁争用、读写锁、死锁与伪共享
 
@@ -336,12 +336,6 @@ HAProxy 的 Willy Tarreau 与 William Lallemand 2025 年 5 月发表《The State
 - 本书：[RT-05｜并发与过载｜线程池、工作窃取与进程内舱壁：队列无界、父子任务死锁与上下文切换崩塌](./05-thread-pools-bulkheads.md)，Amdahl 串行部分与线程池大小。
 - 本书：[RT-19｜韧性与诊断｜线上内存泄漏、句柄耗尽与死锁诊断：堆转储风险、连续火焰图与低开销在线真实取证](./19-online-leak-deadlock-profiling.md)，线上抓线程转储与锁剖面的风险控制。
 - 本书：[RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)，死锁后的自动转储与重启。
-- [SYS-01｜内核｜CPU 微架构与硬件异常：流水线、IPC、Cache 一致性与 MCE/EDAC](https://zyaochen.github.io/sre-system/01-cpu-cache-hw/)：MESI、伪共享的硬件机制与 `perf c2c`。
-- [SYS-05｜内核｜系统调用、锁与性能剖析：上下文切换、Futex/RCU、perf 与 eBPF 追踪](https://zyaochen.github.io/sre-system/05-syscall-lock-ebpf/)：futex、内核锁与 RCU。
-- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利用率拐点与尾延迟放大。
-- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：用延迟信号把并发限制在 N* 附近。
-- [DATA-02｜存储引擎｜事务隔离与并发控制：MVCC 快照、间隙锁死锁、写偏序与长事务膨胀](https://zyaochen.github.io/sre-data/02-mvcc-locks-isolation/)：数据库里的锁等待与死锁。
-- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)：PMU 采样与持续剖析。
 
 ## 参考文献
 

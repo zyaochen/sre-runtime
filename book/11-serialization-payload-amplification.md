@@ -32,7 +32,7 @@
 
 本篇内存一律写 MiB 与 GiB（1 MiB = 1024 × 1024 字节）。链路速率和压缩吞吐沿用基准测试的十进制写法：1 Gbps = 125 MB/s，1 MB = 1,000,000 字节，lzbench 与 zstd 的 MB/s 都按这个口径读；第 3 章的 10 MB 载荷是十进制的 10,000,000 字节，与第 1 章的 10 MiB（10,485,760 字节）不是同一个数。
 
-本章测的是堆：Python 用 `tracemalloc` 统计解码期间 Python 分配器的峰值，Go 用 `runtime.MemStats` 读 GC 之后的存活堆（HeapAlloc 差值）和累计分配量（TotalAlloc 差值），Node 读 `process.memoryUsage().heapUsed` 的增量。RSS 是进程实际驻留的物理页，通常比堆大，多出的部分包括分配器碎片、运行时元数据和还没归还给操作系统的空闲页，cgroup 计的是后者这一侧；RSS 与容器限额的关系见 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。所以本章的倍数是下界，换算成容器预算时还要留出 RSS 与堆之间的差。
+本章测的是堆：Python 用 `tracemalloc` 统计解码期间 Python 分配器的峰值，Go 用 `runtime.MemStats` 读 GC 之后的存活堆（HeapAlloc 差值）和累计分配量（TotalAlloc 差值），Node 读 `process.memoryUsage.heapUsed` 的增量。RSS 是进程实际驻留的物理页，通常比堆大，多出的部分包括分配器碎片、运行时元数据和还没归还给操作系统的空闲页，cgroup 计的是后者这一侧；RSS 与容器限额的关系见 SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI。所以本章的倍数是下界，换算成容器预算时还要留出 RSS 与堆之间的差。
 
 计时方面，第 3 章的小载荷计时取 7 轮、每轮 2000 次的最小值，代表没有排队和缓存失效时的单次成本，既不是均值也不是分位数；orjson README 给的是中位数延迟[[8]](https://raw.githubusercontent.com/ijl/orjson/master/README.md)。线上判断压缩是否拖慢请求，要看 P99，排队会把单次成本放大。
 
@@ -102,7 +102,7 @@ Go 1.25 以 `GOEXPERIMENT=jsonv2` 提供了新的 JSON 实现，发布说明写�
 
 常被提及的「序列化占微服务 15%–40% CPU」经验口径缺少公开可核验出处。能找到的一手数据来自机群剖析：ISCA 2015 的论文对一个仓储级计算机连续剖析，把 Protocol Buffers 处理、RPC、哈希、压缩、内存分配与数据搬运归为「数据中心税」，摘要写这部分可占全机群作业周期的近 30%[[3]](https://research.google/pubs/profiling-a-warehouse-scale-computer/)；正文里 11 个月的观察是这部分稳定在全部执行周期的 22–27%，其中约四分之一花在压缩和解压上。
 
-MICRO 2021 的论文专门剖析了同一机群的 Protocol Buffers 用法，开篇判断序列化框架带来高占比的计算开销，并据此设计了硬件加速器，相对作为基线的 RISC-V SoC 平均快 6.2–11.2 倍，相对 Xeon 服务器平均快 3.8 倍[[11]](https://research.google/pubs/a-hardware-accelerator-for-protocol-buffers/)。这两篇给的是机群总量，落到单个服务上可能高得多，也可能低得多；判断本服务的比例，用持续剖析看编解码函数的 CPU 占比，方法见 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](https://zyaochen.github.io/sre-observability/14-continuous-profiling-ebpf/)。
+MICRO 2021 的论文专门剖析了同一机群的 Protocol Buffers 用法，开篇判断序列化框架带来高占比的计算开销，并据此设计了硬件加速器，相对作为基线的 RISC-V SoC 平均快 6.2–11.2 倍，相对 Xeon 服务器平均快 3.8 倍[[11]](https://research.google/pubs/a-hardware-accelerator-for-protocol-buffers/)。这两篇给的是机群总量，落到单个服务上可能高得多，也可能低得多；判断本服务的比例，用持续剖析看编解码函数的 CPU 占比，方法见 OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明。
 
 ### 2.2 Protobuf：大消息、2 GiB 与反射编解码
 
@@ -257,7 +257,7 @@ protoc --decode=<pkg.MessageName> -I proto proto/service.proto < payload.pb | he
 
 ## 第 5 章 · 典型故障与公开事故：多跳消息上限不一致、流式解压绕过与解析期 GC 停顿
 
-本章第一个案例是运营方一手复盘，讲多跳链路上消息大小上限的不一致；第二、三个是厂商安全公告，分别对应解压炸弹和解码期的 GC 放大；第四个是示意。全系列已经写过的 Cloudflare 2025-11-18 中断同样是载荷超出预设上限：Bot 管理的特征文件体积翻倍，超过了为预分配内存而设的 200 个特征上限（当时实际使用约 60 个），代理随之 panic[[32]](https://blog.cloudflare.com/18-november-2025-outage/)，完整分析见 [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/) 第 5.2 节。
+本章第一个案例是运营方一手复盘，讲多跳链路上消息大小上限的不一致；第二、三个是厂商安全公告，分别对应解压炸弹和解码期的 GC 放大；第四个是示意。全系列已经写过的 Cloudflare 2025-11-18 中断同样是载荷超出预设上限：Bot 管理的特征文件体积翻倍，超过了为预分配内存而设的 200 个特征上限（当时实际使用约 60 个），代理随之 panic[[32]](https://blog.cloudflare.com/18-november-2025-outage/)，完整分析见 CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关 第 5.2 节。
 
 ### 5.1 【公开事故】Wikimedia 2017 与 2023：消息大小上限只改了一跳
 
@@ -267,7 +267,7 @@ protoc --decode=<pkg.MessageName> -I proto proto/service.proto < payload.pb | he
 
 2023-07-19 的另一份复盘是同一机制换了一跳。一条经过 enrich 作业加工后的消息超过了 Kafka 生产者的 `max.request.size`，生产者崩溃，连带 Flink TaskManager 关闭；自动重启超过了重启策略允许的次数，最终在 20:24 UTC 人工重启，复盘记录的影响区间是 18:50:30 到 20:30:00，2 名响应者，未触发呼叫[[34]](https://wikitech.wikimedia.org/wiki/Incidents/2023-07-19_enrich_job_outage)。后续行动有两条：调大 Kafka 允许的消息大小，以及过滤掉超过上限的消息[[34]](https://wikitech.wikimedia.org/wiki/Incidents/2023-07-19_enrich_job_outage)。
 
-这两起放在一起看，问题出在上限的一致性上。消息大小在一条链路上要经过生产者、broker、镜像进程和消费者，每一跳都有自己的上限，只调大其中一跳，等于把超限消息送给下一跳处理。enrich 作业的情况还多了一层放大：加工之后的消息比输入大，输入侧没超限，输出侧超了。对照本篇的框架，这是第 1 章的放大倍数出现在消息管道里。Kafka 自身的上限与 ISR 机制见 [DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶](https://zyaochen.github.io/sre-data/16-kafka-pulsar-log-stream/)，超限消息在消费端怎样隔离见 RT-13。
+这两起放在一起看，问题出在上限的一致性上。消息大小在一条链路上要经过生产者、broker、镜像进程和消费者，每一跳都有自己的上限，只调大其中一跳，等于把超限消息送给下一跳处理。enrich 作业的情况还多了一层放大：加工之后的消息比输入大，输入侧没超限，输出侧超了。对照本篇的框架，这是第 1 章的放大倍数出现在消息管道里。Kafka 自身的上限与 ISR 机制见 DATA-16｜缓存与流存储｜分布式消息与流存储：Kafka ISR 水位与 Unclean 选主、页缓存污染、Rebalance 风暴与积压追赶，超限消息在消费端怎样隔离见 RT-13。
 
 ### 5.2 【厂商公告】urllib3 2025–2026：流式 API 下的解压炸弹，五个月三次修补
 
@@ -316,10 +316,6 @@ GitHub 安全公告 GHSA-h4h5-3hr4-j3g2 描述了 protobuf-java 的一个解析�
 - 本书下一篇：[RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](./12-regex-parsers-cpu-dos.md)，深嵌套与解析器 CPU 耗尽。
 - 本书：[RT-03｜内存与回收｜Python 与 Node.js/V8 内存运维：引用计数、分代堆、碎片与原生扩展泄漏](./03-python-node-memory-gc.md)，Python 对象与 V8 堆的内存结构。
 - 本书：[RT-16｜异步与工作流｜滚动发布期的协议与 Schema 演进：前向/后向兼容破坏、灰度混跑反序列化故障与双写切换](./16-schema-api-version-compatibility.md)，Schema 演进与混跑期的反序列化故障。
-- [SYS-03｜内核｜虚拟内存与回收：页表、TLB、HugePages、Direct Reclaim 与 OOM Killer](https://zyaochen.github.io/sre-system/03-virtual-memory-oom/)：解码峰值落到内核侧时的回收与 OOM Killer。
-- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：网关与网格上的请求体限制与压缩配置。
-- [NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](https://zyaochen.github.io/sre-network/03-tcp-congestion/)：第 3 章拐点带宽里的 B 实际能跑到多少。
-- [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：边界上的请求检查与限流。
 
 ## 参考文献
 
