@@ -35,7 +35,7 @@
 
 Kubernetes 文档描述的终止过程是：API Server 把 Pod 标记为终止，kubelet 看到后开始本地停机，先执行 `preStop`，再向容器内 1 号进程发 `TERM` 信号。与此同时，控制面评估是否将该 Pod 从 EndpointSlice 中摘除[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。grace 到期仍有容器运行时，运行时直接发 `SIGKILL`；若 `preStop` 到期仍未结束，kubelet 仅一次性多给 2 s[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。生命周期钩子文档补充了两处细节：grace 倒计时在 `PreStop` 执行前就开始，而 `PreStop` 执行完才会发 `TERM`[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。因此 `preStop` 时长直接从 grace 中扣除，没有额外时间。
 
-摘流这条链也有版本差异。终止中的端点在 EndpointSlice 中的 `ready` 恒为 `false`，这是为兼容 1.26 之前的版本。需要在终止期继续排空流量的转发方，可读取 `serving` 条件判断它是否仍能服务[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。提供 `terminating` 与 `serving` 字段的特性门 `EndpointSliceTerminatingCondition` 于 1.26 进入 GA；kube-proxy 处理终止中端点的 `ProxyTerminatingEndpoints` 于 1.28 进入 GA[[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)。kube-proxy、IPVS 与 eBPF 数据面消费这些字段的细节见 NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB，本篇只聚焦应用进程侧。
+摘流这条链也有版本差异。终止中的端点在 EndpointSlice 中的 `ready` 恒为 `false`，这是为兼容 1.26 之前的版本。需要在终止期继续排空流量的转发方，可读取 `serving` 条件判断它是否仍能服务[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。提供 `terminating` 与 `serving` 字段的特性门 `EndpointSliceTerminatingCondition` 于 1.26 进入 GA；kube-proxy 处理终止中端点的 `ProxyTerminatingEndpoints` 于 1.28 进入 GA[[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)。本篇只聚焦应用进程侧。
 
 ![SIGTERM 与端点摘除同时出发，代理收敛前新请求照样到达](assets/17-graceful-shutdown-startup-probes/fig-02.svg)
 
@@ -76,7 +76,7 @@ $$
 
 ![preStop 12 s、排空 5 s、flush 3 s 串联，落在默认 30 s 之内](assets/17-graceful-shutdown-startup-probes/fig-03.svg)
 
-`preStop` 写法也有版本边界。`sleep` 动作由 kubelet 执行，不依赖镜像内是否有 `sleep` 二进制[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。特性门 `PodLifecycleSleepAction` 在 1.29 为 Alpha，1.30 起 Beta 默认开启，1.34 进入 GA[[16]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)。钩子投递语义为至少一次[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，`exec` 形式的 `preStop` 若带副作用（如向注册中心注销）必须支持重入。缩容期 grace 与 HPA 稳定窗口、节点缩容的配合见 CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动。
+`preStop` 写法也有版本边界。`sleep` 动作由 kubelet 执行，不依赖镜像内是否有 `sleep` 二进制[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)。特性门 `PodLifecycleSleepAction` 在 1.29 为 Alpha，1.30 起 Beta 默认开启，1.34 进入 GA[[16]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)。钩子投递语义为至少一次[[2]](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)，`exec` 形式的 `preStop` 若带副作用（如向注册中心注销）必须支持重入。
 
 ## 第 2 章 · 排空：停接新请求、送走在途请求、刷出遥测
 
@@ -102,7 +102,7 @@ gRPC-Go 把这两种行为分成两个方法：`GracefulStop` 停止接受新连
 
 ### 2.3 刷出遥测、关闭连接池，并确认进程收得到信号
 
-排空之后还有第三段：把内存里的遥测数据发出去，关闭数据库和下游连接池。OpenTelemetry 规范中，批处理 Span 处理器的 `scheduledDelayMillis` 默认 5000、`exportTimeoutMillis` 默认 30000、`maxQueueSize` 默认 2048。处理器的 `Shutdown` 应包含 `ForceFlush` 效果，并在超时内完成或放弃[[21]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。结合两个默认值看：进程退出时队列中最多滞留约 5 s 的 Span，而单次导出最长可等 30 s，恰好等于默认 grace。导出端不可达时，flush 会吃光整个 grace（推断，依据上述默认值）。因此 $`T_{flush}`$ 应在 SDK 里显式设为几秒，超时直接放弃，避免遥测拖死退出。SDK 有界队列与导出器见 OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入；消息消费者排空顺序见 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)。
+排空之后还有第三段：把内存里的遥测数据发出去，关闭数据库和下游连接池。OpenTelemetry 规范中，批处理 Span 处理器的 `scheduledDelayMillis` 默认 5000、`exportTimeoutMillis` 默认 30000、`maxQueueSize` 默认 2048。处理器的 `Shutdown` 应包含 `ForceFlush` 效果，并在超时内完成或放弃[[21]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。结合两个默认值看：进程退出时队列中最多滞留约 5 s 的 Span，而单次导出最长可等 30 s，恰好等于默认 grace。导出端不可达时，flush 会吃光整个 grace（推断，依据上述默认值）。因此 $`T_{flush}`$ 应在 SDK 里显式设为几秒，超时直接放弃，避免遥测拖死退出。消息消费者排空顺序见 [RT-13｜异步与工作流｜消息消费端可靠性与反压：Rebalance 风暴、提交偏移量陷阱与毒丸消息隔离](./13-message-consumer-rebalance.md)。
 
 以上步骤都有一个前提：应用进程必须收得到 `SIGTERM`。kubelet 让容器运行时将 `TERM` 发给容器内 1 号进程[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。Dockerfile 文档明确指出，shell 形式的 `ENTRYPOINT` 会通过 `/bin/sh -c` 启动子命令，`sh` 不转发信号，应用不是 1 号进程，因此收不到 Unix 信号[[22]](https://docs.docker.com/reference/dockerfile/)。启动脚本未用 `exec` 替换自身也会导致相同结果。此时应用写的优雅停机根本不会执行，进程会在 grace 耗尽时被强杀，第 5.1 节 GitLab 复盘即是典型。检查方法是进容器执行 `ps -o pid,cmd`：若 1 号进程是 `sh -c ...` 或启动脚本，立即改为 exec 形式。
 
@@ -196,7 +196,7 @@ Kubernetes 文档给出的探针默认值是：`initialDelaySeconds` 0 s，`peri
 
 readiness 可以随生命周期翻转：预热完成之前置假，进入停机时置假。它在停机里的作用常被高估：按默认值，readiness 要连续失败 3 次、约 30 s 才摘流，而 Pod 进入终止状态时端点已经被标为不就绪[[1]](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)。停机期让 readiness 返回失败不会加快摘流，`preStop` 的等待仍然要有。
 
-readiness 要不要检查共享下游，Spring Boot 文档的说法比较克制：所有实例共享的外部系统放不放进 readiness，需要权衡后决定[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。同一份文档也写了放进去的后果：所有实例都不就绪时，`ClusterIP` 或 `NodePort` 类型的 Service 不再接受连接，前面有负载均衡或 Ingress 时大概率返回 503[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。也就是说，共享下游一抖，readiness 会把全部实例同时摘掉，用户看到的从「部分请求慢」变成「全部请求 503」。熔断与异常摘除的动态行为见 CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动。
+readiness 要不要检查共享下游，Spring Boot 文档的说法比较克制：所有实例共享的外部系统放不放进 readiness，需要权衡后决定[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。同一份文档也写了放进去的后果：所有实例都不就绪时，`ClusterIP` 或 `NodePort` 类型的 Service 不再接受连接，前面有负载均衡或 Ingress 时大概率返回 503[[9]](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)。也就是说，共享下游一抖，readiness 会把全部实例同时摘掉，用户看到的从「部分请求慢」变成「全部请求 503」。
 
 ### 4.2 liveness 查下游：把一次抖动放大成全量重启
 
@@ -215,7 +215,7 @@ liveness 在两份官方文档里都有明确的警告。Kubernetes 文档写明
 
 liveness 也不能只检查「进程还活着」。Cloudflare 在 2023 年 1 月的工程博文里写到，传统 liveness 只查与 Broker 的连接，但他们的 Kafka 消费者会报告健康却实际闲置：重平衡时未确认分区已被收回的消费者，会一直等待已不属于自己的分区。他们改成检查已提交位点是否前进，不前进即判 liveness 失败。上线后却出现新问题：分区重分配后实例内存中的分区表过期，导致误判自己不健康、触发重启，重启又引发新一轮重平衡并波及其他副本[[29]](https://blog.cloudflare.com/intelligent-automatic-restarts-for-unhealthy-kafka-consumers/)。该案例在 RT-13 已完整展开，这里提炼探针设计要点：liveness 应检查进程自身进展（死锁、事件循环卡死、工作线程全阻塞），且在重平衡、重连或配置热加载等状态切换期不能误判。
 
-另一类误判来自停顿。超时 1 s 的探针碰上超过 1 s 的 GC 停顿就会失败一次；按默认值连续失败 3 次才重启，单次停顿一般不触发，但持续 GC 抖动或 CPU 限流会触发（推断，依据默认阈值）。GC 停顿见 RT-01，kubelet 退出码与资源归因见 SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因。进程级看门狗与防群体共振重启见 [RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)。
+另一类误判来自停顿。超时 1 s 的探针碰上超过 1 s 的 GC 停顿就会失败一次；按默认值连续失败 3 次才重启，单次停顿一般不触发，但持续 GC 抖动或 CPU 限流会触发（推断，依据默认阈值）。GC 停顿见 RT-01。进程级看门狗与防群体共振重启见 [RT-20｜韧性与诊断｜进程级自保、局部降级与安全重启策略：看门狗设计、自动转储重启与防群体共振](./20-service-degradation-self-healing.md)。
 
 排查探针误杀与排空期间的就绪翻转，可同时核对探针规格并直接探测 Pod 端点：
 
@@ -266,7 +266,7 @@ kubeadm 生成的 etcd 清单里有一个 `exec` 形式的 liveness 探针，用
 
 以下为按机制构造的示意场景，数字为算例。某服务为了加快发布，把 `maxSurge` 设为 100%，一次拉起全部新 Pod，再整体切换。负载均衡已经配了 60 s 慢启动，团队预期新 Pod 会平滑接流。
 
-实际情况：所有端点同时进入慢启动，权重同步爬坡，相对比例不变，每个新 Pod 从第 0 s 起就分到稳态份额。按第 3.2 节的参数，冷容量 30%、预热 60 s，每个新 Pod 都要过载 42.9 s，整个服务在切换后的前 180 s 里有 6.9% 的请求超时，与单个 Pod 瞬时接满的失败率相同。Envoy 文档对这种情况写得很清楚：端点都比较新时慢启动不太有效[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。可行的改法有两个：把 `maxSurge` 降到让新 Pod 在端点中占少数，或者在 readiness 置真之前由进程自己回放流量完成预热。发布控制器层面的分批与暂停见 CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险。
+实际情况：所有端点同时进入慢启动，权重同步爬坡，相对比例不变，每个新 Pod 从第 0 s 起就分到稳态份额。按第 3.2 节的参数，冷容量 30%、预热 60 s，每个新 Pod 都要过载 42.9 s，整个服务在切换后的前 180 s 里有 6.9% 的请求超时，与单个 Pod 瞬时接满的失败率相同。Envoy 文档对这种情况写得很清楚：端点都比较新时慢启动不太有效[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。可行的改法有两个：把 `maxSurge` 降到让新 Pod 在端点中占少数，或者在 readiness 置真之前由进程自己回放流量完成预热。
 
 把错误时间戳和 Pod 事件对齐，是区分这两类问题最快的办法：502 集中在旧 Pod 的 `Killing` 事件之后，查停机侧，其中容器恰好等满 30 s 被 `SIGKILL` 的，先查 1 号进程；超时集中在新 Pod 的 Readiness 变为真之后的一两分钟，查启动侧；`RESTARTS` 在发版之外的时间增长，查探针。
 

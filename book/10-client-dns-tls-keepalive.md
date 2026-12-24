@@ -11,7 +11,7 @@
 - **池空闲比防火墙长时，最多 25% 的复用撞上黑洞**：防火墙空闲 300 s 就静默删表项、连接池要 600 s 才回收，平均复用间隔 432.8 s 的连接每次复用都有 25.0% 的概率已经失效（示意模型）。没有读超时的请求要等内核重传 15 次后放弃，至少 924.6 s[[8]](https://docs.kernel.org/networking/ip-sysctl.html)，Cloudflare 的抓包里是 939.5 s[[9]](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/)。把池空闲压到 240 s（防火墙的 0.8 倍，示意），这个概率降为 0。
 - **两起公开事件对应两类机制**：Stripe 2019 年每小时出现几分钟的 SERVFAIL，60 s 抓包里发往 VPC 解析器的 257,430 个包只回了 61,385 个，平均 1,023 个/s，正好顶在每个网络接口 1,024 包/s 的上限上，客户端与 DNS 服务器两层重试把请求量平均放大了 7 倍[[10]](https://stripe.com/blog/secret-life-of-dns)。kubernetes#87615 里网卡 21 s 就恢复，kubelet 却一直复用失效的连接，直到约 9 点人工重启[[11]](https://github.com/kubernetes/kubernetes/issues/87615)；后来的修复是给所有 client-go 客户端默认打开 HTTP/2 健康检查[[12]](https://github.com/kubernetes/kubernetes/pull/95981)。
 
-本篇是「连接与协议」维度的第二篇。RT-09 讲了连接池该多大、HTTP/2 长连接怎样在后端之间倾斜、保活探测怎样被服务端执法；本篇看同一批连接从生到死的另外三段：建连之前的名字解析（进程内 DNS 缓存与搜索域放大），建连时的握手（Keep-Alive 与 TLS 会话复用），以及连接空闲之后由谁先发现它已经失效（中间设备空闲超时、TCP Keepalive 与读超时）。这几段用到的观测量是 DNS 查询率与 NXDOMAIN 占比、每秒新建连接数与握手数、连接在池里的空闲时长和 Keepalive 探测间隔。DNS 与 TLS 的协议细节见 NET-04｜基础｜UDP、QUIC 与应用层握手：DNS 全链路、TLS 1.3 与 HTTP/3，本篇只写应用客户端的缓存、复用与清理。
+本篇是「连接与协议」维度的第二篇。RT-09 讲了连接池该多大、HTTP/2 长连接怎样在后端之间倾斜、保活探测怎样被服务端执法；本篇看同一批连接从生到死的另外三段：建连之前的名字解析（进程内 DNS 缓存与搜索域放大），建连时的握手（Keep-Alive 与 TLS 会话复用），以及连接空闲之后由谁先发现它已经失效（中间设备空闲超时、TCP Keepalive 与读超时）。这几段用到的观测量是 DNS 查询率与 NXDOMAIN 占比、每秒新建连接数与握手数、连接在池里的空闲时长和 Keepalive 探测间隔。本篇只写应用客户端的缓存、复用与清理。
 
 ![一次调用要过解析、握手、复用、回收四关](assets/10-client-dns-tls-keepalive/fig-01.svg)
 
@@ -60,7 +60,7 @@ $`T_{\text{conn}}`$ 是一条忙连接能活多久。连接池的空闲回收只
 
 ![摘掉旧 IP 后，流量最多还要 360 s 才离开](assets/10-client-dns-tls-keepalive/fig-02.svg)
 
-这个窗口影响的范围比直觉小一些。Kubernetes Service 的 ClusterIP 在扩缩容时不变，端点变化由 kube-proxy 或 eBPF 在节点上处理，详见 NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB，客户端解析到的地址根本不变。跟随窗口真正起作用的是另外三类目标：Headless Service（DNS 直接返回 Pod IP）、集群外的域名（云数据库、负载均衡器、第三方 API），以及靠改 DNS 做故障切换的服务。
+这个窗口影响的范围比直觉小一些。Kubernetes Service 的 ClusterIP 在扩缩容时不变，端点变化由 kube-proxy 或 eBPF 在节点上处理，客户端解析到的地址根本不变。跟随窗口真正起作用的是另外三类目标：Headless Service（DNS 直接返回 Pod IP）、集群外的域名（云数据库、负载均衡器、第三方 API），以及靠改 DNS 做故障切换的服务。
 
 ### 1.3 同一份 resolv.conf，三种解析器的行为不同
 
@@ -145,7 +145,7 @@ $$
 
 如果客户端是关掉了 Keep-Alive 的 Go 服务，每个请求都新建连接，每次建连都解析一次。10,000 req/s 打向一个外部域名，就是 80,000 个查询/s（推断，依据是纯 Go 解析器没有结果缓存，见第 1.2 节）。这个数字在第 3 章的握手算例里还会出现。
 
-串行的几轮查询还放大了丢包的代价。glibc 与 Go 的默认超时都是 5 s、重试 2 次[[5]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)[[19]](https://github.com/golang/go/blob/master/src/net/dnsconfig_unix.go)，8 个查询里任何一个丢了，这次解析就至少多等 5 s。默认超时怎样把单个 DNS 节点的故障变成全站的秒级卡顿，见 NET-04 第 1.2 节。
+串行的几轮查询还放大了丢包的代价。glibc 与 Go 的默认超时都是 5 s、重试 2 次[[5]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)[[19]](https://github.com/golang/go/blob/master/src/net/dnsconfig_unix.go)，8 个查询里任何一个丢了，这次解析就至少多等 5 s。默认超时怎样把单个 DNS 节点的故障变成全站的秒级卡顿。
 
 ### 2.3 降低放大：从改名字到改集群
 
@@ -154,7 +154,7 @@ $$
 - **名字末尾加点**：外部域名写成 `api.example.com.`，只查原名，查询数从 8 个降到 2 个。改之前在测试环境确认 HTTP 客户端怎样处理 Host 头和 TLS SNI 里的末尾点（推断，依据是这个点会随 URL 进入主机名字段，部分服务端或证书校验不接受）。
 - **Pod 设 `dnsConfig`**：Kubernetes 允许在 Pod 上用 `dnsConfig.options` 覆盖 `ndots`，文档的例子就是 `ndots:2`[[4]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)。设为 2 之后 `api.example.com` 先查原名；`orders.prod` 这类只有 1 个点的跨命名空间短名仍走搜索域，不受影响。
 - **CoreDNS `autopath`**：在服务端补全搜索路径，第一个带搜索域的查询到达时，CoreDNS 自己沿搜索路径找到第一个非 NXDOMAIN 的应答，并加一条 CNAME 指回原名[[22]](https://coredns.io/plugins/autopath/)。客户端少走几轮往返，但 CoreDNS 要为每个查询确认来源 Pod 的命名空间，文档的 Bugs 一节列了已知问题，上线前先读。
-- **NodeLocal DNSCache**：每个节点跑一个本地缓存。Kubernetes 文档列出的好处包括绕过 iptables DNAT 和 conntrack、减少 conntrack 竞态，以及避免 UDP DNS 表项占满 conntrack 表；UDP 表项默认要等 `nf_conntrack_udp_timeout` 的 30 s 才过期。此外，节点缓存到 CoreDNS 可以改用 TCP，减少由丢包导致的 30 s（3 次重试加 10 s 超时）DNS 超时[[23]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。conntrack 竞态造成的 5 s 解析毛刺是一起完整的公开案例，见 NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库 第 5.3 节。
+- **NodeLocal DNSCache**：每个节点跑一个本地缓存。Kubernetes 文档列出的好处包括绕过 iptables DNAT 和 conntrack、减少 conntrack 竞态，以及避免 UDP DNS 表项占满 conntrack 表；UDP 表项默认要等 `nf_conntrack_udp_timeout` 的 30 s 才过期。此外，节点缓存到 CoreDNS 可以改用 TCP，减少由丢包导致的 30 s（3 次重试加 10 s 超时）DNS 超时[[23]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。conntrack 竞态造成的 5 s 解析毛刺是一起完整的公开案例。
 
 还有一处上游限额要记住。AWS 对使用链路本地地址的服务有每秒 1024 个包的限制，Route 53 Resolver 的 DNS 查询、实例元数据服务（IMDS）请求、Amazon Time Sync 的 NTP 请求和 Windows 许可证激活流量合在一起计数，这个配额不能提高[[24]](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)。集群 DNS 把未命中的查询全部转发给 VPC 解析器时，放大后的查询量就直接压在这个上限上，第 5.1 节是一起真实的例子。
 
@@ -202,7 +202,7 @@ Keep-Alive 被关掉的方式往往很隐蔽：Go 的 `Transport.DisableKeepAliv
 
 同可用区里多出的 1 ms 看起来不多，但它加在每一个请求上，P50 会整体右移；跨地域调用每个请求多 60 ms 以上，通常已经超过了一次调用本身的处理时间。这个模型没有算握手的计算时间，服务端 CPU 吃紧时（第 3.1 节）排队时间会再叠加上去。
 
-超时也要按新连接来算。Go `DefaultTransport` 的拨号超时是 30 s、TLS 握手超时 10 s[[16]](https://pkg.go.dev/net/http)，都比多数请求的截止时间长；请求级的截止时间怎样向下游传递，见 CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传。
+超时也要按新连接来算。Go `DefaultTransport` 的拨号超时是 30 s、TLS 握手超时 10 s[[16]](https://pkg.go.dev/net/http)，都比多数请求的截止时间长；请求级的截止时间怎样向下游传递｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传。
 
 ### 3.3 会话恢复与 0-RTT：省下签名，省不下往返
 
@@ -214,7 +214,7 @@ Keep-Alive 被关掉的方式往往很隐蔽：Go 的 `Transport.DisableKeepAliv
 
 第三，恢复省的是签名，不一定省密钥交换，也不省往返。RFC 8446 定义了两种 PSK 模式：`psk_ke` 只用 PSK，`psk_dhe_ke` 仍要做一次 (EC)DHE 交换[[7]](https://www.rfc-editor.org/rfc/rfc8446)。无论哪种，不发早期数据时都还是 1 个 RTT。所以在图 6 里，「关闭 + 会话恢复」一列的额外时延仍是 2 RTT。
 
-第四，0-RTT 有重放风险。RFC 8446 写明 0-RTT 数据不具备前向安全，并且不保证跨连接不被重放[[7]](https://www.rfc-editor.org/rfc/rfc8446)，只适合幂等请求。服务端怎样用 `425 Too Early` 和单次消费窗口挡住重放，多实例之间怎样轮换票据密钥，见 SEC-02｜密码与证书｜TLS 1.3 与双向 mTLS 工程：握手时延与 CPU 开销、Session Ticket 轮换、0-RTT 重放与密码套件治理。
+第四，0-RTT 有重放风险。RFC 8446 写明 0-RTT 数据不具备前向安全，并且不保证跨连接不被重放[[7]](https://www.rfc-editor.org/rfc/rfc8446)，只适合幂等请求。服务端怎样用 `425 Too Early` 和单次消费窗口挡住重放，多实例之间怎样轮换票据密钥。
 
 这四条合起来的结论是：会话恢复能缓解握手风暴的 CPU，解决不了时延，而且依赖客户端配置和服务端票据密钥的共享。握手风暴的根治办法还是让连接被复用。
 
@@ -299,7 +299,7 @@ sysctl net.ipv4.tcp_retries2 net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_
 
 ## 第 5 章 · 典型故障与公开事故：VPC 解析器限速、kubelet 复用失效连接、JVM 不刷新 DNS 与握手风暴
 
-本章四个案例分别对应前四章的机制：查询放大与上游限额、失效连接复用、进程内 DNS 缓存、关掉 Keep-Alive 后的握手风暴。全系列已写过的相邻案例这里只带过：Kubernetes UDP DNS 的 conntrack 竞态 5 s 毛刺见 NET-21 第 5.3 节；HTTP Keep-Alive 把连接钉在最先就绪的 Pod 上（Tinder 2019）见 RT-09 第 5.1 节；OpenSSL 3.0 的锁让 TLS 握手吞吐减半见 RT-07 第 5.2 节。
+本章四个案例分别对应前四章的机制：查询放大与上游限额、失效连接复用、进程内 DNS 缓存、关掉 Keep-Alive 后的握手风暴。HTTP Keep-Alive 把连接钉在最先就绪的 Pod 上（Tinder 2019）见 RT-09 第 5.1 节；OpenSSL 3.0 的锁让 TLS 握手吞吐减半见 RT-07 第 5.2 节。
 
 ### 5.1 【公开事故】Stripe 2019：反向解析把 VPC 解析器顶到每接口 1,024 包/s 的上限
 
