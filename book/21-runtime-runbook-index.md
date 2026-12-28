@@ -369,6 +369,10 @@ EOF
    - 后台任务重复扣款或重复发通知 → 查 `ApproximateReceiveCount` 与租约超时是否短于 P99 执行时间（[RT-14](./14-job-queues-cron-idempotency.md) #1–5），整点集中超时查定时惊群散列（RT-14 #7–8），外部调用超时查幂等表与异步对账（RT-14 #9–11）。
    - Temporal 等工作流引擎报 `NonDeterminismError` 或被 `Terminated` → 按版本圈定受影响执行并准备 `--reset-points` 回滚重置（[RT-15](./15-durable-execution-workflows.md) #1–4），历史超限立即补 `Continue-As-New`（RT-15 #5–7）。
 
+### 4.4 增补篇清单索引：`RT-23`
+
+- [RT-23](./23-cpp-rust-native-service-sre.md)（12 项检查）：覆盖原生编译服务（C++/Rust）线上排障，首查 Tokio Worker 队列滞留与 `spawn_blocking` 线程水位、C++ 高错误率异常栈展开锁争用、Frame Pointer 与 `eu-stack` 低开销取证、Core Dump 写盘停顿与磁盘容量水位，以及影子流量 Sanitizer 成本预算。
+
 ## 第 5 章 · Runbook：值班与评审时怎样使用全书清单与案例库
 
 下面 12 条面向团队落地，将前 20 篇的 249 项检查与 59 个公开案例接进告警卡片、上线评审与季度演练。阈值均为起点建议。

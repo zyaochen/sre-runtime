@@ -623,6 +623,10 @@ restart delays [0, 10, 20, 40, 80, 160, 300, 300] s
 
 ![kubelet 崩溃退避在 10 s 到 300 s 间指数拉长，第 7 次封顶](assets/22-runtime-arithmetic/fig-09.svg)
 
+### 2.40 增补篇复算入口：`RT-23`
+
+- [RT-23](./23-cpp-rust-native-service-sre.md)（`python3 calc/23.py`、`python3 tools/arith.py coredump 64 800 200`、`python3 tools/arith.py sanitizercost 200 8 16 2 3.0`）：覆盖 Tokio 工作窃取饥饿排队发散（16 Worker / 10,000 req/s 下仅 5 个线程被阻塞即把 P99 排队时延从 0.291 ms 放大 14.51 倍至 4.223 ms）、Core Dump 写盘停顿与并发崩溃写满磁盘阈值，以及影子流量 Sanitizer 集群成本占比。
+
 ## 第 3 章 · Runbook：上线前与故障评审参数核对清单
 
 下面 12 条把 `tools/arith.py` 接入上线前评审与故障后参数校准，全部阈值均为起点建议。
